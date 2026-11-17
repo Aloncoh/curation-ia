@@ -1,0 +1,22 @@
+# Dépendances et fichiers générés par Expo (repris du gabarit officiel SDK 58)
+node_modules/
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+.metro-health-check*
+*.tsbuildinfo
+coverage/
+
+# Dossiers natifs générés (aucune compilation native en M1)
+/ios
+/android
+
+# Clés et signatures : jamais dans le dépôt
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.pem
+.env*.local

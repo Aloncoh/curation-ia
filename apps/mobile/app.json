@@ -1,0 +1,37 @@
+{
+  "expo": {
+    "name": "Curation AI",
+    "slug": "curation-ai",
+    "scheme": "curationai",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/mascotte-icone.png",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#e6e0d9",
+    "ios": {
+      "supportsTablet": false
+    },
+    "android": {
+      "softwareKeyboardLayoutMode": "resize"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/images/mascotte-icone.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      [
+        "expo-localization",
+        {
+          "supportedLocales": [
+            "en",
+            "fr",
+            "he"
+          ]
+        }
+      ]
+    ]
+  }
+}

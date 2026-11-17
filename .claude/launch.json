@@ -23,6 +23,25 @@
       "port": 3000
     },
     {
+      "name": "mobile-relais",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "apps/mobile/scripts/relais-api.mjs"
+      ],
+      "port": 8082
+    },
+    {
+      "name": "mobile-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "apps/mobile",
+        "run",
+        "web:reel"
+      ],
+      "port": 8081
+    },
+    {
       "name": "site-3100",
       "runtimeExecutable": "npx",
       "runtimeArgs": [
