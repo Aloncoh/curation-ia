@@ -18,7 +18,8 @@
   - `apps/mobile` : types OK, 105 tests (91 repris, 14 nouveaux sur des réponses réelles de l'API du 2026-11-17) ;
   - aperçu web à 375 × 812 sur l'API en ligne, en français, hébreu (droite à gauche) et anglais, sans erreur de console ; captures `docs/mobile/preuves/m4-*.jpg` ;
   - racine : `npm run typecheck` et `npm run web:typecheck` passent, `npm test` 894 au vert ; `npm run web:build` passe au second lancement.
-- Non vérifié : simulateur iPhone, émulateur Android, vrai téléphone ; sens de droite à gauche hors du web.
+- Simulateur iPhone, le même jour, après l'installation de Xcode 26.3 par l'utilisateur : l'application s'ouvre dans Expo Go sur un iPhone 17 (iOS 26.3) ; accueil, préférences et fil « Actualités » réel vus, captures `docs/mobile/preuves/m4-7-…` et `m4-8-…`.
+- Non vérifié : sur simulateur, la page d'un post, « Ressources », la recherche, l'anglais et l'hébreu ; émulateur Android, vrai téléphone ; sens de droite à gauche hors du web.
 - Constaté en passant : la construction du site s'arrête une première fois sur un avis de sécurité de Next.js 16.4.4 (« affected by a known security vulnerability »), puis passe au second lancement avec un avertissement. Non traité ici : la mise à jour de Next.js est une décision à part.
 - Rien n'est commité ni poussé ; aucun compte créé, aucune dépense. Depuis : les mises à jour de SPEC, STATE, PROGRESS et `communication/` sont parties sur `main` avec le commit a762fce de la session des sources (fichiers ajoutés en entier, par erreur) ; le code de l'application reste non commité.
 
