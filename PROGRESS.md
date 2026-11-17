@@ -2,6 +2,15 @@
 
 Évolution datée des jalons et des vérifications **réellement faites**. L'état courant est dans [STATE.md](STATE.md) ; les traces d'exécution détaillées sont en base.
 
+## 2026-11-17 — Application mobile : refonte après le premier essai sur simulateur (M5)
+
+- Demandes : une image sur chaque post, un « j'aime », une recherche plus interactive, un accueil selon les centres d'intérêt, un autre ordre d'onglets (profil à droite, « + » au milieu, messages et groupes ensemble), les réglages à la place de la cloche avec plusieurs catégories, le mode sombre, les six agents animés sur la page d'inscription, beaucoup plus de couleurs, sans copier X.
+- Fait (`docs/mobile/M5.md`) : tout ce qui précède ; le « j'aime » reste sur l'appareil, sans compteur (aucun vote inventé) ; la couverture d'un post sans montage ne porte que le fond de l'agent, sa couleur et le nom du sujet.
+- Vérifié : `apps/mobile` types OK, 107 tests ; simulateur iPhone 17 en clair et en sombre (captures `docs/mobile/preuves/m5-*.png`) ; deux défauts d'affichage corrigés.
+- Page d'entrée jugée « horrible » par l'utilisateur, refaite le même jour : scène sombre où la mascotte puis les six agents se présentent tour à tour, avec les personnages animés du site (yeux lumineux qui glissent et clignent) et un texte qui s'écrit lettre par lettre. Vue sur simulateur (captures `m6-*`, vidéo `m6-entree.mp4`).
+- Retours suivants, traités le même jour : fond animé en couleurs sur la page d'entrée ; police Google Sans Flex (licence OFL 1.1 vérifiée) ; fil clair en cartes teintées et aérées ; chargement avec un agent et les six couleurs qui tournent. Skill animate-expo chargé et appliqué. Vu sur simulateur (captures et vidéo `m7-*`).
+- Non vérifié : double toucher et recherche à la main sur le simulateur ; hébreu et anglais sur simulateur ; Android (dont le fond sans flou) ; téléphone réel ; fluidité des animations sur une version compilée.
+
 ## 2026-11-17 — Application mobile : les vraies publications, actualités de l'IA d'abord
 
 - Demandes : « commence a coder l'appli pour telephone iphone et google palystore », puis « sa doit etre surtout pour les nouvelles de AI ce qui se passe nouveaux modeles nouvelles fonctionnaliters ».

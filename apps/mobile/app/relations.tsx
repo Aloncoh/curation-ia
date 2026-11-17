@@ -10,18 +10,19 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useChargement, useSource } from '../../src/donnees/source';
-import { useTextes } from '../../src/textes/contexte';
-import { PastilleBientot } from '../../src/ui/bientot';
-import { Avatar, IconeDirection } from '../../src/ui/elements';
-import { EnTeteOnglets } from '../../src/ui/en-tete';
-import { MARGE, TYPO, useTheme } from '../../src/ui/theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useChargement, useSource } from '../src/donnees/source';
+import { useTextes } from '../src/textes/contexte';
+import { PastilleBientot } from '../src/ui/bientot';
+import { Avatar, BarreHaut, IconeDirection } from '../src/ui/elements';
+import { MARGE, TYPO, useTheme } from '../src/ui/theme';
 
 type Vue = 'abonnements' | 'abonnes';
 
 export default function Relations() {
   const source = useSource();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { couleurs } = useTheme();
   const { t } = useTextes();
   // « Mon profil » ouvre directement Abonnements ou Abonnés (?vue=abonnes).
@@ -49,12 +50,13 @@ export default function Relations() {
 
   return (
     <View style={{ flex: 1, backgroundColor: couleurs.feutre }}>
-      <EnTeteOnglets titre={t.onglets.relations}>
+      <View style={{ paddingTop: insets.top, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: couleurs.trait }}>
+        <BarreHaut titre={t.onglets.relations} onRetour={() => (router.canGoBack() ? router.back() : router.replace('/profil'))} />
         <View style={styles.segments} accessibilityRole="tablist">
           {segment('abonnements', t.relations.abonnements)}
           {segment('abonnes', t.relations.abonnes)}
         </View>
-      </EnTeteOnglets>
+      </View>
 
       <ScrollView contentContainerStyle={styles.contenu}>
         {vue === 'abonnements' ? (

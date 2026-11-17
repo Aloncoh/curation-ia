@@ -10,7 +10,7 @@ import type { Extrait, Segment } from '../recherche/rechercher';
 import { useTextes } from '../textes/contexte';
 import { Avatar, BadgeExemple, BlocContenu, TexteSurligne } from './elements';
 import { image } from './images';
-import { MARGE, TYPO, useTheme } from './theme';
+import { MARGE, TYPO, couleurDuCompte, useTheme } from './theme';
 
 /** Visuel unique, arrondi, sans légende visible : la légende passe dans le libellé d'accessibilité. */
 export function VisuelPublication({ visuel }: { visuel: Visuel | null }) {
@@ -35,16 +35,21 @@ export function VisuelPublication({ visuel }: { visuel: Visuel | null }) {
       </View>
     );
   }
-  if (visuel.type === 'carrousel') {
+  if (visuel.type === 'couverture') {
+    // Couverture à la couleur de l'agent : son fond servi par le site, voilé de sa couleur, le nom
+    // du sujet en grand et le personnage de l'agent. Rien n'y est inventé.
+    const teinte = couleurDuCompte(visuel.compteId);
+    const personnage = image(`agent-${visuel.compteId}`);
     return (
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={visuel.titre} contentContainerStyle={cartes.carrousel}>
-        {visuel.diapositives.map((d, i) => (
-          <View key={i} style={[cartes.diapositive, { borderColor: couleurs.trait, backgroundColor: couleurs.coton }]}>
-            <Text style={[cartes.diapoLibelle, { color: couleurs.lavandeEncre }]}>{d.libelle}</Text>
-            <Text style={[cartes.diapoTexte, { color: couleurs.encre }]}>{d.texte}</Text>
-          </View>
-        ))}
-      </ScrollView>
+      <View style={[cartes.couverture, { backgroundColor: teinte }]} accessible accessibilityRole="image" accessibilityLabel={visuel.titre}>
+        {visuel.fond ? <Image source={{ uri: visuel.fond }} style={cartes.plein} resizeMode="cover" accessibilityIgnoresInvertColors /> : null}
+        <View style={[cartes.plein, { backgroundColor: teinte, opacity: visuel.fond ? 0.62 : 1 }]} />
+        <View style={[cartes.plein, cartes.ombreBas]} />
+        <Text style={cartes.couvertureTitre} numberOfLines={3}>
+          {visuel.titre}
+        </Text>
+        {personnage ? <Image source={personnage} style={cartes.personnage} accessibilityIgnoresInvertColors /> : null}
+      </View>
     );
   }
   return (
@@ -56,6 +61,22 @@ export function VisuelPublication({ visuel }: { visuel: Visuel | null }) {
         </View>
       ))}
     </View>
+  );
+}
+
+/** Diapositives d'un carrousel de l'API v1, sur la page du post : cartes à faire défiler, texte en anglais comme sur le site. */
+export function Diapositives({ titre, diapositives, compteId }: { titre: string; diapositives: { libelle: string; texte: string }[]; compteId: string }) {
+  const { couleurs } = useTheme();
+  const teinte = couleurDuCompte(compteId);
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={titre} contentContainerStyle={cartes.carrousel}>
+      {diapositives.map((d, i) => (
+        <View key={i} style={[cartes.diapositive, { borderColor: teinte, backgroundColor: couleurs.coton }]}>
+          <Text style={[cartes.diapoLibelle, { color: teinte }]}>{d.libelle}</Text>
+          <Text style={[cartes.diapoTexte, { color: couleurs.encre }]}>{d.texte}</Text>
+        </View>
+      ))}
+    </ScrollView>
   );
 }
 
@@ -114,8 +135,14 @@ const cartes = StyleSheet.create({
   // Taille explicite : sinon le web applique la taille intrinsèque du fichier (1080 × 1350).
   remplir: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
   schema: { padding: 14, gap: 12, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth },
+  couverture: { width: '100%', aspectRatio: 16 / 10, overflow: 'hidden', borderRadius: 18, justifyContent: 'flex-end', padding: 16 },
+  // Bords explicites : un pourcentage se calculerait sur l'intérieur du cadre, marge retirée.
+  plein: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
+  ombreBas: { top: '50%', backgroundColor: 'rgba(12, 11, 16, 0.28)' },
+  couvertureTitre: { ...TYPO.titre, color: '#ffffff', fontSize: 24, lineHeight: 28, letterSpacing: -0.3, maxWidth: '68%' },
+  personnage: { position: 'absolute', end: 12, bottom: 10, width: 92, height: 92, borderRadius: 46, borderWidth: 3, borderColor: 'rgba(255, 255, 255, 0.9)' },
   carrousel: { gap: 10, paddingEnd: 4 },
-  diapositive: { width: 236, minHeight: 132, padding: 14, gap: 8, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth },
+  diapositive: { width: 236, minHeight: 132, padding: 14, gap: 8, borderRadius: 14, borderWidth: 1.5 },
   diapoLibelle: { ...TYPO.texteMoyen, fontSize: 12, textTransform: 'uppercase' },
   diapoTexte: { ...TYPO.texteGras, fontSize: 16, lineHeight: 22 },
   etape: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },

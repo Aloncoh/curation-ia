@@ -11,20 +11,28 @@
 import { textesDe } from '@curation/textes';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEtatAppareilFacultatif } from '../../src/appareil/etat';
 import { useSource, type PublicationAvecAuteur, type SourceDeDonnees } from '../../src/donnees/source';
 import type { Publication } from '../../src/donnees/types';
-import { ordonnerPourToi } from '../../src/fil/pour-toi';
+import { CORRESPONDANCES, ordonnerPourToi } from '../../src/fil/pour-toi';
+import { INTERETS, type Interet } from '../../src/interets';
 import { useTextes } from '../../src/textes/contexte';
-import { Etat, SqueletteFil } from '../../src/ui/elements';
+import { ChargementAgent, PointsQuiTournent } from '../../src/ui/chargement-agent';
+import { Etat } from '../../src/ui/elements';
+import type { IdPersonnage } from '../../src/ui/personnage';
 import { EnTeteOnglets, HAUTEUR_LIGNE } from '../../src/ui/en-tete';
 import { Post } from '../../src/ui/post';
-import { TYPO, useTheme } from '../../src/ui/theme';
+import { TYPO, couleurDuCompte, useTheme } from '../../src/ui/theme';
 
-type OngletFil = 'pour-toi' | 'ressources' | 'abonnements';
+/** Arrivée du fil : il monte de quelques points en apparaissant (courbe de sortie, 280 ms). */
+const ARRIVEE = { from: { opacity: 0, transform: [{ translateY: 14 }] }, to: { opacity: 1, transform: [{ translateY: 0 }] } };
+
+/** « pour-toi » : le fil d'ouverture ; un centre d'intérêt : son sujet (source réelle) ; « abonnements » : exemples seulement. */
+type OngletFil = 'pour-toi' | 'abonnements' | Interet;
 type Natures = readonly Publication['nature'][];
 
 /**
@@ -33,7 +41,6 @@ type Natures = readonly Publication['nature'][];
  * (demande de l'utilisateur du 2026-11-17).
  */
 const ACTUALITES: Natures = ['actualite'];
-const RESSOURCES: Natures = ['projet'];
 
 /** Estimation avant la première mesure : rangée du haut + onglets. */
 const HAUTEUR_EN_TETE_INITIALE = HAUTEUR_LIGNE + 46;
@@ -44,7 +51,7 @@ type EtatFil =
   | { etat: 'pret'; elements: PublicationAvecAuteur[]; curseur: string | null; total: number | null; suite: 'repos' | 'chargement' | 'erreur' };
 
 /** Première page du fil, puis la suite à la demande (fin de liste atteinte ou « Afficher plus »). */
-function useFil(source: SourceDeDonnees, natures: Natures | undefined, limite: number) {
+function useFil(source: SourceDeDonnees, natures: Natures | undefined, comptes: readonly string[] | undefined, limite: number) {
   const [fil, setFil] = useState<EtatFil>({ etat: 'chargement' });
   const [essai, setEssai] = useState(0);
   const enCours = useRef(false);
@@ -53,7 +60,7 @@ function useFil(source: SourceDeDonnees, natures: Natures | undefined, limite: n
     let annule = false;
     enCours.current = false;
     setFil({ etat: 'chargement' });
-    source.fil({ limite, natures }).then(
+    source.fil({ limite, natures, comptes }).then(
       (page) => {
         if (!annule) setFil({ etat: 'pret', elements: page.elements, curseur: page.curseurSuivant, total: page.total, suite: 'repos' });
       },
@@ -64,14 +71,14 @@ function useFil(source: SourceDeDonnees, natures: Natures | undefined, limite: n
     return () => {
       annule = true;
     };
-  }, [source, natures, limite, essai]);
+  }, [source, natures, comptes, limite, essai]);
 
   const chargerSuite = useCallback(() => {
     if (fil.etat !== 'pret' || !fil.curseur || enCours.current) return;
     enCours.current = true;
     const depart = fil.curseur;
     setFil({ ...fil, suite: 'chargement' });
-    source.fil({ limite, natures, curseur: depart }).then(
+    source.fil({ limite, natures, comptes, curseur: depart }).then(
       (page) => {
         enCours.current = false;
         setFil((actuel) => {
@@ -87,7 +94,7 @@ function useFil(source: SourceDeDonnees, natures: Natures | undefined, limite: n
         setFil((actuel) => (actuel.etat === 'pret' && actuel.curseur === depart ? { ...actuel, suite: 'erreur' } : actuel));
       },
     );
-  }, [fil, source, natures, limite]);
+  }, [fil, source, natures, comptes, limite]);
 
   const recharger = useCallback(() => setEssai((n) => n + 1), []);
   return { fil, chargerSuite, recharger };
@@ -104,9 +111,17 @@ export default function Fil() {
   const reduit = useReducedMotion();
   const [onglet, setOnglet] = useState<OngletFil>('pour-toi');
   const [hauteurEnTete, setHauteurEnTete] = useState(HAUTEUR_EN_TETE_INITIALE);
-  const natures = !reel ? undefined : onglet === 'ressources' ? RESSOURCES : ACTUALITES;
-  const { fil, chargerSuite, recharger } = useFil(source, natures, reel ? 30 : 50);
   const interets = useEtatAppareilFacultatif()?.interets;
+  // Source réelle : « Actualités » d'abord, puis un sujet par centre d'intérêt, ceux de la personne en tête.
+  const sujet = reel && onglet !== 'pour-toi' && onglet !== 'abonnements' ? onglet : null;
+  const natures = reel && !sujet ? ACTUALITES : undefined;
+  const comptes = sujet ? CORRESPONDANCES[sujet].comptes : undefined;
+  const { fil, chargerSuite, recharger } = useFil(source, natures, comptes, reel ? 30 : 50);
+  const agentDuSujet = (sujet ? CORRESPONDANCES[sujet].comptes[0] : 'nodi') as IdPersonnage;
+  const sujets = useMemo(() => {
+    const choisis = interets ?? [];
+    return [...INTERETS].sort((a, b) => Number(choisis.includes(b.id)) - Number(choisis.includes(a.id)));
+  }, [interets]);
   // Source réelle : l'ordre du serveur (le plus récent d'abord) est gardé ; exemples : « Pour toi ».
   const elements = useMemo(
     () => (fil.etat !== 'pret' ? [] : reel ? fil.elements : ordonnerPourToi(fil.elements, interets ?? [])),
@@ -154,12 +169,29 @@ export default function Fil() {
     );
   };
 
+  const sujetFil = (id: OngletFil, libelle: string, icone: keyof typeof Ionicons.glyphMap, teinte: string) => {
+    const actif = onglet === id;
+    return (
+      <Pressable
+        key={id}
+        onPress={() => choisirOnglet(id)}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: actif }}
+        accessibilityLabel={libelle}
+        style={({ pressed }) => [styles.sujet, { borderColor: teinte, backgroundColor: actif ? teinte : 'transparent', opacity: pressed ? 0.8 : 1 }]}
+      >
+        <Ionicons name={icone} size={15} color={actif ? '#ffffff' : teinte} />
+        <Text style={[styles.sujetTexte, { color: actif ? '#ffffff' : couleurs.encre }]}>{libelle}</Text>
+      </Pressable>
+    );
+  };
+
   const haut = insets.top + hauteurEnTete;
   const ouvrir = (e: PublicationAvecAuteur, sources = false) =>
     router.push(`/publication/${encodeURIComponent(e.publication.id)}${sources ? '?sources=1' : ''}`);
 
   return (
-    <View style={[styles.ecran, { backgroundColor: couleurs.feutre }]}>
+    <View style={[styles.ecran, { backgroundColor: couleurs.fondFil }]}>
       {onglet === 'abonnements' ? (
         <View style={{ paddingTop: haut }}>
           <Etat
@@ -170,14 +202,17 @@ export default function Fil() {
           />
         </View>
       ) : fil.etat === 'chargement' ? (
-        <View style={{ paddingTop: haut }}>
-          <SqueletteFil />
+        // Chargement : l'agent du sujet choisi, les couleurs des six agents tournent autour de lui.
+        <View style={[styles.chargement, { paddingTop: haut }]} accessibilityRole="progressbar" accessibilityLabel={t.fil.chargement}>
+          <ChargementAgent id={agentDuSujet} />
         </View>
       ) : fil.etat === 'erreur' ? (
         <View style={{ paddingTop: haut }}>
           <Etat type="erreur" titre={t.fil.erreur} message={fil.message} action={{ libelle: t.commun.reessayer, onPress: recharger, icone: 'refresh' }} />
         </View>
       ) : (
+        // L'arrivée du fil est animée une fois, sur son conteneur (jamais ligne par ligne dans une liste défilante).
+        <Animated.View key={onglet} style={[styles.ecran, reduit ? null : { animationName: ARRIVEE, animationDuration: '280ms', animationTimingFunction: 'ease-out' }]}>
         <Animated.FlatList
           data={elements}
           keyExtractor={(e) => e.publication.id}
@@ -198,7 +233,9 @@ export default function Fil() {
             elements.length === 0 ? undefined : !reel ? (
               <Etat type="fin" titre={t.fil.finTitre} message={t.commun.nombreExemples(fil.total ?? elements.length)} />
             ) : fil.suite === 'chargement' ? (
-              <ActivityIndicator style={styles.suite} color={couleurs.pied} accessibilityLabel={t.fil.chargement} />
+              <View style={styles.suite} accessibilityRole="progressbar" accessibilityLabel={t.fil.chargement}>
+                <PointsQuiTournent />
+              </View>
             ) : fil.curseur ? (
               <Text onPress={chargerSuite} accessibilityRole="button" suppressHighlighting style={[styles.suite, styles.suiteTexte, { color: couleurs.lavandeEncre }]}>
                 {partages.suivant}
@@ -207,9 +244,10 @@ export default function Fil() {
               <Etat type="fin" titre={partages.fin} />
             )
           }
-          contentContainerStyle={{ paddingTop: haut, paddingBottom: 96 }}
+          contentContainerStyle={{ paddingTop: haut + 14, paddingBottom: 96 }}
           scrollIndicatorInsets={{ top: haut }}
         />
+        </Animated.View>
       )}
 
       <Animated.View
@@ -217,11 +255,18 @@ export default function Fil() {
         onLayout={(e) => setHauteurEnTete(e.nativeEvent.layout.height)}
       >
         <EnTeteOnglets margeHaute={false} styleLigne={styleLigne}>
-          <View style={styles.onglets} accessibilityRole="tablist">
-            {ongletFil('pour-toi', reel ? t.fil.actualites : t.fil.pourToi)}
-            {reel ? ongletFil('ressources', t.fil.ressources) : null}
-            {ongletFil('abonnements', t.fil.abonnements)}
-          </View>
+          {reel ? (
+            // Sujets à toucher, chacun à la couleur de son agent ; les centres d'intérêt choisis viennent en premier.
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.sujets} accessibilityRole="tablist">
+              {sujetFil('pour-toi', t.fil.actualites, 'flash', couleurs.lavandeEncre)}
+              {sujets.map((s) => sujetFil(s.id, t.interets[s.id], s.icone, couleurDuCompte(CORRESPONDANCES[s.id].comptes[0])))}
+            </ScrollView>
+          ) : (
+            <View style={styles.onglets} accessibilityRole="tablist">
+              {ongletFil('pour-toi', t.fil.pourToi)}
+              {ongletFil('abonnements', t.fil.abonnements)}
+            </View>
+          )}
         </EnTeteOnglets>
       </Animated.View>
       {/* Zone de la barre d'état : opaque, au-dessus de l'en-tête qui glisse dessous. */}
@@ -238,6 +283,10 @@ const styles = StyleSheet.create({
   ongletFil: { flex: 1, alignItems: 'center', paddingTop: 10, minHeight: 46, justifyContent: 'space-between' },
   ongletTexte: { fontSize: 15 },
   souligne: { height: 4, width: 56, borderRadius: 2 },
+  sujets: { gap: 8, paddingHorizontal: 4, paddingTop: 8, paddingBottom: 10 },
+  sujet: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1.5 },
+  sujetTexte: { ...TYPO.texteMoyen, fontSize: 14 },
   suite: { paddingVertical: 24, alignSelf: 'center' },
+  chargement: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 120 },
   suiteTexte: { ...TYPO.texteMoyen, fontSize: 15 },
 });

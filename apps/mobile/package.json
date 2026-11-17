@@ -14,11 +14,13 @@
     "web:reel": "EXPO_PUBLIC_API_URL=http://localhost:8082 expo start --web --port 8081"
   },
   "dependencies": {
+    "@expo-google-fonts/google-sans-flex": "^0.4.7",
     "@expo/log-box": "~58.0.14",
     "@expo/metro-runtime": "~58.0.16",
     "@expo/vector-icons": "^15.0.2",
     "@react-native-async-storage/async-storage": "2.2.0",
     "expo": "~58.0.22",
+    "expo-blur": "~58.0.6",
     "expo-constants": "~58.0.14",
     "expo-font": "~58.0.11",
     "expo-haptics": "~58.0.7",

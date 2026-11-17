@@ -36,6 +36,8 @@ export const en = {
     reels: 'Reels',
     relations: 'Network',
     groupes: 'Groups',
+    messages: 'Messages',
+    profil: 'My profile',
     creerPublication: 'Create a post',
   },
   haut: {
@@ -181,6 +183,8 @@ export const en = {
     chargement: 'Searching…',
     aucunPour: (requete: string) => `No results for ${requete}`,
     aucunMessage: 'No example post contains these words. Check the spelling or try a more general term.',
+    recentes: 'Recent searches',
+    effacerRecentes: 'Clear',
     effacerRecherche: 'Clear the search',
     porteeExemples: (nombre: string) => `Search only covers the ${nombre}: a tool missing from the examples won’t appear.`,
     erreur: 'The search didn’t go through',

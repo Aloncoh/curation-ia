@@ -27,8 +27,8 @@ export interface PageFil {
 export interface SourceDeDonnees {
   /** « exemples » : rien n'est réel ni publié ; l'interface le signale. */
   readonly nature: 'exemples' | 'api-v1';
-  /** `natures` : ne garder que ces natures (fil « Actualités » ou « Ressources ») ; absent : tout. */
-  fil(options?: { curseur?: string | null; limite?: number; natures?: readonly Publication['nature'][] }): Promise<PageFil>;
+  /** `natures`, `comptes` : ne garder que ces natures ou ces comptes (sujets de l'accueil) ; absents : tout. */
+  fil(options?: { curseur?: string | null; limite?: number; natures?: readonly Publication['nature'][]; comptes?: readonly string[] }): Promise<PageFil>;
   publication(id: string): Promise<PublicationAvecAuteur | null>;
   compte(id: string): Promise<Compte | null>;
   /** Comptes publics (aujourd'hui les six agents éditoriaux). */

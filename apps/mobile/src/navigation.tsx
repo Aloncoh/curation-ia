@@ -63,8 +63,8 @@ export function Navigation({ avecOuverture = true }: { avecOuverture?: boolean }
           <Stack.Screen name="recherche" options={{ animation: 'fade' }} />
           <Stack.Screen name="publication/[id]" />
           <Stack.Screen name="compte/[id]" />
-          <Stack.Screen name="moi" />
-          <Stack.Screen name="messages" />
+          <Stack.Screen name="relations" />
+          <Stack.Screen name="reglages" />
           <Stack.Screen name="notifications" />
           <Stack.Screen name="creer" options={{ presentation: 'modal' }} />
         </Stack.Protected>

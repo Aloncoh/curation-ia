@@ -129,7 +129,9 @@ describe('état gardé sur l’appareil', () => {
     expect(lireDonnees(null).session).toBeNull();
     expect(lireDonnees('pas du json').ouvertureVue).toBe(false);
     const d = lireDonnees(JSON.stringify({ ouvertureVue: true, session: 'demo', interets: ['apprendre', 'inconnu'], preferencesTraitees: true }));
-    expect(d).toEqual({ ouvertureVue: true, session: 'demo', interets: ['apprendre'], preferencesTraitees: true, langue: null });
+    expect(d).toEqual({ ouvertureVue: true, session: 'demo', interets: ['apprendre'], preferencesTraitees: true, langue: null, jaimes: [], affichage: 'systeme', recherches: [] });
+    // Réglages et « j'aime » gardés sur l'appareil : valeurs inconnues écartées.
+    expect(lireDonnees(JSON.stringify({ affichage: 'rose', jaimes: ['12', 3, ''], recherches: 'x' }))).toMatchObject({ affichage: 'systeme', jaimes: ['12'], recherches: [] });
     expect(lireDonnees(JSON.stringify({ session: 'admin' })).session).toBeNull();
     expect(lireDonnees(JSON.stringify({ langue: 'he' })).langue).toBe('he');
     expect(lireDonnees(JSON.stringify({ langue: 'de' })).langue).toBeNull();

@@ -38,6 +38,8 @@ export const he: Textes = {
     reels: 'רילס',
     relations: 'קשרים',
     groupes: 'קבוצות',
+    messages: 'הודעות',
+    profil: 'הפרופיל שלי',
     creerPublication: 'יצירת פרסום',
   },
   haut: {
@@ -182,6 +184,8 @@ export const he: Textes = {
     chargement: 'מחפש…',
     aucunPour: (requete) => `אין תוצאות עבור ${requete}`,
     aucunMessage: 'אף פרסום לדוגמה לא מכיל את המילים האלה. בדקו את האיות או נסו מונח כללי יותר.',
+    recentes: 'חיפושים אחרונים',
+    effacerRecentes: 'ניקוי',
     effacerRecherche: 'ניקוי החיפוש',
     porteeExemples: (nombre) => `החיפוש מתבצע רק ב־${nombre}: כלי שלא מופיע בדוגמאות לא יופיע.`,
     erreur: 'החיפוש לא הצליח',

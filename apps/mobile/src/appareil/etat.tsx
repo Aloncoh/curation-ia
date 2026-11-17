@@ -32,9 +32,31 @@ export interface DonneesAppareil {
   preferencesTraitees: boolean;
   /** Langue choisie dans l'application ; `null` : suivre celle de l'appareil. */
   langue: Langue | null;
+  /** Publications aimées, sur cet appareil seulement : aucun compteur, rien n'est envoyé (pas encore de comptes). */
+  jaimes: string[];
+  /** Thème choisi ; « systeme » : suivre celui de l'appareil. */
+  affichage: Affichage;
+  /** Dernières recherches, de la plus récente à la plus ancienne (8 au plus), gardées sur l'appareil. */
+  recherches: string[];
 }
 
-export const DONNEES_INITIALES: DonneesAppareil = { ouvertureVue: false, session: null, interets: null, preferencesTraitees: false, langue: null };
+export type Affichage = 'systeme' | 'clair' | 'sombre';
+export const AFFICHAGES: readonly Affichage[] = ['systeme', 'clair', 'sombre'];
+const RECHERCHES_MAX = 8;
+const JAIMES_MAX = 2000;
+const chaines = (valeur: unknown, max: number): string[] =>
+  Array.isArray(valeur) ? valeur.filter((v): v is string => typeof v === 'string' && v.length > 0 && v.length <= 120).slice(0, max) : [];
+
+export const DONNEES_INITIALES: DonneesAppareil = {
+  ouvertureVue: false,
+  session: null,
+  interets: null,
+  preferencesTraitees: false,
+  langue: null,
+  jaimes: [],
+  affichage: 'systeme',
+  recherches: [],
+};
 
 /** Lecture prudente : une valeur abîmée ou d'une autre version redonne l'état initial. */
 export function lireDonnees(brut: string | null): DonneesAppareil {
@@ -47,6 +69,9 @@ export function lireDonnees(brut: string | null): DonneesAppareil {
       interets: Array.isArray(d.interets) ? d.interets.filter(estInteret) : null,
       preferencesTraitees: d.preferencesTraitees === true,
       langue: estLangue(d.langue) ? d.langue : null,
+      jaimes: chaines(d.jaimes, JAIMES_MAX),
+      affichage: AFFICHAGES.includes(d.affichage as Affichage) ? (d.affichage as Affichage) : 'systeme',
+      recherches: chaines(d.recherches, RECHERCHES_MAX),
     };
   } catch {
     return DONNEES_INITIALES;
@@ -63,6 +88,11 @@ interface ContexteAppareil extends DonneesAppareil {
   quitterDemo(): void;
   rejouerOuverture(): void;
   choisirLangue(langue: Langue | null): void;
+  choisirAffichage(affichage: Affichage): void;
+  /** Aime ou n'aime plus une publication ; `force` à vrai : aime seulement (deux touchers sur l'image). */
+  basculerJaime(id: string, force?: boolean): void;
+  noterRecherche(requete: string): void;
+  effacerRecherches(): void;
 }
 
 const Contexte = createContext<ContexteAppareil | null>(null);
@@ -109,8 +139,23 @@ export function EtatAppareilProvider({ children, stockage = stockageAppareil }: 
       ouvrirDemo: () => modifier((d) => ({ ...d, session: 'demo' })),
       enregistrerInterets: (interets) => modifier((d) => ({ ...d, interets: [...new Set(interets)], preferencesTraitees: true })),
       // La langue est un réglage de l'appareil : elle survit à la sortie de la démonstration.
-      quitterDemo: () => modifier((d) => ({ ...DONNEES_INITIALES, langue: d.langue })),
+      quitterDemo: () => modifier((d) => ({ ...DONNEES_INITIALES, langue: d.langue, affichage: d.affichage })),
       choisirLangue: (langue) => modifier((d) => ({ ...d, langue })),
+      choisirAffichage: (affichage) => modifier((d) => ({ ...d, affichage })),
+      basculerJaime: (id, force) =>
+        modifier((d) => {
+          const aime = d.jaimes.includes(id);
+          if (aime && force) return d;
+          return { ...d, jaimes: aime ? d.jaimes.filter((j) => j !== id) : [id, ...d.jaimes].slice(0, JAIMES_MAX) };
+        }),
+      noterRecherche: (requete) =>
+        modifier((d) => {
+          const propre = requete.replace(/\s+/g, ' ').trim().slice(0, 100);
+          if (!propre) return d;
+          const sansDoublon = d.recherches.filter((r) => r.toLowerCase() !== propre.toLowerCase());
+          return { ...d, recherches: [propre, ...sansDoublon].slice(0, RECHERCHES_MAX) };
+        }),
+      effacerRecherches: () => modifier((d) => (d.recherches.length === 0 ? d : { ...d, recherches: [] })),
       rejouerOuverture: () => setDemandeOuverture((n) => n + 1),
     }),
     [donnees, pret, demandeOuverture, modifier],

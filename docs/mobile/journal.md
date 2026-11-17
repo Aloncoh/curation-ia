@@ -35,3 +35,6 @@
 - 105 tests au vert, types OK. Aperçu web sur l'API en ligne en français, hébreu et anglais ; un défaut d'affichage corrigé (badge qui coupait la date).
 - `npm ci` : échec sur le cache npm global (droits), réussi avec un cache local au dépôt.
 - Non fait : essai sur simulateur, émulateur ou téléphone ; aucun commit.
+- Essai sur simulateur iPhone 17 (Xcode 26.3 installé par l'utilisateur, Expo Go) : l'application affiche le vrai fil.
+- Retours de l'utilisateur après cet essai, puis M5 (`docs/mobile/M5.md`) : barre du bas refaite, réglages par catégories, mode sombre, image et « j'aime » sur chaque post, accueil par sujets, recherche avec récentes et tri, agents animés sur la page d'inscription, une couleur par agent. 107 tests ; vu sur simulateur en clair et en sombre. Aucun skill chargé pour ce lot.
+- Retours suivants de l'utilisateur, traités le même jour (détail dans `M5.md`) : page d'entrée refaite (présentations tour à tour, personnages du site, texte qui s'écrit), fond animé en couleurs, police Google Sans Flex (« l'écriture d'Antigravity », licence OFL 1.1 vérifiée), fil clair en cartes teintées et aérées, chargement avec un agent et les six couleurs qui tournent. Skill réellement chargé pour ce lot : animate-expo (mobile-native chargé aussi, mais il vise les sites web : non appliqué).

@@ -31,6 +31,8 @@ export const fr: Textes = {
     reels: 'Reels',
     relations: 'Relations',
     groupes: 'Groupes',
+    messages: 'Messages',
+    profil: 'Mon profil',
     creerPublication: 'Créer une publication',
   },
   haut: {
@@ -178,6 +180,8 @@ export const fr: Textes = {
     chargement: 'Recherche…',
     aucunPour: (requete) => `Aucun résultat pour ${requete}`,
     aucunMessage: 'Aucune publication d’exemple ne contient ces mots. Vérifiez l’orthographe ou essayez un terme plus général.',
+    recentes: 'Recherches récentes',
+    effacerRecentes: 'Effacer',
     effacerRecherche: 'Effacer la recherche',
     porteeExemples: (nombre) => `La recherche ne porte que sur les ${nombre}${NBSP}: un outil absent des exemples n’apparaît pas.`,
     erreur: 'La recherche n’a pas abouti',

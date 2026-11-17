@@ -192,12 +192,12 @@ export function SourcesApi({ publication }: { publication: Publication }) {
 }
 
 const styles = StyleSheet.create({
-  texteBloc: { gap: 6 },
+  texteBloc: { gap: 9 },
   element: { gap: 2 },
   etape: { ...TYPO.texteMoyen, fontSize: 12, textTransform: 'uppercase' },
-  titre: { ...TYPO.texteGras, fontSize: 16, lineHeight: 21 },
-  titreComplet: { fontSize: 20, lineHeight: 26 },
-  texte: { ...TYPO.texte, fontSize: 15, lineHeight: 21 },
+  titre: { ...TYPO.titre, fontSize: 19, lineHeight: 25, letterSpacing: -0.2 },
+  titreComplet: { fontSize: 23, lineHeight: 29 },
+  texte: { ...TYPO.texte, fontSize: 15.5, lineHeight: 23 },
   suite: { ...TYPO.texteMoyen, fontSize: 15, alignSelf: 'flex-start' },
   note: { ...TYPO.texte, fontSize: 13, lineHeight: 18 },
   document: { gap: 2 },

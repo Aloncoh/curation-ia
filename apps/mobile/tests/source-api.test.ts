@@ -64,8 +64,9 @@ describe('fil réel', () => {
     const image = elements.find((e) => e.publication.id === '293')!.publication.visuel;
     expect(image).toMatchObject({ type: 'image', uri: `${SITE}/medias/montages/ressources/gh-helixdb-helix-foundry.jpg` });
     const carrousel = elements.find((e) => e.publication.id === '287')!.publication.visuel;
-    expect(carrousel?.type).toBe('carrousel');
-    expect(elements.find((e) => e.publication.id === '311')!.publication.visuel).toBeNull();
+    // Sans montage, une couverture est dessinée : fond de l'agent servi par le site et nom du sujet.
+    expect(carrousel).toMatchObject({ type: 'couverture', titre: 'Gemini Intelligence', fond: `${SITE}/marque/fond-nodi-3.webp`, compteId: 'nodi' });
+    expect(elements.find((e) => e.publication.id === '311')!.publication.visuel).toMatchObject({ type: 'couverture', titre: 'reason-network', compteId: 'repo' });
   });
 
   it('fil « Actualités » : ne garde que les actualités et lit la page suivante s’il en manque', async () => {

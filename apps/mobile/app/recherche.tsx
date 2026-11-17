@@ -25,12 +25,13 @@ import {
   type TextStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useEtatAppareilFacultatif } from '../src/appareil/etat';
 import { useChargement, useSource } from '../src/donnees/source';
-import { LONGUEUR_MAX_REQUETE, type ReponseRecherche } from '../src/recherche/rechercher';
+import { LONGUEUR_MAX_REQUETE, type ReponseRecherche, type Tri } from '../src/recherche/rechercher';
 import { CarteResultat } from '../src/ui/cartes';
 import { useTextes } from '../src/textes/contexte';
-import { Etat, IconeDirection } from '../src/ui/elements';
-import { MARGE, TYPO, useTheme } from '../src/ui/theme';
+import { Avatar, Etat, IconeDirection } from '../src/ui/elements';
+import { MARGE, TYPO, couleurDuCompte, useTheme } from '../src/ui/theme';
 
 const DELAI_SAISIE_MS = 250;
 
@@ -59,6 +60,11 @@ export default function Recherche() {
   const [essai, setEssai] = useState(0);
   const [etat, setEtat] = useState<EtatRecherche>({ type: 'vide' });
   const [focus, setFocus] = useState(false);
+  const [tri, setTri] = useState<Tri>('pertinence');
+  // Recherches récentes, gardées sur l'appareil ; comptes réels à ouvrir d'un toucher.
+  const appareil = useEtatAppareilFacultatif();
+  const recentes = appareil?.recherches ?? [];
+  const comptes = useChargement(() => (reel ? source.comptes() : Promise.resolve([])), [source, reel]);
 
   const suggestions = useChargement(() => source.suggestions(), [source]);
   // Nombre de publications couvertes : connu pour les exemples seulement (l'API v1 ne le donne pas).
@@ -77,7 +83,7 @@ export default function Recherche() {
     }
     let annule = false;
     setEtat((e) => (e.type === 'resultats' ? { ...e, enCours: true } : { type: 'chargement' }));
-    source.rechercher(requete).then(
+    source.rechercher(requete, { tri }).then(
       (reponse) => {
         if (annule) return;
         setEtat(reponse.total > 0 ? { type: 'resultats', reponse, enCours: false } : { type: 'aucun', reponse });
@@ -93,7 +99,7 @@ export default function Recherche() {
       annule = true;
     };
     // L'annonce vocale garde la langue du moment de la recherche ; changer de langue ne relance pas la recherche.
-  }, [requete, source, essai]);
+  }, [requete, source, essai, tri]);
 
   const effacer = () => {
     setSaisie('');
@@ -129,7 +135,10 @@ export default function Recherche() {
               testID="champ-recherche"
               value={saisie}
               onChangeText={setSaisie}
-              onSubmitEditing={() => setRequete(saisie)}
+              onSubmitEditing={() => {
+                setRequete(saisie);
+                appareil?.noterRecherche(saisie);
+              }}
               onFocus={() => setFocus(true)}
               onBlur={() => setFocus(false)}
               autoFocus
@@ -175,14 +184,37 @@ export default function Recherche() {
               titre={item.titre}
               extrait={item.extrait}
               viaTermesProches={item.viaTermesProches}
-              onOuvrir={() => router.push(`/publication/${encodeURIComponent(item.publication.id)}`)}
+              onOuvrir={() => {
+                appareil?.noterRecherche(requete);
+                router.push(`/publication/${encodeURIComponent(item.publication.id)}`);
+              }}
             />
           )}
           ListHeaderComponent={
             etat.type === 'resultats' ? (
-              <Text style={[styles.compte, { color: couleurs.pied }]} accessibilityLiveRegion="polite">
-                {t.recherche.pour(nombreDePublications(etat.reponse.total), guillemets(etat.reponse.requete))}
-              </Text>
+              <View>
+                <Text style={[styles.compte, { color: couleurs.pied }]} accessibilityLiveRegion="polite">
+                  {t.recherche.pour(nombreDePublications(etat.reponse.total), guillemets(etat.reponse.requete))}
+                </Text>
+                {reel ? (
+                  <View style={styles.tri} accessibilityRole="radiogroup" accessibilityLabel={partages.tri}>
+                    {(['pertinence', 'recents'] as const).map((choix) => {
+                      const actif = tri === choix;
+                      return (
+                        <Pressable
+                          key={choix}
+                          onPress={() => setTri(choix)}
+                          accessibilityRole="radio"
+                          accessibilityState={{ checked: actif }}
+                          style={[styles.puce, { backgroundColor: actif ? couleurs.actifFond : couleurs.lavandeVoile }]}
+                        >
+                          <Text style={[styles.puceTexte, { color: actif ? couleurs.actifTexte : couleurs.lavandeEncre }]}>{partages[choix]}</Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                ) : null}
+              </View>
             ) : undefined
           }
           ListEmptyComponent={
@@ -193,6 +225,51 @@ export default function Recherche() {
                 titre={t.recherche.videTitre}
                 message={reel ? partages.exploreIntro : t.recherche.videMessage}
               >
+                {recentes.length > 0 ? (
+                  <View style={styles.suggestions}>
+                    <View style={styles.ligneTitre}>
+                      <Text style={[styles.sousTitre, { color: couleurs.encre }]}>{t.recherche.recentes}</Text>
+                      <Text onPress={() => appareil?.effacerRecherches()} accessibilityRole="button" suppressHighlighting style={[styles.lien, { color: couleurs.lavandeEncre }]}>
+                        {t.recherche.effacerRecentes}
+                      </Text>
+                    </View>
+                    <View style={styles.puces}>
+                      {recentes.map((r) => (
+                        <Pressable
+                          key={r}
+                          onPress={() => lancer(r)}
+                          accessibilityRole="button"
+                          accessibilityLabel={t.recherche.rechercherTerme(r)}
+                          style={({ pressed }) => [styles.puce, styles.puceIcone, { backgroundColor: couleurs.coton, opacity: pressed ? 0.8 : 1 }]}
+                        >
+                          <Ionicons name="time-outline" size={15} color={couleurs.pied} />
+                          <Text style={[styles.puceTexte, { color: couleurs.encre }]}>{r}</Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  </View>
+                ) : null}
+                {comptes.etat === 'pret' && comptes.donnees.length > 0 ? (
+                  <View style={styles.suggestions}>
+                    <Text style={[styles.sousTitre, { color: couleurs.encre }]}>{t.relations.comptesADecouvrir}</Text>
+                    <View style={styles.agents}>
+                      {comptes.donnees.map((c) => (
+                        <Pressable
+                          key={c.id}
+                          onPress={() => router.push(`/compte/${encodeURIComponent(c.id)}`)}
+                          accessibilityRole="button"
+                          accessibilityLabel={t.relations.compteIA(c.nom, c.specialite ?? null)}
+                          style={({ pressed }) => [styles.agent, { opacity: pressed ? 0.7 : 1 }]}
+                        >
+                          <Avatar cle={c.avatar} taille={48} anneau couleur={couleurDuCompte(c.id)} />
+                          <Text style={[styles.agentNom, { color: couleurs.encre }]} numberOfLines={1}>
+                            {c.nom}
+                          </Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  </View>
+                ) : null}
                 {suggestions.etat === 'pret' && suggestions.donnees.length > 0 ? (
                   <View style={styles.suggestions}>
                     <Text style={[styles.sousTitre, { color: couleurs.encre }]}>{t.recherche.categoriesExemples}</Text>
@@ -278,4 +355,11 @@ const styles = StyleSheet.create({
   puces: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
   puce: { borderRadius: 999, paddingHorizontal: 14, minHeight: 36, justifyContent: 'center' },
   puceTexte: { ...TYPO.texteMoyen, fontSize: 14 },
+  puceIcone: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  ligneTitre: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 12 },
+  lien: { ...TYPO.texteMoyen, fontSize: 14 },
+  agents: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 14 },
+  agent: { alignItems: 'center', gap: 4, width: 64 },
+  agentNom: { ...TYPO.texteMoyen, fontSize: 13 },
+  tri: { flexDirection: 'row', gap: 8, paddingHorizontal: MARGE, paddingBottom: 10 },
 });

@@ -5,12 +5,13 @@
 
 import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Image, Linking, Platform, Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Image, Linking, Platform, Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import type { Compte, Publication } from '../donnees/types';
 import { boutonAffichable, type DestinationBouton, type DonneesBouton } from '../ressources/bouton';
 import type { Segment } from '../recherche/rechercher';
 import { useTextes } from '../textes/contexte';
 import { dateCourte } from './format';
+import { ChargementAgent } from './chargement-agent';
 import { image } from './images';
 import { MARGE, TYPO, useTheme } from './theme';
 
@@ -72,7 +73,18 @@ export function BlocContenu({ langue, style, children }: { langue: string; style
  * Avatar. `anneau` : anneau violet des comptes IA, le signe distinctif de l'application
  * (il dit « agent IA », en plus de la mention écrite « · IA »).
  */
-export function Avatar({ cle, taille = 44, anneau = false }: { cle: string | null | undefined; taille?: number; anneau?: boolean }) {
+export function Avatar({
+  cle,
+  taille = 44,
+  anneau = false,
+  couleur,
+}: {
+  cle: string | null | undefined;
+  taille?: number;
+  anneau?: boolean;
+  /** Couleur de l'anneau : celle de l'agent ; absente, le violet de la mascotte. */
+  couleur?: string;
+}) {
   const { couleurs } = useTheme();
   const source = (cle && image(cle)) || image('mascotte-icone');
   const img = (
@@ -83,7 +95,7 @@ export function Avatar({ cle, taille = 44, anneau = false }: { cle: string | nul
     />
   );
   if (!anneau) return img;
-  return <View style={{ padding: 2, borderRadius: taille / 2 + 4, borderWidth: 2, borderColor: couleurs.lavande }}>{img}</View>;
+  return <View style={{ padding: 2, borderRadius: taille / 2 + 4, borderWidth: 2, borderColor: couleur ?? couleurs.lavande }}>{img}</View>;
 }
 
 /** Chargement du fil : formes grises à la place des posts, sans animation. */
@@ -304,7 +316,7 @@ export function Etat({
         {titre}
       </Text>
       {message ? <Text style={[styles.etatMessage, { color: couleurs.pied }]}>{message}</Text> : null}
-      {type === 'chargement' ? <ActivityIndicator color={couleurs.lavandeEncre} /> : null}
+      {type === 'chargement' ? <ChargementAgent /> : null}
       {children}
       {action ? <Bouton libelle={action.libelle} onPress={action.onPress} icone={action.icone} /> : null}
     </View>

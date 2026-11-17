@@ -68,8 +68,12 @@ export type Visuel =
     }
   /** Montage servi par le site (API v1) : adresse https, dimensions connues. */
   | { type: 'image'; uri: string; alt: string; largeur: number; hauteur: number }
-  /** Carrousel de l'API v1 : diapositives en anglais, comme les montages. */
-  | { type: 'carrousel'; titre: string; diapositives: { libelle: string; texte: string }[] };
+  /**
+   * Couverture dessinée par l'application quand la publication n'a pas de montage : le fond de
+   * l'agent servi par le site (`null` : aplat de sa couleur) et le nom du sujet. Chaque post a ainsi
+   * une image (demande de l'utilisateur du 2026-11-17).
+   */
+  | { type: 'couverture'; fond: string | null; titre: string; compteId: string };
 
 export interface Lien {
   libelle: string;

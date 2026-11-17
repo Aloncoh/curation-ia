@@ -1,11 +1,11 @@
 /**
- * Barre du haut commune aux quatre onglets (décision de l'utilisateur du
- * 2026-11-02 : mon profil, messages et notifications accessibles partout).
- * Mon profil en haut à gauche, recherche au centre, messages et notifications
- * à droite ; en hébreu, la rangée se lit de droite à gauche.
+ * Barre du haut commune aux onglets (refonte du 2026-11-17, demande de l'utilisateur) :
+ * la recherche, puis les réglages à la place de la cloche. Le profil et les messages sont
+ * dans la barre du bas. En hébreu, la rangée se lit de droite à gauche.
  */
 
 import { Ionicons } from '@expo/vector-icons';
+import { textesDe } from '@curation/textes';
 import { useRouter } from 'expo-router';
 import type { ComponentProps, ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -33,9 +33,9 @@ export function EnTeteOnglets({
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { couleurs } = useTheme();
-  const { t } = useTextes();
+  const { t, langue } = useTextes();
 
-  const bouton = (icone: keyof typeof Ionicons.glyphMap, libelle: string, chemin: '/messages' | '/notifications') => (
+  const bouton = (icone: keyof typeof Ionicons.glyphMap, libelle: string, chemin: '/reglages') => (
     <Pressable onPress={() => router.push(chemin)} accessibilityRole="button" accessibilityLabel={libelle} hitSlop={4} style={styles.icone}>
       <Ionicons name={icone} size={24} color={couleurs.encre} />
     </Pressable>
@@ -44,11 +44,6 @@ export function EnTeteOnglets({
   return (
     <View style={[styles.haut, { paddingTop: (margeHaute ? insets.top : 0) + 6, borderBottomColor: couleurs.trait, backgroundColor: couleurs.feutre }]}>
       <Animated.View style={[styles.ligne, styleLigne]}>
-        <Pressable onPress={() => router.push('/moi')} accessibilityRole="button" accessibilityLabel={t.haut.monProfil} hitSlop={4} style={styles.icone}>
-          <View style={[styles.moi, { backgroundColor: couleurs.coton }]}>
-            <Ionicons name="person" size={18} color={couleurs.pied} />
-          </View>
-        </Pressable>
         <Pressable
           onPress={() => router.push('/recherche')}
           accessibilityRole="button"
@@ -61,8 +56,7 @@ export function EnTeteOnglets({
             {t.haut.rechercher}
           </Text>
         </Pressable>
-        {bouton('chatbubbles-outline', t.haut.messages, '/messages')}
-        {bouton('notifications-outline', t.haut.notifications, '/notifications')}
+        {bouton('settings-outline', textesDe(langue).reglages.titre, '/reglages')}
       </Animated.View>
       {titre ? (
         <Text style={[styles.titre, { color: couleurs.encre }]} accessibilityRole="header">

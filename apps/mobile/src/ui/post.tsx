@@ -15,11 +15,12 @@ import type { PublicationAvecAuteur } from '../donnees/source';
 import { LANGUE_DES_EXEMPLES } from '../donnees/types';
 import { textesDe } from '@curation/textes';
 import { useTextes } from '../textes/contexte';
-import { VisuelPublication } from './cartes';
+import { Diapositives, VisuelPublication } from './cartes';
 import { Avatar, Badge, BadgeExemple, BlocContenu, BoutonRessource } from './elements';
+import { BoutonJaime, ZoneAimable } from './jaime';
 import { BoutonApi, TexteApi } from './texte-api';
 import { dateCourte } from './format';
-import { MARGE, TYPO, useTheme } from './theme';
+import { MARGE, TYPO, couleurDuCompte, useTheme } from './theme';
 
 export function Post({
   element,
@@ -42,7 +43,7 @@ export function Post({
   /** Ouvrir le panneau « Sources » dès l'arrivée (lien « Sources » du fil). */
   sourcesAuDepart?: boolean;
 }) {
-  const { couleurs } = useTheme();
+  const { couleurs, estSombre } = useTheme();
   const { t, langue } = useTextes();
   const [deplie, setDeplie] = useState(false);
   const [commentaires, setCommentaires] = useState(false);
@@ -50,6 +51,8 @@ export function Post({
   const { publication: p, auteur } = element;
   // Publication réelle (API v1) : son texte, son badge et son bouton viennent du contrat partagé.
   const api = p.api;
+  // Chaque carte prend la couleur de son agent : fond teinté, liseré, pastille, anneau.
+  const teinte = couleurDuCompte(auteur?.id);
   const date = dateCourte(p.date, langue);
   const toutLeTexte = complet || deplie;
   const aUneSuite = !api && !complet && (p.sections.length > 0 || (p.description?.length ?? 0) > 180);
@@ -77,14 +80,17 @@ export function Post({
       disabled={complet || !onOuvrir}
       accessibilityLabel={complet ? undefined : p.estExemple ? t.carte.exempleTitre(p.titre) : p.titre}
       accessibilityHint={complet ? undefined : t.commun.ouvreLaPublication}
-      style={({ pressed }) => [styles.post, { borderBottomColor: couleurs.trait, backgroundColor: pressed ? couleurs.appui : couleurs.feutre }]}
+      style={({ pressed }) => [
+        styles.post,
+        complet ? styles.postComplet : null,
+        { borderColor: `${teinte}${estSombre ? '66' : '55'}`, backgroundColor: `${teinte}${estSombre ? '24' : '1f'}`, opacity: pressed ? 0.92 : 1 },
+      ]}
     >
-      <Pressable onPress={onAuteur} disabled={!onAuteur || !auteur} accessibilityRole="link" accessibilityLabel={auteur ? t.commun.profilDe(auteur.nom) : undefined} hitSlop={4}>
-        <Avatar cle={auteur?.avatar} taille={40} anneau={auteur?.type === 'agent'} />
-      </Pressable>
-
       <View style={styles.colonne}>
         <View style={styles.tete}>
+          <Pressable onPress={onAuteur} disabled={!onAuteur || !auteur} accessibilityRole="link" accessibilityLabel={auteur ? t.commun.profilDe(auteur.nom) : undefined} hitSlop={4}>
+            <Avatar cle={auteur?.avatar} taille={40} anneau={auteur?.type === 'agent'} couleur={api ? teinte : undefined} />
+          </Pressable>
           <Text style={[styles.meta, { color: couleurs.pied }]} numberOfLines={1}>
             {auteur ? (
               <Text style={[styles.nom, { color: couleurs.encre }]} onPress={onAuteur}>
@@ -99,9 +105,16 @@ export function Post({
         </View>
         {/* Sur sa propre ligne : un badge long (« Ressource existante ») ne coupe plus la date. */}
         {api?.badge ? (
-          <View style={styles.badge}>
-            <Badge libelle={textesDe(langue).post.badges[api.badge]} ton={api.badge === 'a_verifier' ? 'alerte' : 'neutre'} />
-          </View>
+          api.badge === 'a_verifier' ? (
+            <View style={styles.badge}>
+              <Badge libelle={textesDe(langue).post.badges[api.badge]} ton="alerte" />
+            </View>
+          ) : (
+            // Pastille pleine, à la couleur de l'agent.
+            <View style={[styles.badge, styles.pastille, { backgroundColor: teinte }]}>
+              <Text style={styles.pastilleTexte}>{textesDe(langue).post.badges[api.badge]}</Text>
+            </View>
+          )
         ) : null}
 
         {api ? (
@@ -141,7 +154,15 @@ export function Post({
 
         {/* Le texte des visuels reste dans la langue où il a été composé (anglais pour l'API v1). */}
         <BlocContenu langue={api ? (api.media?.lang ?? api.langue_originale) : LANGUE_DES_EXEMPLES}>
-          <VisuelPublication visuel={p.visuel} />
+          {/* Deux touchers sur l'image : « j'aime » ; un seul : ouvrir le post. */}
+          <ZoneAimable id={p.id} onSimple={complet ? undefined : onOuvrir}>
+            <VisuelPublication visuel={p.visuel} />
+          </ZoneAimable>
+          {complet && api?.media?.type === 'carrousel' ? (
+            <View style={styles.diapositives}>
+              <Diapositives titre={api.media.titre} diapositives={api.media.diapositives} compteId={api.compte.id} />
+            </View>
+          ) : null}
         </BlocContenu>
 
         <Text style={[styles.mention, { color: couleurs.pied }]}>
@@ -159,6 +180,7 @@ export function Post({
         {sources && sourcesOuvertes ? <View style={[styles.sources, { borderTopColor: couleurs.trait }]}>{sources}</View> : null}
 
         <View style={styles.actions}>
+          <BoutonJaime id={p.id} />
           {action('chatbubble-outline', t.post.commentaires, () => setCommentaires((c) => !c), commentaires)}
           {action('share-outline', t.post.partager, partager)}
         </View>
@@ -169,14 +191,19 @@ export function Post({
 }
 
 const styles = StyleSheet.create({
-  post: { flexDirection: 'row', gap: 12, paddingHorizontal: MARGE, paddingTop: 12, paddingBottom: 6, borderBottomWidth: StyleSheet.hairlineWidth },
-  colonne: { flex: 1, minWidth: 0, gap: 8 },
-  tete: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 22 },
+  // Carte aérée : marges autour, coins ronds, fond teinté par l'agent.
+  post: { marginHorizontal: 12, marginBottom: 16, padding: 16, borderRadius: 24, borderWidth: 1 },
+  postComplet: { marginTop: 12 },
+  colonne: { gap: 12 },
+  tete: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
+  pastille: { borderRadius: 999, paddingHorizontal: 11, paddingVertical: 4, marginTop: 0 },
+  pastilleTexte: { ...TYPO.texteGras, color: '#ffffff', fontSize: 12 },
   meta: { ...TYPO.texte, fontSize: 15, flex: 1 },
   nom: { ...TYPO.texteGras, fontSize: 15 },
-  badge: { alignSelf: 'flex-start', marginTop: -4 },
+  badge: { alignSelf: 'flex-start' },
+  diapositives: { marginTop: 10 },
   texteBloc: { gap: 6 },
-  titre: { ...TYPO.texteGras, fontSize: 16, lineHeight: 21 },
+  titre: { ...TYPO.titre, fontSize: 19, lineHeight: 25 },
   titreComplet: { fontSize: 20, lineHeight: 26 },
   texte: { ...TYPO.texte, fontSize: 15, lineHeight: 21 },
   suite: { ...TYPO.texteMoyen, fontSize: 15, marginTop: -4, alignSelf: 'flex-start' },

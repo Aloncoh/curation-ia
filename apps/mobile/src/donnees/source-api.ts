@@ -85,14 +85,24 @@ export function compteDepuisApi(c: CompteV1): Compte {
   };
 }
 
-function visuelDepuisApi(media: PublicationV1['media'], site: string): Visuel | null {
-  if (!media) return null;
-  if (media.type === 'image') {
-    const uri = urlAbsolue(site, media.src);
-    return uri ? { type: 'image', uri, alt: media.alt, largeur: media.largeur, hauteur: media.hauteur } : null;
+/** Nom du sujet pour la couverture : titre du carrousel ou du schéma, sinon le dépôt, sinon l'hôte de la source. */
+function sujetDe(p: PublicationV1): string {
+  if (p.media && p.media.type !== 'image') return p.media.titre;
+  const segments = (p.bouton?.cible ?? '').split('/').filter(Boolean);
+  if (segments[0] === 'github.com' && segments[2]) return segments[2];
+  return segments[0] ?? p.compte.nom;
+}
+
+/**
+ * Chaque post a une image : le montage servi par le site quand il existe, sinon une couverture
+ * dessinée par l'application (fond de l'agent et nom du sujet, sans rien inventer).
+ */
+function visuelDepuisApi(p: PublicationV1, site: string): Visuel {
+  if (p.media?.type === 'image') {
+    const uri = urlAbsolue(site, p.media.src);
+    if (uri) return { type: 'image', uri, alt: p.media.alt, largeur: p.media.largeur, hauteur: p.media.hauteur };
   }
-  if (media.type === 'carrousel') return { type: 'carrousel', titre: media.titre, diapositives: media.diapositives };
-  return { type: 'schema', forme: 'schema', legende: media.titre, elements: media.elements };
+  return { type: 'couverture', fond: p.fond ? urlAbsolue(site, p.fond) : null, titre: sujetDe(p), compteId: p.compte.id };
 }
 
 export function publicationDepuisApi(p: PublicationV1, site: string): PublicationAvecAuteur {
@@ -125,7 +135,7 @@ export function publicationDepuisApi(p: PublicationV1, site: string): Publicatio
       mesures: [],
       source: liens[0] ?? null,
       liens: liens.slice(1),
-      visuel: visuelDepuisApi(p.media, site),
+      visuel: visuelDepuisApi(p, site),
       bouton: null,
       api: p,
     },
@@ -184,15 +194,18 @@ export function creerSourceApi(options: OptionsSourceApi): SourceDeDonnees {
     nature: 'api-v1',
 
     async fil(o = {}) {
-      const natures = o.natures;
+      const { natures, comptes } = o;
+      const filtre = Boolean(natures || comptes);
+      const garde = (e: PublicationAvecAuteur) =>
+        (!natures || natures.includes(e.publication.nature)) && (!comptes || comptes.includes(e.publication.compteId));
       const limite = String(Math.min(Math.max(o.limite ?? 20, 1), 50));
       const elements: PublicationAvecAuteur[] = [];
       let curseur = o.curseur ?? null;
-      for (let page = 0; page < (natures ? PAGES_MAX_FILTRE : 1); page += 1) {
+      for (let page = 0; page < (filtre ? PAGES_MAX_FILTRE : 1); page += 1) {
         const reponse = await lire('/fil', { curseur, limite }, PageFilV1);
         if (!reponse) throw new ErreurApi('HTTP 404', 404);
         const lot = reponse.publications.map((p) => publicationDepuisApi(p, site));
-        elements.push(...(natures ? lot.filter((e) => natures.includes(e.publication.nature)) : lot));
+        elements.push(...(filtre ? lot.filter(garde) : lot));
         curseur = reponse.curseur_suivant;
         if (!curseur || elements.length >= MINIMUM_FILTRE) break;
       }

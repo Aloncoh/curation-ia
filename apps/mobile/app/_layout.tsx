@@ -8,7 +8,13 @@ import { SourceProvider } from '../src/donnees/source';
 import { creerSourceApi } from '../src/donnees/source-api';
 import { creerSourceExemples } from '../src/donnees/source-exemples';
 import { Navigation } from '../src/navigation';
-import { FICHIERS_POLICES } from '../src/ui/theme';
+import { FICHIERS_POLICES, useTheme } from '../src/ui/theme';
+
+/** Heure et batterie lisibles sur le thème réellement affiché (Réglages > Affichage), pas seulement celui de l'appareil. */
+function BarreEtat() {
+  const { estSombre } = useTheme();
+  return <StatusBar style={estSombre ? 'light' : 'dark'} />;
+}
 
 export default function Racine() {
   const [policesChargees, erreurPolices] = useFonts(FICHIERS_POLICES);
@@ -26,7 +32,7 @@ export default function Racine() {
     <SafeAreaProvider>
       <SourceProvider source={source}>
         <EtatAppareilProvider>
-          <StatusBar style="auto" />
+          <BarreEtat />
           <Navigation />
         </EtatAppareilProvider>
       </SourceProvider>

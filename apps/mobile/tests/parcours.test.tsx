@@ -4,14 +4,14 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Bienvenue from '../app/bienvenue';
 import Profil from '../app/compte/[id]';
 import Creer from '../app/creer';
-import Messages from '../app/messages';
-import Moi from '../app/moi';
 import Notifications from '../app/notifications';
 import OngletsLayout from '../app/(onglets)/_layout';
-import Groupes from '../app/(onglets)/groupes';
 import Fil from '../app/(onglets)/index';
+import Messages from '../app/(onglets)/messages';
+import MonProfil from '../app/(onglets)/profil';
 import Reels from '../app/(onglets)/reels';
-import Relations from '../app/(onglets)/relations';
+import Reglages from '../app/reglages';
+import Relations from '../app/relations';
 import Preferences from '../app/preferences';
 import PagePublication from '../app/publication/[id]';
 import Recherche from '../app/recherche';
@@ -56,13 +56,13 @@ function application(stockage = stockageMemoire()) {
       '(onglets)/_layout': OngletsLayout,
       '(onglets)/index': Fil,
       '(onglets)/reels': Reels,
-      '(onglets)/relations': Relations,
-      '(onglets)/groupes': Groupes,
+      '(onglets)/messages': Messages,
+      '(onglets)/profil': MonProfil,
       recherche: Recherche,
       'publication/[id]': PagePublication,
       'compte/[id]': Profil,
-      moi: Moi,
-      messages: Messages,
+      relations: Relations,
+      reglages: Reglages,
       notifications: Notifications,
       creer: Creer,
     },
@@ -116,42 +116,66 @@ describe('parcours accueil → préférences → fil', () => {
 });
 
 describe('navigation', () => {
-  test('en-tête : espace, recherche, messages, notifications ; « Abonnements » vide sans rien simuler', async () => {
+  test('en-tête : recherche et réglages ; barre du bas : accueil, Reels, « + », messages, profil', async () => {
     const { routes } = application(stockageMemoire(DEMO_PRETE));
     await renderRouter(routes, { initialUrl: '/' });
-    expect(await screen.findByLabelText('Mon profil')).toBeTruthy();
-    expect(screen.getByLabelText('Rechercher une publication')).toBeTruthy();
-    expect(screen.getByLabelText('Messages')).toBeTruthy();
-    expect(screen.getByLabelText('Notifications')).toBeTruthy();
+    expect(await screen.findByLabelText('Rechercher une publication')).toBeTruthy();
+    expect(screen.getByLabelText('Réglages')).toBeTruthy();
+    expect(screen.queryByLabelText('Notifications')).toBeNull(); // la cloche a laissé sa place aux réglages
     expect(screen.getByLabelText('Créer une publication')).toBeTruthy();
+    expect(screen.getAllByRole('tab').map((o) => o.props.accessibilityLabel).filter(Boolean)).toEqual(['Fil', 'Reels', 'Messages', 'Mon profil']);
 
     await fireEvent.press(screen.getByText('Abonnements'));
     expect(await screen.findByText('Vos abonnements')).toBeTruthy();
   });
 
-  test('onglets : Reels et Groupes discrets ; Relations réunit tous les comptes', async () => {
+  test('onglets : Reels discret ; Messages réunit conversations et groupes ; Profil suggère les comptes', async () => {
     const { routes } = application(stockageMemoire(DEMO_PRETE));
     await renderRouter(routes, { initialUrl: '/' });
     await fireEvent.press(await screen.findByRole('tab', { name: 'Reels' }));
     expect(await screen.findByText('Les nouveautés en vidéo')).toBeTruthy();
     expect(screen.getByText('Bientôt')).toBeTruthy();
 
-    await fireEvent.press(screen.getByRole('tab', { name: 'Relations' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Messages' }));
+    expect(await screen.findByText('Vos conversations')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Groupes' }));
+    expect(await screen.findByText('Échanger par thème')).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('tab', { name: 'Mon profil' }));
     expect(await screen.findByText('Comptes à découvrir')).toBeTruthy();
-    expect(screen.getByText(/Vous ne suivez encore aucun compte/)).toBeTruthy();
     expect(screen.queryByText('Personnes')).toBeNull(); // pas de catégories séparées
     expect(screen.getAllByText('· IA')).toHaveLength(6); // mention discrète
     for (const nom of ['Nodi', 'Repo', 'Pyxo', 'Mova', 'Pulse', 'Radar']) expect(screen.getByText(nom)).toBeTruthy();
-    await fireEvent.press(screen.getByRole('tab', { name: 'Abonnés' }));
-    expect(await screen.findByText('Personne ne vous suit pour l’instant.')).toBeTruthy();
-
-    await fireEvent.press(screen.getByRole('tab', { name: 'Groupes' }));
-    expect(await screen.findByText('Échanger par thème')).toBeTruthy();
+    expect(screen.queryByText(/\d+ abonné/)).toBeNull(); // aucun compteur
   });
 
-  test('espace personnel : modifier ses choix, puis quitter la démonstration', async () => {
+  test('« j’aime » : un bouton par post, gardé sur l’appareil, sans compteur', async () => {
     const { routes, stockage } = application(stockageMemoire(DEMO_PRETE));
-    await renderRouter(routes, { initialUrl: '/moi' });
+    await renderRouter(routes, { initialUrl: '/' });
+    const boutons = await screen.findAllByLabelText('J’aime');
+    expect(boutons).toHaveLength(9);
+    expect(boutons[0]?.props.accessibilityState?.selected).toBe(false);
+    await fireEvent.press(boutons[0]!);
+    expect(screen.getAllByLabelText('J’aime')[0]?.props.accessibilityState?.selected).toBe(true);
+    expect(JSON.parse(stockage.contenu() ?? '{}').jaimes).toHaveLength(1);
+    // Aucun compteur : le libellé du bouton reste « J’aime », sans nombre.
+    expect(screen.queryByLabelText(/J’aime.*\d/)).toBeNull();
+  });
+
+  test('réglages : catégories, mode sombre gardé sur l’appareil', async () => {
+    const { routes, stockage } = application(stockageMemoire(DEMO_PRETE));
+    await renderRouter(routes, { initialUrl: '/reglages' });
+    for (const categorie of ['Votre compte', 'Sécurité', 'Notifications', 'Affichage', 'Langue', 'Centres d’intérêt', 'Centre d’aide']) {
+      expect(await screen.findByText(categorie)).toBeTruthy();
+    }
+    await fireEvent.press(screen.getByLabelText('Sombre'));
+    expect(screen.getByLabelText('Sombre').props.accessibilityState?.checked).toBe(true);
+    expect(JSON.parse(stockage.contenu() ?? '{}').affichage).toBe('sombre');
+  });
+
+  test('réglages : modifier ses choix, puis quitter la démonstration', async () => {
+    const { routes, stockage } = application(stockageMemoire(DEMO_PRETE));
+    await renderRouter(routes, { initialUrl: '/reglages' });
     expect(await screen.findByText('Apprendre')).toBeTruthy();
     await fireEvent.press(screen.getByText('Modifier'));
     expect(await screen.findByText('Enregistrer')).toBeTruthy();
@@ -173,21 +197,19 @@ describe('navigation', () => {
 });
 
 describe('navigation partout (M3)', () => {
-  test('chaque onglet garde mon profil, la recherche, les messages et les notifications', async () => {
+  test('chaque onglet garde la recherche et les réglages', async () => {
     const { routes } = application(stockageMemoire(DEMO_PRETE));
     await renderRouter(routes, { initialUrl: '/' });
-    for (const onglet of ['Reels', 'Relations', 'Groupes']) {
+    for (const onglet of ['Reels', 'Messages', 'Mon profil']) {
       await fireEvent.press(await screen.findByRole('tab', { name: onglet }));
-      expect(await screen.findByLabelText('Mon profil')).toBeTruthy();
-      expect(screen.getByLabelText('Rechercher une publication')).toBeTruthy();
-      expect(screen.getByLabelText('Messages')).toBeTruthy();
-      expect(screen.getByLabelText('Notifications')).toBeTruthy();
+      expect(await screen.findByLabelText('Rechercher une publication')).toBeTruthy();
+      expect(screen.getByLabelText('Réglages')).toBeTruthy();
     }
   });
 
-  test('Mon profil mène aux Abonnés et aux Messages, sans compteur', async () => {
+  test('Mon profil mène aux Abonnés, sans compteur', async () => {
     const { routes } = application(stockageMemoire(DEMO_PRETE));
-    await renderRouter(routes, { initialUrl: '/moi' });
+    await renderRouter(routes, { initialUrl: '/profil' });
     expect(await screen.findByText('Abonnements')).toBeTruthy();
     expect(screen.queryByText(/\d+ abonné/)).toBeNull();
     await fireEvent.press(screen.getByText('Abonnés'));
@@ -209,10 +231,10 @@ describe('« Pour toi » (M3)', () => {
 describe('langues (M3)', () => {
   test('choisir l’anglais change les textes tout de suite et le garde sur l’appareil', async () => {
     const { routes, stockage } = application(stockageMemoire(DEMO_PRETE));
-    await renderRouter(routes, { initialUrl: '/moi' });
+    await renderRouter(routes, { initialUrl: '/reglages' });
     expect(await screen.findByLabelText('Langue de l’appareil (Français)')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('English'));
-    expect(await screen.findByText('My profile')).toBeTruthy();
+    expect(await screen.findByText('Settings')).toBeTruthy();
     expect(screen.getByLabelText('English').props.accessibilityState?.checked).toBe(true);
     expect(JSON.parse(stockage.contenu() ?? '{}').langue).toBe('en');
     // Pas de changement de sens entre le français et l'anglais : aucun redémarrage annoncé.
@@ -224,18 +246,18 @@ describe('langues (M3)', () => {
     const { routes } = application(stockageMemoire(enHebreu));
     await renderRouter(routes, { initialUrl: '/' });
     expect(await screen.findByText('בשבילך')).toBeTruthy();
-    expect(screen.getByLabelText('הפרופיל שלי')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'הפרופיל שלי' })).toBeTruthy();
     // Contenu des exemples : reste dans sa langue d'origine (français), signalé « Exemple » dans la langue de l'interface.
     expect(screen.getAllByLabelText('דוגמה').length).toBeGreaterThan(0);
 
-    await fireEvent.press(screen.getByLabelText('הפרופיל שלי'));
+    await fireEvent.press(screen.getByLabelText('הגדרות'));
     expect(await screen.findByText('כיוון הקריאה יתעדכן בפתיחה הבאה של האפליקציה.')).toBeTruthy();
   });
 
   test('revenir à la langue de l’appareil, et la langue survit à la sortie de la démonstration', async () => {
     const enAnglais = JSON.stringify({ ...JSON.parse(DEMO_PRETE), langue: 'en' });
     const { routes, stockage } = application(stockageMemoire(enAnglais));
-    await renderRouter(routes, { initialUrl: '/moi' });
+    await renderRouter(routes, { initialUrl: '/reglages' });
     await fireEvent.press(await screen.findByText('Leave the demo'));
     expect(await screen.findByText('Welcome to Curation\u00a0AI')).toBeTruthy();
     expect(JSON.parse(stockage.contenu() ?? '{}')).toMatchObject({ session: null, langue: 'en' });

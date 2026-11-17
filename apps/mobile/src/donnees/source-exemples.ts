@@ -30,7 +30,10 @@ export function creerSourceExemples(jeu: JeuExemples = jeuParDefaut as JeuExempl
       if (!Number.isInteger(debut) || debut < 0) throw new Error('Curseur du fil invalide');
       const limite = Math.min(Math.max(options.limite ?? 20, 1), 50);
       const natures = options.natures;
-      const retenus = natures ? avecAuteur.filter((e) => natures.includes(e.publication.nature)) : avecAuteur;
+      const comptesVoulus = options.comptes;
+      const retenus = avecAuteur.filter(
+        (e) => (!natures || natures.includes(e.publication.nature)) && (!comptesVoulus || comptesVoulus.includes(e.publication.compteId)),
+      );
       const elements = retenus.slice(debut, debut + limite);
       return {
         elements,

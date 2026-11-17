@@ -11,26 +11,39 @@
  * Aucune identité d'Anthropic.
  */
 
-import { Platform, useColorScheme, type TextStyle } from 'react-native';
+import { GoogleSansFlex_400Regular, GoogleSansFlex_500Medium, GoogleSansFlex_600SemiBold, GoogleSansFlex_700Bold } from '@expo-google-fonts/google-sans-flex';
+import { useColorScheme, type TextStyle } from 'react-native';
+import { useEtatAppareilFacultatif } from '../appareil/etat';
 
-/** « System » : police du système sur iOS et sur le web (React Native Web) ; Android garde sa police par défaut. */
-const SYSTEME = Platform.OS === 'android' ? undefined : 'System';
-
+/**
+ * Police de l'application : Google Sans Flex (demande de l'utilisateur du 2026-11-17, qui voulait
+ * « l'écriture d'Antigravity »). Licence SIL Open Font License 1.1 (dépôt googlefonts/googlesans-flex,
+ * lu le 2026-11-17) ; fichiers fournis par le paquet @expo-google-fonts/google-sans-flex, licence
+ * jointe dans le paquet. Une graisse = un fichier : pas de `fontWeight`, qui ferait épaissir la
+ * lettre une seconde fois. L'hébreu, absent de cette police, retombe sur celle du système.
+ */
 export const TYPO = {
-  titre: { fontFamily: SYSTEME, fontWeight: '800' },
-  titreFort: { fontFamily: SYSTEME, fontWeight: '700' },
-  titreMoyen: { fontFamily: SYSTEME, fontWeight: '600' },
-  texte: { fontFamily: SYSTEME, fontWeight: '400' },
-  texteMoyen: { fontFamily: SYSTEME, fontWeight: '500' },
-  texteGras: { fontFamily: SYSTEME, fontWeight: '700' },
+  titre: { fontFamily: 'GoogleSansFlex_700Bold' },
+  titreFort: { fontFamily: 'GoogleSansFlex_600SemiBold' },
+  titreMoyen: { fontFamily: 'GoogleSansFlex_500Medium' },
+  texte: { fontFamily: 'GoogleSansFlex_400Regular' },
+  texteMoyen: { fontFamily: 'GoogleSansFlex_500Medium' },
+  texteGras: { fontFamily: 'GoogleSansFlex_600SemiBold' },
 } as const satisfies Record<string, TextStyle>;
 
-/** Aucune police à charger : la police du système est déjà là. */
-export const FICHIERS_POLICES = {};
+/** Chargées au lancement (app/_layout.tsx) ; si le chargement échoue, la police du système prend le relais. */
+export const FICHIERS_POLICES = {
+  GoogleSansFlex_400Regular,
+  GoogleSansFlex_500Medium,
+  GoogleSansFlex_600SemiBold,
+  GoogleSansFlex_700Bold,
+};
 
 const clair = {
   /** Fond des écrans et du fil. */
   feutre: '#ffffff',
+  /** Fond du fil, légèrement lilas : les cartes des posts s'en détachent. */
+  fondFil: '#f4f1fc',
   /** Surface secondaire : champs, barre d'onglets, réglages groupés. */
   coton: '#f4f3f8',
   encre: '#15131b',
@@ -63,6 +76,7 @@ export type Couleurs = typeof clair;
 const sombre: Couleurs = {
   ...clair,
   feutre: '#0c0b10',
+  fondFil: '#0c0b10',
   coton: '#1a1822',
   encre: '#f3f1f8',
   pied: '#a7a2b8',
@@ -82,11 +96,35 @@ const sombre: Couleurs = {
   mielTrait: '#2a2734',
 };
 
+/**
+ * Une couleur par agent éditorial, reprise du site (apps/web/lib/personnages.ts) : `couleur` pour
+ * les aplats et les anneaux, `lueur` pour les accents sur fond sombre. Elles donnent sa couleur à
+ * chaque couverture, à chaque sujet de l'accueil et à l'anneau de l'avatar.
+ */
+export const COULEURS_AGENTS: Record<string, { couleur: string; lueur: string }> = {
+  nodi: { couleur: '#1fa77a', lueur: '#3ef0a8' },
+  repo: { couleur: '#e8732f', lueur: '#4fd0ff' },
+  pyxo: { couleur: '#2f8fd8', lueur: '#4fb0ff' },
+  mova: { couleur: '#9a5cf0', lueur: '#c39bff' },
+  pulse: { couleur: '#d99a12', lueur: '#ffc847' },
+  radar: { couleur: '#12a6a0', lueur: '#40e8d8' },
+};
+
+/** Couleur d'un compte ; le violet de la mascotte pour un compte sans couleur propre. */
+export function couleurDuCompte(id: string | null | undefined): string {
+  return (id && COULEURS_AGENTS[id]?.couleur) || '#7a6ed6';
+}
+
+/** Cœur du « J'aime ». */
+export const COEUR = '#e5484d';
+
 export const RAYON = 12;
 export const MARGE = 16;
 
 export function useTheme() {
   const schema = useColorScheme();
-  const estSombre = schema === 'dark';
+  // Réglages > Affichage : clair ou sombre imposé, sinon le thème de l'appareil.
+  const choix = useEtatAppareilFacultatif()?.affichage ?? 'systeme';
+  const estSombre = choix === 'systeme' ? schema === 'dark' : choix === 'sombre';
   return { couleurs: estSombre ? sombre : clair, estSombre };
 }
