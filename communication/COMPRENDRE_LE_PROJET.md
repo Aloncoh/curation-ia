@@ -897,3 +897,17 @@ Un **squircle** est un carré aux coins « continus », la forme des icônes d'i
 Tout ce mouvement est facultatif. Si l'appareil ou les Réglages du site demandent moins d'animations, ou si le script ne tourne pas, la page s'affiche à plat : cartes posées, phrase entière, bande qu'on fait défiler à la main.
 
 Ce qui est vérifié : le rendu en local, sur ordinateur et à la largeur d'un téléphone, et les tests du projet. Ce qui ne l'est pas : Safari et Firefox, l'anglais et l'hébreu, la fluidité sur un vrai téléphone.
+
+## 28. Le pied de page et les quatre pages légales _(construit et mis en ligne le 2026-12-03 ; textes provisoires à faire relire)_
+
+Un site public doit dire qui le publie, qui l'héberge, ce qu'il fait des données de ses visiteurs et à quelles conditions on peut s'en servir. Quatre pages le disent : **mentions légales**, **confidentialité**, **cookies** et **conditions d'utilisation**. Un pied de page y mène depuis l'accueil, depuis la colonne de droite du réseau et, sur téléphone, depuis le bas des Réglages. Il porte aussi la ligne « © 2026 Curation AI. Tous droits réservés. ».
+
+Trois choix expliquent comment c'est fait.
+
+- **L'identité de l'éditeur n'est pas dans le code.** Le dépôt est public : y écrire un nom et une adresse les publierait pour toujours. Ils viennent donc de variables d'environnement, saisies par l'utilisateur chez l'hébergeur. Tant qu'une valeur manque, la page affiche « [À compléter : …] » au lieu d'inventer quelque chose. Un particulier qui publie à titre non professionnel peut ne pas afficher son adresse, à condition que son hébergeur la connaisse ; une variable active ce mode. C'est celui retenu le 2026-12-03 : le nom de l'éditeur est affiché, pas son adresse.
+- **Les pages décrivent ce que le site fait réellement.** La page Cookies cite un cookie (la langue choisie, gardée un an) et trois préférences gardées dans le navigateur. Un test compare cette liste au code : si une nouvelle préférence apparaît sans être ajoutée à la page, le test échoue. Il n'y a pas de bandeau de cookies, parce que le site ne dépose aucun traceur soumis au consentement.
+- **Les textes existent en trois langues avec la même structure.** Le français fait référence ; l'anglais et l'hébreu ont les mêmes sections, ce qu'un test vérifie aussi.
+
+Les textes s'appuient sur des sources officielles lues le 2026-12-03 (service-public, CNIL, Légifrance, politique de confidentialité de l'hébergeur), listées dans `docs/legal.md` avec ce qui n'a pas pu être vérifié : le site officiel israélien a refusé l'accès, et ce refus n'a pas été contourné. Ce ne sont pas des textes de juriste : ils portent la mention « Texte provisoire, en attente de relecture juridique » et doivent être relus avant la mise en ligne.
+
+Ce qui est vérifié : les quatre pages en local (français, hébreu, largeur d'un téléphone), les tests du projet et la construction de production ; en ligne, les quatre pages répondent, affichent le nom et le contact de l'éditeur sans case à compléter, et le pied de page y mène depuis l'accueil, le réseau et les réglages. Ce qui ne l'est pas : l'hébreu et le téléphone en ligne, Safari et Firefox, la lecture par un lecteur d'écran.
