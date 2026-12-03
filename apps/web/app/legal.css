@@ -1,0 +1,78 @@
+/* Pages légales et pied de page (2026-12-03). Même habillage que l'accueil (pomme.css) : papier blanc, encre, police du
+   système, violet en seul accent, tuiles arrondies. Aucune animation : ce sont des pages à lire. Propriétés logiques
+   partout, pour l'hébreu (droite à gauche). */
+
+.legal {
+  --l-encre: #1c1530; --l-gris: #6e6a7c; --l-filet: rgba(28, 21, 48, .1); --l-tuile: rgba(238, 233, 250, .5); --l-violet: #5b2fe0;
+  color-scheme: light;
+  display: grid; grid-template-rows: auto 1fr auto; min-height: 100dvh;
+  background: #fff; color: var(--l-encre);
+  font: 400 1.0625rem/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  letter-spacing: -.01em;
+}
+.legal a:focus-visible { outline: 2px solid var(--l-violet); outline-offset: 3px; border-radius: 4px; }
+
+.legal-tete {
+  position: sticky; inset-block-start: 0; z-index: 2;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: max(10px, env(safe-area-inset-top)) clamp(16px, 4vw, 40px) 10px;
+  background: rgba(255, 255, 255, .72); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+  box-shadow: 0 1px 0 var(--l-filet);
+}
+.legal-marque { display: inline-flex; align-items: center; gap: 10px; color: inherit; font-weight: 600; text-decoration: none; }
+.legal-marque img { border-radius: 8px; }
+.legal-reseau { color: var(--l-violet); font-size: .9rem; text-decoration: none; }
+.legal-reseau:hover { text-decoration: underline; }
+
+.legal-page { inline-size: min(100% - 32px, 44rem); margin-inline: auto; padding-block: clamp(40px, 8vw, 88px) 72px; }
+.legal-page:focus { outline: none; }
+.legal-page h1 { margin: 0; font-size: clamp(2.2rem, 6vw, 3.4rem); font-weight: 700; line-height: 1.05; letter-spacing: -.03em; text-wrap: balance; }
+.legal-date { margin: 14px 0 0; color: var(--l-gris); font-size: .9rem; }
+.legal-page section { margin-block-start: 36px; padding-block-start: 28px; border-block-start: 1px solid var(--l-filet); }
+.legal-page h2 { margin: 0 0 12px; font-size: 1.3rem; font-weight: 650; line-height: 1.2; letter-spacing: -.02em; }
+.legal-page p, .legal-page ul { margin: 0 0 12px; max-inline-size: 68ch; text-wrap: pretty; overflow-wrap: anywhere; }
+.legal-page ul { padding-inline-start: 1.2em; }
+.legal-page li + li { margin-block-start: 6px; }
+
+.legal-tableau { margin: 4px 0 14px; padding: 6px 18px; border-radius: 22px; background: var(--l-tuile); }
+.legal-tableau table { inline-size: 100%; border-collapse: collapse; font-size: .92rem; line-height: 1.4; }
+/* `break-word` et non `anywhere` : une colonne ne doit pas rétrécir au point de couper un mot ordinaire en deux. */
+.legal-tableau th, .legal-tableau td { padding-block: 12px; padding-inline: 0 14px; text-align: start; vertical-align: top; overflow-wrap: break-word; }
+.legal-tableau thead th { color: var(--l-gris); font-size: .8rem; font-weight: 500; }
+.legal-tableau tbody tr { border-block-start: 1px solid var(--l-filet); }
+.legal-tableau tbody th { font-weight: 600; }
+
+/* Téléphone : chaque ligne du tableau devient une fiche, l'en-tête de colonne passe au-dessus de sa valeur. */
+@media (max-width: 640px) {
+  .legal-tableau thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+  .legal-tableau tbody tr { display: block; padding-block: 12px; }
+  .legal-tableau tbody tr:first-child { border-block-start: 0; }
+  .legal-tableau th, .legal-tableau td { display: block; padding: 0; }
+  .legal-tableau td { margin-block-start: 8px; }
+  .legal-tableau td::before { content: attr(data-entete); display: block; color: var(--l-gris); font-size: .76rem; }
+}
+
+@supports (corner-shape: squircle) {
+  .legal-tableau { corner-shape: squircle; border-radius: 30px; }
+  .legal-marque img { corner-shape: squircle; border-radius: 11px; }
+}
+
+/* Pied de page : prend la couleur du texte de la page qui l'accueille (accueil clair, réseau sombre). */
+.pied {
+  --pied-gris: color-mix(in srgb, currentColor 64%, transparent);
+  position: relative; z-index: 1;
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px 28px;
+  padding: 26px clamp(16px, 4vw, 40px) max(26px, env(safe-area-inset-bottom));
+  border-block-start: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+  font-size: .82rem; line-height: 1.4; letter-spacing: 0;
+}
+.pied ul { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 0; padding: 0; list-style: none; }
+.pied p { margin: 0; color: var(--pied-gris); }
+.pied a { color: var(--pied-gris); text-decoration: none; }
+.pied a:hover, .pied a[aria-current="page"] { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.pied a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 4px; }
+
+.pied-colonne { display: grid; justify-content: start; gap: 10px; padding: 4px 16px 20px; border: 0; font-size: .78rem; }
+.pied-colonne ul { gap: 4px 14px; }
+/* Le réseau masque sa colonne de droite à 860 px (vitrine.css) : ce pied-ci ne paraît qu'en dessous. */
+@media (min-width: 861px) { .pied-etroit { display: none; } }

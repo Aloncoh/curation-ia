@@ -27,6 +27,7 @@ import { Vitrine } from '../components/Vitrine.tsx';
 import { dateCourte } from '../lib/format.ts';
 import { PERSONNAGES } from '../lib/personnages.ts';
 import { Logo, Perso } from '../components/Personnages.tsx';
+import { PiedDePage } from '../components/PiedDePage.tsx';
 import { contexte, langueDeLaRequete } from '../lib/serveur.ts';
 import { sujetDe, titreAnnonce } from '../lib/sujet.ts';
 import { TelephoneAnime } from '../components/TelephoneAnime.tsx';
@@ -454,6 +455,7 @@ export default async function Accueil() {
           <p className="info" aria-live="polite" />
         </section>
       </main>
+      <PiedDePage langue={ctx.langue} />
       {/* Quai : les sections de la page, à portée de main sur le côté (grands écrans seulement). */}
       <nav className="quai" aria-label={t.commun.nomSite}>
         {quai.map(([id, nom, d]) => (
