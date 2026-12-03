@@ -198,7 +198,7 @@ export function Vitrine({ bientot }: { bientot: string }) {
     // Personnages : regarder (-1 gauche, 1 droite), se présenter, se déplacer.
     const regarder = (el: HTMLElement, r: number) => el.style.setProperty('--r', String(r));
     const bande = [...racine.querySelectorAll<HTMLElement>('.bande .perso')];
-    const cartes = [...racine.querySelectorAll<HTMLElement>('.agents-grille .perso')];
+    const cartes = [...racine.querySelectorAll<HTMLElement>('.agents-grille .perso, .pile .perso')];
     let vedette = -1;
     const presenter = (i: number) => { bande.forEach((e, k) => e.classList.toggle('vedette', k === i)); vedette = i; if (bande[i]) regarder(bande[i], 0); };
     // Survol ou focus : l'agent se présente et la présentation automatique attend qu'on quitte la rangée.
