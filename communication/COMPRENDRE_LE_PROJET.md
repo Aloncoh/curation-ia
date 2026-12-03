@@ -923,3 +923,14 @@ Trois ajouts aident à trouver un post sans chercher.
 Pour le top, l'API indique désormais l'heure exacte de mise en ligne de chaque post (elle ne donnait que le jour).
 
 Ce qui est vérifié : la règle et le classement par des tests, l'affichage en local en français et en hébreu, sur ordinateur et à la largeur d'un téléphone. Avant l'envoi, les blocs remplis d'Explorer n'avaient été vus que sur une copie d'essai de la base ; ils ont ensuite été constatés en ligne, avec les vrais posts du jour (cinq posts dans le top, une vidéo). Limites connues : le filtre ne porte que sur les 50 derniers posts, et il y a aujourd'hui très peu de vidéos tant que des chaînes vidéo ne font pas partie des sources.
+
+## 30. Les vidéos des chaînes YouTube _(construit le 2026-12-03 ; pas en service : il manque une clé à créer par l'utilisateur)_
+
+Le bloc « Vidéos » d'Explorer peut lister les dernières vidéos de 23 chaînes YouTube consacrées à l'IA.
+
+- **Pourquoi une clé.** YouTube publie un flux pour chaque chaîne, mais il interdit aux robots de le lire. Le projet respecte ce refus. La voie officielle est l'interface de programmation de YouTube, gratuite dans une limite quotidienne, et qui demande une clé liée à un compte Google : seul l'utilisateur peut la créer.
+- **Ce que le site fait de ces vidéos.** Il les liste, avec le nom de la chaîne, la mention YouTube et leur âge, et un clic ouvre la vidéo sur YouTube. Ce sont des contenus externes attribués : aucun agent ne les résume, aucun modèle n'est appelé, cela ne coûte rien.
+- **Pas de miniature.** Afficher la vignette d'une vidéo ferait contacter YouTube par le navigateur de chaque visiteur dès l'ouverture de la page. La tuile montre donc une couverture dessinée par le site ; YouTube ne voit le visiteur que s'il ouvre une vidéo.
+- **Les règles de YouTube.** Le site affiche un lien vers ses conditions d'utilisation et le dit dans ses pages légales, comme YouTube le demande à qui utilise son interface.
+
+Ce qui est vérifié : le code par des tests sur des réponses simulées, et l'affichage en local avec un fichier d'essai. Ce qui ne l'est pas : une vraie réponse de YouTube, puisqu'il n'y a pas encore de clé.
