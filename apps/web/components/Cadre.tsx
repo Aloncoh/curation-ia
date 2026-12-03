@@ -11,6 +11,7 @@ import { choisirLangue } from '../app/actions.ts';
 import { PERSONNAGES } from '../lib/personnages.ts';
 import { Icone, type NomIcone } from './Icone.tsx';
 import { Logo } from './Personnages.tsx';
+import { PiedDePage } from './PiedDePage.tsx';
 import { Vitrine } from './Vitrine.tsx';
 import '../app/vitrine.css';
 
@@ -80,6 +81,7 @@ export async function Cadre({ langue, rubrique, requete = '', children }: { lang
               ))}
             </ul>
           </section>
+          <PiedDePage langue={langue} variante="colonne" />
         </aside>
       </div>
       <Vitrine bientot={t.vitrine.bientot} />

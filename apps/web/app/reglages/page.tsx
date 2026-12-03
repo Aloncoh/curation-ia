@@ -5,6 +5,7 @@
 import type { Metadata } from 'next';
 import { textesDe } from '@curation/textes';
 import { Cadre, ChoixLangue } from '../../components/Cadre.tsx';
+import { PiedDePage } from '../../components/PiedDePage.tsx';
 import { Preferences } from '../../components/Preferences.tsx';
 import { contexte, langueDeLaRequete } from '../../lib/serveur.ts';
 
@@ -54,6 +55,8 @@ export default async function Reglages() {
         <h2 id="r-aide">{r.aide}</h2>
         <p>{r.aideTexte}</p>
       </section>
+      {/* Sur téléphone, la colonne de droite (et son pied de page) est masquée : les liens légaux sont repris ici. */}
+      <PiedDePage langue={ctx.langue} variante="etroit" />
     </Cadre>
   );
 }

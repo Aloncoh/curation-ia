@@ -5,6 +5,7 @@ import { he } from './he.ts';
 import type { Langue } from './langues.ts';
 
 export * from './langues.ts';
+export * from './legal/index.ts';
 export type { Textes };
 
 export const CATALOGUES: Record<Langue, Textes> = { en, fr, he };
