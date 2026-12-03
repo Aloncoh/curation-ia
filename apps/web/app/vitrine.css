@@ -391,6 +391,10 @@ html.curseur-actif .vitrine .curseur.visible { opacity: 1; }
   & .titre-section { margin: 8px 0 0; padding: 0 4px; font: 700 1.15rem/1.2 var(--v-texte); letter-spacing: -.015em; }
   & .tuile-video span { display: grid; gap: 2px; justify-content: stretch; }
   & .tuile-video small { white-space: normal; }
+  /* Vidéo d'une chaîne suivie : pas de miniature chargée chez YouTube, une couverture à la couleur de la chaîne. */
+  & .tuile-chaine b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+  & .tuile-sujet .couv-chaine { position: relative; display: grid; place-items: end start; aspect-ratio: 16 / 9; padding: 14px 16px; border-radius: 13px; overflow: hidden; color: #fff; font: 700 1.2rem/1.15 var(--v-texte); letter-spacing: -.015em; background: radial-gradient(120% 95% at 12% 0%, color-mix(in srgb, var(--c) 80%, transparent), transparent 72%), linear-gradient(180deg, #2a2147, #15102a); }
+  & .tuile-sujet .couv-chaine::after { content: ""; position: absolute; inset-block-start: 12px; inset-inline-end: 12px; width: 30px; height: 30px; border-radius: 50%; background: rgba(255, 255, 255, .92) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9.5 7.5v9l7-4.5z' fill='%231c1530'/%3E%3C/svg%3E") center / 20px no-repeat; }
   /* Face à face (2026-11-24) : une tuile par rapprochement de deux nouveaux modèles, les deux noms côte à côte. */
   & .bande-faces { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding: 0 16px 4px; }
   & .tuile-face { flex: 1 0 260px; display: grid; gap: 8px; padding: 12px 14px; border-radius: 18px; background: var(--f-carte); border: 1px solid var(--f-trait); color: var(--f-texte); text-decoration: none; transition: border-color .2s; }

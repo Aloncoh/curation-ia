@@ -25,6 +25,16 @@ export function topRecent<P extends Classee>(publications: readonly P[], mainten
     .map(({ p, sources }) => ({ p, sources }));
 }
 
+/** Âge affiché d'une mise en ligne (« il y a 5 h », « il y a 3 j ») : heures jusqu'à 48 h, jours ensuite ; null si la date est illisible ou future. */
+export function ageRelatif(iso: string, maintenant: Date, locale: string): string | null {
+  const ecart = maintenant.getTime() - Date.parse(iso);
+  if (Number.isNaN(ecart) || ecart < 0) return null;
+  const heures = Math.floor(ecart / 3_600_000);
+  const f = new Intl.RelativeTimeFormat(locale, { numeric: 'always', style: 'short' });
+  if (heures < 1) return f.format(-Math.max(1, Math.floor(ecart / 60_000)), 'minute');
+  return heures < 48 ? f.format(-heures, 'hour') : f.format(-Math.floor(heures / 24), 'day');
+}
+
 /** Publications qui portent une vidéo placée par l'éditeur dans sa source, dans l'ordre reçu. */
 export function avecVideo<P extends { video?: Publication['video'] }>(publications: readonly P[]): (P & { video: NonNullable<Publication['video']> })[] {
   return publications.filter((p): p is P & { video: NonNullable<Publication['video']> } => p.video != null);
