@@ -1,3 +1,9 @@
+// Refonte du 2026-12-01 (demande de l'utilisateur, d'après raphaaa.fr : « les mêmes défilements, squircles, iPhone ») :
+// glissement amorti, bande de vrais posts qui défile sous le titre, rubans croisés des sujets, les six agents en grandes
+// cartes sombres qui se redressent en arrivant, phrase du site qui s'allume mot par mot dans une scène fixe, panneau
+// final, quai de navigation sur le côté, coins en squircle (Defilement.tsx, defilement.css). Seule la mécanique est
+// reprise : textes, données et identité restent ceux du projet. L'ordre : titre, bande, rubans, agents, widgets, phrase,
+// iPhone, relevés, invitation.
 // Habillage du 2026-11-17 : style du site d'Apple aux couleurs du projet (pomme.css), accroche qui se réécrit comme dans
 // ChatGPT (AccrocheEcrite.tsx), personnages sous les boutons.
 // Accueil (plan validé par l'utilisateur le 2026-11-06, étape 2 ; refait le même jour en « rédaction vivante » : la
@@ -15,7 +21,8 @@ import type { Publication } from '../../../packages/contrat/src/index.ts';
 import { compte, fil, releveDuRepere, relevesRapides } from '../lib/lectures.ts';
 import { AccrocheEcrite, type Phrase } from '../components/AccrocheEcrite.tsx';
 import { BarrePilules } from '../components/BarrePilules.tsx';
-import { Couverture } from '../components/Couverture.tsx';
+import { Couverture, Logo as LogoSujet } from '../components/Couverture.tsx';
+import { Defilement } from '../components/Defilement.tsx';
 import { Vitrine } from '../components/Vitrine.tsx';
 import { dateCourte } from '../lib/format.ts';
 import { PERSONNAGES } from '../lib/personnages.ts';
@@ -26,6 +33,7 @@ import { TelephoneAnime } from '../components/TelephoneAnime.tsx';
 import './vitrine.css';
 import './telephone.css';
 import './pomme.css';
+import './defilement.css';
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: textesDe(await langueDeLaRequete()).vitrine.titre };
@@ -82,6 +90,16 @@ const ONGLETS = [
   'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20a7.5 7.5 0 0 1 15 0',
 ];
 
+/** Pictogrammes du quai de navigation (liens vers les sections de la page). */
+const QUAI = {
+  haut: 'M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10',
+  agents: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20a7.5 7.5 0 0 1 15 0',
+  widgets: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  apercu: 'M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM11 18h2',
+  delai: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5V12l3 2',
+  rejoindre: 'M12 5v14M5 12h14',
+};
+
 export default async function Accueil() {
   const ctx = await contexte();
   const t = textesDe(ctx.langue);
@@ -109,7 +127,8 @@ export default async function Accueil() {
     }),
   ];
   // Écran de l'iPhone : les derniers posts du fil, tels que l'application les reçoit de la même API.
-  const duFil = (await fil(ctx, { limite: 8 }).catch(() => null))?.publications ?? [];
+  // Douze posts : les huit premiers pour l'écran du téléphone, tous pour la bande qui défile et les rubans de sujets.
+  const duFil = (await fil(ctx, { limite: 12 }).catch(() => null))?.publications ?? [];
   // eslint-disable-next-line react-hooks/purity -- page rendue à chaque requête : l'heure du rendu est voulue.
   const maintenant = Date.now();
   // Seuls les passages retrouvés mot pour mot dans la capture comptent.
@@ -130,6 +149,21 @@ export default async function Accueil() {
     else parSujet.set(s.nom, { nom: s.nom, compte: post.compte.id, n: 1 });
   }
   const sujetsDuFil = [...parSujet.values()].sort((a, b) => b.n - a.n);
+  // Bande qui défile : les posts du fil qui ont un sujet (donc une couverture). Rubans : les sujets de ces posts, une
+  // fois chacun, répétés pour remplir la largeur (les répétitions sont cachées aux lecteurs d'écran).
+  const avecSujet = duFil.flatMap((post) => { const sujet = sujetDe(post); return sujet ? [{ post, sujet }] : []; });
+  const sujetsUniques = [...new Map(avecSujet.map(({ sujet }) => [sujet.nom, sujet])).values()];
+  const ruban = sujetsUniques.length >= 3 ? Array.from({ length: Math.ceil(14 / sujetsUniques.length) }).flatMap(() => sujetsUniques) : [];
+  // Phrase de la scène fixe : la description du site (déjà écrite, trois langues), un mot par case.
+  const mots = t.commun.descriptionSite.split(/\s+/);
+  const quai: [string, string, string][] = [
+    ['contenu', v.titre, QUAI.haut],
+    ['agents', v.lesSix, QUAI.agents],
+    ...(dernier ? [['widgets', v.dernierPost, QUAI.widgets] as [string, string, string]] : []),
+    ...(duFil.length > 0 ? [['apercu', v.iphoneBientot, QUAI.apercu] as [string, string, string]] : []),
+    ...(r || reperes.length > 0 ? [['delai', v.delaiTitre, QUAI.delai] as [string, string, string]] : []),
+    ['rejoindre', v.rejoindre, QUAI.rejoindre],
+  ];
 
   return (
     <div className="vitrine pomme">
@@ -153,11 +187,92 @@ export default async function Accueil() {
             </div>
           </div>
         </div>
+        {/* Refonte du 2026-12-01 (« les mêmes défilements, squircles, iPhone » que raphaaa.fr ; mécanique reprise, contenu
+            et identité du projet) : bande de vrais posts qui défile, rubans croisés des sujets de ces posts, puis les six
+            agents en grandes cartes qui se redressent en arrivant (components/Defilement.tsx, app/defilement.css). */}
+        {avecSujet.length >= 4 && (
+          <div className="defile" role="group" aria-label={v.derniersPosts} data-glisse>
+            <div className="defile-piste" dir="ltr">
+              {[0, 1].map((tour) => (
+                <ul key={tour} aria-hidden={tour === 1 || undefined}>
+                  {avecSujet.map(({ post, sujet }) => (
+                    <li key={post.id}>
+                      <a className="defile-carte" href={`/p/${post.id}`} tabIndex={tour === 1 ? -1 : undefined} style={{ '--c': couleurDe(post.compte.id) } as Style}>
+                        <div className="toile">
+                          <Couverture sujet={sujet} graine={post.id} agent={{ nom: post.compte.nom, avatar: post.compte.avatar }} format="grand" etiquette={t.post.couverture(titreAnnonce(post, sujet) ?? sujet.nom)} domaine={t.post.domaines[sujet.domaine]} fond={post.fond} titre={titreAnnonce(post, sujet)} />
+                        </div>
+                        <span className="defile-pied" dir="auto">
+                          <img src={post.compte.avatar} alt="" width={30} height={30} />
+                          <b>{post.compte.nom}</b>
+                          <span lang={post.langue}>{accroche(post)?.texte}</span>
+                        </span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              ))}
+            </div>
+          </div>
+        )}
+        {ruban.length > 0 && (
+          <div className="rubans" role="group" aria-labelledby="rubans-titre">
+            <p className="rubans-titre" id="rubans-titre">{v.sujetsPopulaires}</p>
+            {['sombre', 'clair'].map((ton, k) => (
+              <div key={ton} className={`ruban ruban-${ton}`} aria-hidden={k === 1 || undefined}>
+                <div className="ruban-piste" dir="ltr">
+                  {[0, 1].map((tour) => (
+                    <ul key={tour} aria-hidden={tour === 1 || undefined}>
+                      {ruban.map((s, i) => (
+                        <li key={i} aria-hidden={i >= sujetsUniques.length || undefined}><span className="ruban-logo"><LogoSujet sujet={s} /></span>{s.nom}</li>
+                      ))}
+                    </ul>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <section className="nuit" id="agents" aria-labelledby="agents-titre">
+          <div className="nuit-tete apparait">
+            <h2 id="agents-titre">{v.lesSix}</h2>
+            <p className="mesure">{v.accrocheSuite}</p>
+          </div>
+          <ul className="pile">
+            {agents.map(({ p, compte: c, posts }, i) => (
+              <li key={p.id} data-entree style={{ '--c': p.couleur } as Style}>
+                <article className="carte-agent">
+                  <div className="ca-scene" aria-hidden="true"><Perso p={p} i={i + 3} /></div>
+                  <div className="ca-texte">
+                    <p className="specialite">{c?.specialite ?? t.comptes[p.id]?.specialite}</p>
+                    {posts.length > 0 && (
+                      <div className="exemples">
+                        <small>{v.exemples}</small>
+                        <ul>
+                          {posts.map((x) => (
+                            <li key={x.id}><a href={`/p/${x.id}`}><span>{accroche(x)?.texte}</span><time dateTime={x.date ?? undefined}>{ilYa(x.date, ctx.langue, maintenant)}</time></a></li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                  <footer className="ca-barre">
+                    <img src={`/marque/agent-${p.id}.png`} alt="" width={40} height={40} />
+                    <a className="ca-nom" href={`/comptes/${p.id}`}>{p.nom}</a>
+                    <em>{v.roles[p.id]}</em>
+                    <span className="ca-fleche fleche-sens" aria-hidden="true">→</span>
+                  </footer>
+                </article>
+              </li>
+            ))}
+          </ul>
+        </section>
+
         {/* Widgets façon écran d'accueil d'iPhone (demande du 2026-11-18 : « quelques widgets style Apple ») : seulement
             des données réelles, lues comme le reste de la page — le dernier post du fil, les sujets des derniers posts,
             les six agents et, quand un relevé existe, le délai le plus rapide mesuré de l'annonce au fil. */}
         {dernier && (
-          <div className="widgets">
+          <div className="widgets" id="widgets">
             <a className="widget moyen apparait" href={`/p/${dernier.id}`} style={{ '--c': couleurDe(dernier.compte.id), '--i': 0 } as Style}>
               <span className="w-libelle">{v.dernierPost}</span>
               <span className="w-qui"><img src={dernier.compte.avatar} alt="" width={28} height={28} /><b>{dernier.compte.nom}</b><time dateTime={dernier.date ?? undefined}>{ilYa(dernier.date, ctx.langue, maintenant)}</time></span>
@@ -194,8 +309,18 @@ export default async function Accueil() {
             )}
           </div>
         )}
+        {/* Scène fixe : la page continue de défiler, la phrase reste en place et s'allume mot par mot. */}
+        <section className="scene" data-scene aria-label={t.commun.nomSite}>
+          <div className="scene-fixe">
+            <Logo t={t} />
+            <p className="scene-phrase" style={{ '--n': mots.length } as Style}>
+              {mots.map((m, k) => <span key={k} className={k === mots.length - 1 ? 'dernier' : undefined} style={{ '--k': k } as Style}>{m} </span>)}
+            </p>
+          </div>
+        </section>
+
         {duFil.length > 0 && (
-          <section className="iphone" aria-labelledby="iphone-titre">
+          <section className="iphone" id="apercu" aria-labelledby="iphone-titre">
             <div className="iphone-texte apparait">
               <h2 id="iphone-titre">{v.iphoneBientot}</h2>
               <p className="mesure">{v.iphoneApercu}</p>
@@ -212,7 +337,7 @@ export default async function Accueil() {
                     <svg viewBox="0 0 27 12" fill="none"><rect x=".6" y=".6" width="22.8" height="10.8" rx="3.2" stroke="currentColor" strokeOpacity=".4" strokeWidth="1.2" /><rect x="2.2" y="2.2" width="17" height="7.6" rx="1.8" fill="currentColor" /><path d="M25.2 4v4" stroke="currentColor" strokeOpacity=".45" strokeWidth="1.6" strokeLinecap="round" /></svg>
                   </span>
                 </div>
-                <div className="tel-pile">
+                <div className="tel-pile" data-lenis-prevent>
                   <div className="tel-fil">
                     <div className="tel-haut">
                       <a className="tel-champ" href="/recherche">
@@ -221,7 +346,7 @@ export default async function Accueil() {
                       </a>
                     </div>
                     <div className="tel-ecran" role="region" aria-label={v.iphoneApercu} tabIndex={0}>
-                      {duFil.map((post) => {
+                      {duFil.slice(0, 8).map((post) => {
                         const sujet = sujetDe(post);
                         return (
                           <a key={post.id} className="tel-carte" href={`/p/${post.id}`} data-post={post.id} data-avatar={post.compte.avatar} data-nom={post.compte.nom} style={{ '--c': couleurDe(post.compte.id) } as Style}>
@@ -284,33 +409,8 @@ export default async function Accueil() {
           </section>
         )}
 
-        <section className="agents" aria-labelledby="agents-titre">
-          <h2 id="agents-titre" className="apparait">{v.lesSix}</h2>
-          <ul className="agents-grille">
-            {agents.map(({ p, compte: c, posts }, i) => (
-              <li key={p.id} style={{ '--c': p.couleur } as Style}>
-                <div className="agent-tete">
-                  <Perso p={p} i={i + 3} />
-                  <span><a href={`/comptes/${p.id}`}>{p.nom}</a><em>{v.roles[p.id]}</em></span>
-                </div>
-                <p className="specialite">{c?.specialite ?? t.comptes[p.id]?.specialite}</p>
-                {posts.length > 0 && (
-                  <div className="exemples">
-                    <small>{v.exemples}</small>
-                    <ul>
-                      {posts.map((x) => (
-                        <li key={x.id}><a href={`/p/${x.id}`}><span>{accroche(x)?.texte}</span><time dateTime={x.date ?? undefined}>{ilYa(x.date, ctx.langue, maintenant)}</time></a></li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-
         {(r || reperes.length > 0) && (
-          <section className="releve-section" aria-labelledby="delai-titre">
+          <section className="releve-section" id="delai" aria-labelledby="delai-titre">
             <div className="releve-texte apparait">
               <h2 id="delai-titre">{v.delaiTitre}</h2>
               {r && <p className="mesure">{v.plusRapide(rapides.mesures)}</p>}
@@ -344,12 +444,25 @@ export default async function Accueil() {
           </section>
         )}
 
-        <div className="fin apparait">
-          <button className="bouton principal" type="button" data-compte>{v.creerCompte}</button>
-          <a className="lien-fil" href="/fil">{v.voirFil} <span aria-hidden="true" className="fleche-sens">→</span></a>
+        <section className="fin" id="rejoindre" aria-labelledby="rejoindre-titre">
+          <h2 id="rejoindre-titre" className="apparait">{v.rejoindre}</h2>
+          <p className="mesure apparait">{v.rejoindreTexte}</p>
+          <div className="actions apparait">
+            <button className="bouton principal" type="button" data-compte>{v.creerCompte}</button>
+            <a className="lien-fil" href="/fil">{v.voirFil} <span aria-hidden="true" className="fleche-sens">→</span></a>
+          </div>
           <p className="info" aria-live="polite" />
-        </div>
+        </section>
       </main>
+      {/* Quai : les sections de la page, à portée de main sur le côté (grands écrans seulement). */}
+      <nav className="quai" aria-label={t.commun.nomSite}>
+        {quai.map(([id, nom, d]) => (
+          <a key={id} href={`#${id}`} aria-label={nom} title={nom}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+          </a>
+        ))}
+      </nav>
+      <Defilement />
       <Vitrine bientot={v.bientot} />
       <TelephoneAnime />
     </div>
