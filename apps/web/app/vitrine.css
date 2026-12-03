@@ -375,6 +375,22 @@ html.curseur-actif .vitrine .curseur.visible { opacity: 1; }
   & .tuile-sujet span { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 0 6px; }
   & .tuile-sujet b { font-weight: 600; font-size: .92rem; letter-spacing: -.005em; }
   & .tuile-sujet small { color: var(--f-pied); font-size: .78rem; white-space: nowrap; }
+  /* Entreprises (2026-12-03) : pastilles en bande au-dessus du fil, une par entreprise présente dans les derniers posts. */
+  & .entreprises { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding: 0 16px 4px; }
+  & .entreprises a { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding-block: 3px; padding-inline: 3px 14px; border-radius: 999px; background: var(--f-carte); border: 1px solid var(--f-trait); color: var(--f-texte); font-size: .88rem; font-weight: 600; text-decoration: none; transition: border-color .2s; }
+  & .entreprises a:first-child { padding-inline: 16px; }
+  & .entreprises a:hover { border-color: color-mix(in srgb, var(--f-accent) 35%, var(--f-trait)); }
+  & .entreprises a[aria-current="page"] { background: var(--f-texte); border-color: var(--f-texte); color: var(--f-carte); }
+  & .entreprises .tf-logo { width: 32px; height: 32px; border-radius: 50%; }
+  & .entreprises small { color: var(--f-pied); font-size: .78rem; font-weight: 500; }
+  & .entreprises a[aria-current="page"] small { color: inherit; opacity: .75; }
+  & .note-fil { margin: 0; padding: 0 4px; color: var(--f-pied); font-size: .86rem; }
+  & .note-fil a { color: var(--f-accent); }
+  /* Explorer (2026-12-03) : top des dernières 24 heures, puis vidéos. */
+  & .bloc-explorer { display: grid; gap: 12px; }
+  & .titre-section { margin: 8px 0 0; padding: 0 4px; font: 700 1.15rem/1.2 var(--v-texte); letter-spacing: -.015em; }
+  & .tuile-video span { display: grid; gap: 2px; justify-content: stretch; }
+  & .tuile-video small { white-space: normal; }
   /* Face à face (2026-11-24) : une tuile par rapprochement de deux nouveaux modèles, les deux noms côte à côte. */
   & .bande-faces { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding: 0 16px 4px; }
   & .tuile-face { flex: 1 0 260px; display: grid; gap: 8px; padding: 12px 14px; border-radius: 18px; background: var(--f-carte); border: 1px solid var(--f-trait); color: var(--f-texte); text-decoration: none; transition: border-color .2s; }
@@ -510,7 +526,7 @@ html.curseur-actif .vitrine .curseur.visible { opacity: 1; }
     & .cadre-entete { padding: 10px 12px; }
     & .cadre-compte { height: 38px; padding: 0 14px; font-size: .85rem; }
     & .contenu-page { padding: 14px 10px 64px; gap: 12px; }
-    & .bande-sujets { margin-inline: -10px; padding-inline: 10px; scroll-padding-inline: 10px; }
+    & .bande-sujets, & .entreprises { margin-inline: -10px; padding-inline: 10px; scroll-padding-inline: 10px; }
     & .carte-post { padding: 14px; border-radius: 22px; }
   }
   @media (prefers-reduced-transparency: reduce) {

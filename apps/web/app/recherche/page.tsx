@@ -8,7 +8,9 @@ import { fil, recherche, RequeteInvalide } from '../../lib/lectures.ts';
 import { Cadre, Vide } from '../../components/Cadre.tsx';
 import { CartePost } from '../../components/CartePost.tsx';
 import { RechercheVivante } from '../../components/RechercheVivante.tsx';
-import { sujetDe } from '../../lib/sujet.ts';
+import { Couverture } from '../../components/Couverture.tsx';
+import { avecVideo, topRecent } from '../../lib/explorer.ts';
+import { sujetDe, sujetDeLAdresse } from '../../lib/sujet.ts';
 import { contexte, langueDeLaRequete } from '../../lib/serveur.ts';
 
 type Parametres = { searchParams: Promise<{ q?: string | string[]; tri?: string | string[] }> };
@@ -36,7 +38,8 @@ export default async function Recherche({ searchParams }: Parametres) {
 
   // Sujets du moment (les plus fréquents parmi les 50 derniers posts), proposés sous le champ.
   const compte = new Map<string, number>();
-  for (const p of (await fil(ctx, { limite: 50 }).catch(() => null))?.publications ?? []) {
+  const recents = (await fil(ctx, { limite: 50 }).catch(() => null))?.publications ?? [];
+  for (const p of recents) {
     const s = sujetDe(p);
     if (s) compte.set(s.nom, (compte.get(s.nom) ?? 0) + 1);
   }
@@ -48,10 +51,37 @@ export default async function Recherche({ searchParams }: Parametres) {
     />
   );
   if (!q) {
+    // Explorer sans requête (2026-12-03, lib/explorer.ts) : le top des dernières 24 heures, puis les vidéos.
+    const top = topRecent(recents, new Date());
+    const videos = avecVideo(recents);
     return (
       <Cadre langue={ctx.langue} rubrique="recherche">
         <h1 className="titre-page">{t.commun.rechercher}</h1>
         {champ}
+        <section className="bloc-explorer" aria-labelledby="top-24h">
+          <h2 className="titre-section" id="top-24h">{t.recherche.top24}</h2>
+          <p className="note-fil">{top.length > 0 ? t.recherche.top24Regle : t.recherche.top24Vide}</p>
+          {top.map(({ p, sources }) => <CartePost key={p.id} p={p} t={t} langue={ctx.langue} raison={t.recherche.nSources(sources)} />)}
+        </section>
+        <section className="bloc-explorer" aria-labelledby="videos">
+          <h2 className="titre-section" id="videos">{t.recherche.videos}</h2>
+          {videos.length === 0 ? (
+            <p className="note-fil">{t.recherche.videosVide}</p>
+          ) : (
+            <div className="grille-sujets">
+              {videos.map((p) => {
+                // Une sélection n'a pas de sujet unique : la couverture vient alors de la page d'origine de la vidéo.
+                const sujet = sujetDe(p) ?? sujetDeLAdresse(p.video.page);
+                return (
+                  <a key={p.id} className="tuile-sujet tuile-video" href={`/p/${p.id}`} data-compte={p.compte.id}>
+                    {sujet && <Couverture sujet={sujet} graine={p.id} agent={{ nom: p.compte.nom, avatar: p.compte.avatar }} format="grand" etiquette={t.post.couverture(sujet.nom)} domaine={t.post.domaines[sujet.domaine]} fond={p.fond} />}
+                    <span><b>{p.video.titre ?? sujet?.nom ?? p.video.editeur}</b><small>{t.post.video.lecteur(p.video.editeur)}</small></span>
+                  </a>
+                );
+              })}
+            </div>
+          )}
+        </section>
       </Cadre>
     );
   }

@@ -32,6 +32,9 @@ describe('visibilité et fil', () => {
     await ajouterActualite(t.database.client, 4, { statut: 'publie' });
     const premiere = await fil(ctx(), { limite: 2 });
     expect(premiere.publications.map((p) => p.statut)).toEqual(['publie', 'en_attente']);
+    // Heure de mise en ligne (2026-12-03) : un instant ISO en UTC pour une publiée, null pour une planifiée.
+    expect(premiere.publications[0]!.publie_le).toMatch(/^\d{4}-\d\d-\d\dT[\d:.]+Z$/);
+    expect(premiere.publications[1]!.publie_le).toBeNull();
     expect(premiere.curseur_suivant).not.toBeNull();
     const seconde = await fil(ctx(), { limite: 2, curseur: premiere.curseur_suivant });
     expect([...premiere.publications, ...seconde.publications].map((p) => p.id)).toEqual([4, ...ids.map((x) => x.postId)]);
