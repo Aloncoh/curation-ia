@@ -336,15 +336,22 @@ async function lireRenforts(client: Client, ids: number[]): Promise<Map<number, 
   return renforts;
 }
 
+/** Instant ISO 8601 (UTC) d'une date de la base, ou null si elle est absente ou illisible. Sans fuseau, elle est lue en UTC. */
+export function instant(v: unknown): string | null {
+  if (typeof v !== 'string' || !v) return null;
+  const t = Date.parse(/(?:[zZ]|[+-]\d\d:?\d\d)$/.test(v) ? v : `${v.replace(' ', 'T')}Z`);
+  return Number.isNaN(t) ? null : new Date(t).toISOString();
+}
+
 /** Publications de ces identifiants, dans cet ordre, dans la langue demandée. Les absentes (non visibles) sont omises. */
 export async function publicationsParIds(ctx: Contexte, ids: readonly number[]): Promise<Publication[]> {
   if (ids.length === 0) return [];
   const maintenant = ctx.maintenant ?? new Date().toISOString();
   // Le mode public ne lit jamais une publication en attente, même demandée par son identifiant.
-  const autorises = ctx.mode === 'public'
-    ? new Set((await ctx.client.execute({ sql: `select id from post where status = 'publie' and id in (${ids.map(() => '?').join(', ')})`, args: [...ids] })).rows.map((r) => Number(r.id)))
-    : new Set(ids);
-  const liste = ids.filter((id) => autorises.has(id));
+  // La même lecture donne l'heure de mise en ligne (`publie_le`, servie depuis le 2026-12-03 pour le top des 24 heures).
+  const etats = new Map((await ctx.client.execute({ sql: `select id, status, published_at from post where id in (${ids.map(() => '?').join(', ')})`, args: [...ids] })).rows
+    .map((r) => [Number(r.id), r.status === 'publie' ? { publie: true, publie_le: instant(r.published_at) } : { publie: false, publie_le: null }] as const));
+  const liste = ids.filter((id) => ctx.mode !== 'public' || etats.get(id)?.publie === true);
   if (liste.length === 0) return [];
   // Lectures indépendantes lancées ensemble : en ligne, chaque aller-retour vers la base compte (2026-11-05). Les
   // carrousels sont demandés pour toute la liste : seuls ceux des actualités existent.
@@ -383,7 +390,7 @@ export async function publicationsParIds(ctx: Contexte, ids: readonly number[]):
     const validite = validites.get(id) ?? { remplacee_par: null, source_mise_a_jour: null };
     const v = videos.get(id);
     const video = v ? { fournisseur: v.fournisseur, integration: v.integration, page: v.page, editeur: v.editeur, titre: v.titre } : null;
-    publications.push({ ...reste, media, video, compte, fond: fondDe(compte.id, reste.id), validite, ...servirDansLaLangue(blocs, ctx.langue, traduction) });
+    publications.push({ ...reste, publie_le: etats.get(id)?.publie_le ?? null, media, video, compte, fond: fondDe(compte.id, reste.id), validite, ...servirDansLaLangue(blocs, ctx.langue, traduction) });
   }
   return publications;
 }

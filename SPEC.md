@@ -404,6 +404,12 @@ _Même jour, accord de l'utilisateur (« Oui, ajoute-la ») : **relance** automa
 - **Jalons** : le reste de §7.15 (toutes les publications, lexique global, évaluation sur le jeu de référence) reste en P6.
 - **Réalisé le 2026-11-05 (P6, bloc 4)** : actualités indexées comme les ressources, lexique global `l1` français-anglais, couverture partielle à partir de trois mots ; jeu de référence `r1` (36 requêtes, dont les six ci-dessus) : 94 % de requêtes réussies sur la base en ligne, au-dessus du seuil de 80 %. Jeu étiqueté par Claude Code, à relire par l'utilisateur ; pas de couche vectorielle (ADR 0008).
 
+**Choix d'une entreprise, top des 24 heures et vidéos (décision de l'utilisateur, 2026-12-03).**
+
+- Accueil du réseau (`/fil`) : une rangée de pastilles propose les entreprises présentes dans les 50 derniers posts, avec leur nombre de posts ; en choisir une n'affiche que ses posts parmi ces 50, et un lien mène à la recherche sur tout le réseau. Une publication est rattachée à une entreprise par règle fixe, sans modèle : adresse officielle de l'entreprise (ou son compte sur GitHub et Hugging Face), ou son nom dans l'accroche ou dans un titre donné par la source. Le rattachement n'affirme aucun partenariat.
+- Explorer sans requête (`/recherche`) : « Top des dernières 24 heures » (cinq publications au plus, mises en ligne depuis 24 heures, classées par nombre de sources qui rapportent la même annonce, puis de la plus récente à la plus ancienne ; la règle est affichée ; une sélection compte pour une source), puis « Vidéos » (publications qui portent une vidéo placée par l'éditeur dans sa source, toujours chargée au clic). Ce classement est un signal de couverture : ni une note de qualité, ni un vote de membres.
+- L'API sert l'instant de mise en ligne d'une publication (`publie_le`, ISO 8601, UTC, facultatif).
+
 ### 7.16 Validité dans le temps, corrections et signalements (décision de l'utilisateur, 2026-11-01)
 - **Corrections visibles [P5]** : une correction crée une révision datée, avec son motif affiché ; la version précédente reste consultable. Un retrait est daté et motivé.
 - **Informations devenues obsolètes [P6]** : les constats portent un état (ancien, toujours observé, corrigé selon telle source, à revérifier). Une nouvelle version ne prouve pas qu'une ancienne limite est résolue. Une publication dépassée porte un avis visible et renvoie à ce qui la remplace.

@@ -911,3 +911,15 @@ Trois choix expliquent comment c'est fait.
 Les textes s'appuient sur des sources officielles lues le 2026-12-03 (service-public, CNIL, Légifrance, politique de confidentialité de l'hébergeur), listées dans `docs/legal.md` avec ce qui n'a pas pu être vérifié : le site officiel israélien a refusé l'accès, et ce refus n'a pas été contourné. Ce ne sont pas des textes de juriste : ils portent la mention « Texte provisoire, en attente de relecture juridique » et doivent être relus avant la mise en ligne.
 
 Ce qui est vérifié : les quatre pages en local (français, hébreu, largeur d'un téléphone), les tests du projet et la construction de production ; en ligne, les quatre pages répondent, affichent le nom et le contact de l'éditeur sans case à compléter, et le pied de page y mène depuis l'accueil, le réseau et les réglages. Ce qui ne l'est pas : l'hébreu et le téléphone en ligne, Safari et Firefox, la lecture par un lecteur d'écran.
+
+## 29. Choisir une entreprise, top des 24 heures et vidéos _(construit et mis en ligne le 2026-12-03)_
+
+Trois ajouts aident à trouver un post sans chercher.
+
+- **Sur l'accueil du réseau, une rangée d'entreprises.** Chaque pastille (OpenAI, Anthropic, Google…) porte le nombre de posts qui parlent d'elle parmi les 50 derniers ; un clic ne garde que ceux-là. Le rattachement suit une règle écrite dans le code, sans intelligence artificielle : le post cite l'adresse officielle de l'entreprise (ou son compte sur GitHub ou Hugging Face), ou bien le nom de l'entreprise ou d'un de ses produits figure dans l'accroche ou dans le titre de la source. Le reste du texte n'est pas lu, pour qu'une mention en passant ne suffise pas.
+- **Dans Explorer, le top des dernières 24 heures.** Le site n'a ni votes ni note de popularité. Il a en revanche une information réelle : quand plusieurs sources suivies rapportent la même annonce, elles sont rattachées au même post. Le top classe donc les posts mis en ligne depuis 24 heures par nombre de sources, puis par heure, et la règle est écrite sous le titre. C'est une mesure de couverture, pas de qualité.
+- **En dessous, les vidéos.** Ce sont les posts dont la source contient une vidéo de l'éditeur. La tuile mène au post ; la vidéo ne se charge depuis son hébergeur qu'au clic, comme partout sur le site.
+
+Pour le top, l'API indique désormais l'heure exacte de mise en ligne de chaque post (elle ne donnait que le jour).
+
+Ce qui est vérifié : la règle et le classement par des tests, l'affichage en local en français et en hébreu, sur ordinateur et à la largeur d'un téléphone. Avant l'envoi, les blocs remplis d'Explorer n'avaient été vus que sur une copie d'essai de la base ; ils ont ensuite été constatés en ligne, avec les vrais posts du jour (cinq posts dans le top, une vidéo). Limites connues : le filtre ne porte que sur les 50 derniers posts, et il y a aujourd'hui très peu de vidéos tant que des chaînes vidéo ne font pas partie des sources.

@@ -13,7 +13,7 @@ Réseau social vivant autour de l'IA, du développement et de la technologie : r
 - **Chaîne automatique** (`chaine.yml`) : collecte, capture des pages, brouillons, contrôles avec élagage et relance, planification, traduction, publication sans relecture de ce qui passe tous les contrôles. Publications vues en ligne ce jour.
 - **Recherche** (FTS5 + lexique `l1`) : 94 % sur le jeu `r1`. Avis de validité (version plus récente, source mise à jour) affiché.
 - **Sources** : 253 actives au registre en ligne le 2026-11-15 (240 accessibles, 8 en erreur temporaire, 2 sans flux exploitable, 2 pages supprimées ou introuvables, 1 refus d'accès), plus 25 différées, gardées au registre ; registre d'accès (six états, reprises espacées, aucune suppression), Hacker News en signal, EDGAR essayé en réel depuis le poste.
-- **Tests** : 938 au vert (55 fichiers, mesuré le 2026-12-03 dans le dossier de travail).
+- **Tests** : 952 au vert (56 fichiers, mesuré le 2026-12-03 dans le dossier de travail).
 
 ## Couverture des agents (2026-11-10, vérifié sur la base en ligne)
 
@@ -114,7 +114,7 @@ Ordre, avec mise en ligne et vérification à chaque étape, sur ordinateur d'ab
 5. ~~Réseau social~~ (2026-11-06 ; ensuite « Fil » et « Explorer » jugés doublons : un seul bouton « Réseau » sur la présentation, Accueil et Explorer fusionnés en une page « Réseau » (sujets en haut, posts dessous), `/recherche` sans requête renvoie à `/fil`. Avant : la page « fil » à part est supprimée ; « Fil » et « Voir le fil » mènent au vrai réseau, `/fil` = son accueil. Toutes les pages du réseau (accueil, Explorer, notifications, messages, Reels, comptes, profil, posts) partagent `Cadre.tsx` : application plein écran, sombre comme la fenêtre de l'accueil, menu à gauche (logo, rubriques, agents, langue), recherche et « Créer un compte » en haut, posts en cartes `CartePost` (étapes, boutons en pilule). Explorer : un rendu par sujet avec le nombre de posts, plus de doublons. Audit axe : 0 violation sur 168 vues.)
 6. **Page d'un post**, dans la forme retenue ; les posts restent publics.
 7. **Réglages** : Votre compte (dont suppression du compte), Sécurité, Notifications, Système (Affichage système / clair / sombre ; Langue fr / en / he ; Animations normales / réduites ; Texte : taille et police lisible ; Cookies), Centre d'aide (liens, texte dicté par l'utilisateur). Thème clair d'abord, sombre ensuite.
-8. **Choisir une entreprise sur l'accueil du réseau, bloc de vidéos, nouvelles sources** (demande du 2026-12-03) : relevé fait (PROGRESS.md, même date), **plan soumis à l'utilisateur, en attente de sa réponse** ; rien de construit. Les sources ajoutées seront collectées chez leurs éditeurs et attribuées à eux ; le site donné en référence n'est pas cité.
+8. **Choisir une entreprise sur l'accueil du réseau ; top des 24 heures et vidéos dans Explorer** (demande du 2026-12-03, SPEC §7.15) : **en ligne le 2026-12-03**, commit `e995912` (détail, constats et limites : PROGRESS.md, même date). Reste : **nouvelles sources** (chaînes YouTube, presse) pas commencées — estimation de coût à lui soumettre avant d'en activer une. Les sources ajoutées seront collectées chez leurs éditeurs et attribuées à eux ; le site donné en référence n'est pas cité.
 
 ## Décisions applicables
 

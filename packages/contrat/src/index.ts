@@ -91,6 +91,8 @@ export const Publication = z.object({
   statut: z.enum(['publie', 'en_attente']),
   /** Jour publié ou prévu (YYYY-MM-DD, Europe/Paris) ; null s'il est inconnu. */
   date: z.string().nullable(),
+  /** Instant de mise en ligne (ISO 8601, UTC), null si la publication n'est pas publiée ; absent des réponses d'avant le 2026-12-03 (facultatif). */
+  publie_le: z.string().nullable().optional(),
   badge: Badge.nullable(),
   langue_originale: Langue,
   /** Langue de `contenu` : celle demandée si une traduction valide existe, sinon l'originale. */
