@@ -2,14 +2,17 @@
 // les sujets du moment en raccourcis (RechercheVivante.tsx) ; avec une requête, les publications trouvées, chacune avec
 // la raison qui la fait remonter. Aucun résultat n'est inventé.
 import type { Metadata } from 'next';
-import { textesDe, type Textes } from '@curation/textes';
+import type { CSSProperties } from 'react';
+import { LOCALE_INTL, textesDe, type Textes } from '@curation/textes';
 import type { ResultatRecherche } from '@curation/contrat';
 import { fil, recherche, RequeteInvalide } from '../../lib/lectures.ts';
 import { Cadre, Vide } from '../../components/Cadre.tsx';
 import { CartePost } from '../../components/CartePost.tsx';
 import { RechercheVivante } from '../../components/RechercheVivante.tsx';
 import { Couverture } from '../../components/Couverture.tsx';
-import { avecVideo, topRecent } from '../../lib/explorer.ts';
+import { ageRelatif, avecVideo, topRecent } from '../../lib/explorer.ts';
+import { couleurDe } from '../../lib/sujet.ts';
+import { videosDesChainesSuivies } from '../../lib/videos.ts';
 import { sujetDe, sujetDeLAdresse } from '../../lib/sujet.ts';
 import { contexte, langueDeLaRequete } from '../../lib/serveur.ts';
 
@@ -54,6 +57,9 @@ export default async function Recherche({ searchParams }: Parametres) {
     // Explorer sans requête (2026-12-03, lib/explorer.ts) : le top des dernières 24 heures, puis les vidéos.
     const top = topRecent(recents, new Date());
     const videos = avecVideo(recents);
+    // Chaînes suivies (ADR 0021) : null sans clé YouTube ; le bloc se limite alors aux vidéos des posts.
+    const chaines = (await videosDesChainesSuivies()) ?? [];
+    const maintenant = new Date();
     return (
       <Cadre langue={ctx.langue} rubrique="recherche">
         <h1 className="titre-page">{t.commun.rechercher}</h1>
@@ -65,9 +71,8 @@ export default async function Recherche({ searchParams }: Parametres) {
         </section>
         <section className="bloc-explorer" aria-labelledby="videos">
           <h2 className="titre-section" id="videos">{t.recherche.videos}</h2>
-          {videos.length === 0 ? (
-            <p className="note-fil">{t.recherche.videosVide}</p>
-          ) : (
+          {videos.length === 0 && chaines.length === 0 && <p className="note-fil">{t.recherche.videosVide}</p>}
+          {videos.length > 0 && (
             <div className="grille-sujets">
               {videos.map((p) => {
                 // Une sélection n'a pas de sujet unique : la couverture vient alors de la page d'origine de la vidéo.
@@ -80,6 +85,27 @@ export default async function Recherche({ searchParams }: Parametres) {
                 );
               })}
             </div>
+          )}
+          {chaines.length > 0 && (
+            <>
+              <p className="note-fil">
+                {t.recherche.videosChaines}{' '}
+                <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">{t.recherche.conditionsYouTube}</a>
+              </p>
+              <div className="grille-sujets">
+                {chaines.map((v) => (
+                  <a key={v.id} className="tuile-sujet tuile-video tuile-chaine" href={v.url} target="_blank" rel="noopener noreferrer">
+                    <span className="couv-chaine" style={{ '--c': couleurDe(v.chaine) } as CSSProperties} aria-hidden="true">
+                      <bdi dir="ltr">{v.chaine}</bdi>
+                    </span>
+                    <span>
+                      <b dir="auto">{v.titre}</b>
+                      <small><bdi dir="ltr">{v.chaine}</bdi> · YouTube{ageRelatif(v.publie_le, maintenant, LOCALE_INTL[ctx.langue]) ? ` · ${ageRelatif(v.publie_le, maintenant, LOCALE_INTL[ctx.langue])}` : ''}</small>
+                    </span>
+                  </a>
+                ))}
+              </div>
+            </>
           )}
         </section>
       </Cadre>

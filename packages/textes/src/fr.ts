@@ -115,6 +115,8 @@ export const fr: Textes = {
     nSources: (n) => (n > 1 ? `${n} sources` : '1 source'),
     videos: 'Vidéos',
     videosVide: 'Aucune vidéo dans les derniers posts.',
+    videosChaines: 'Chaînes suivies — vidéos externes, ouvertes sur YouTube.',
+    conditionsYouTube: 'Conditions d’utilisation de YouTube',
     aucunResultat: (requete) => `Aucun résultat pour « ${requete} »`,
     aucunResultatMessage: 'Aucune publication ne correspond à cette recherche.',
     trouveDans: (champ) => `Trouvé dans : ${champ}`,

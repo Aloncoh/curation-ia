@@ -49,6 +49,10 @@ Restent à l'utilisateur :
 | Hébergeur | politique de confidentialité de Vercel (en vigueur le 1er juin 2026) | Vercel Inc., 440 N Barranca Avenue #4133, Covina, CA 91723 ; adresse IP, localisation déduite et configuration traitées pour les visiteurs ; cadre UE–États-Unis et clauses contractuelles types déclarés |
 | Droit israélien | documents de l'Autorité de protection de la vie privée cités par une recherche | amendement n° 13 en vigueur le 14 août 2025 ; droit de consultation (article 13) et de rectification (article 14), décrits avant l'amendement |
 
+## Ajout du 2026-12-03 : services d'API de YouTube
+
+Les pages Confidentialité (« vidéos externes ») et Conditions d'utilisation (« liens externes ») mentionnent les services d'API de YouTube, avec les adresses des Conditions d'utilisation de YouTube et des Règles de confidentialité de Google : les règles de YouTube pour les développeurs le demandent à qui utilise son API (lues le 2026-12-03, ADR 0021). La phrase est écrite au conditionnel de fait (« peut aussi lister », « quand le site liste ») : elle reste exacte tant que la clé n'est pas saisie.
+
 ## Ce qui n'est pas vérifié
 
 - **Droit israélien** : le site officiel (gov.il) a refusé l'accès (403, non contourné). Le texte de l'amendement n° 13 n'a pas été lu ; la phrase de la page Confidentialité se limite aux droits de consultation et de rectification.

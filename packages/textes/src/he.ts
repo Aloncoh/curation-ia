@@ -116,6 +116,8 @@ export const he: Textes = {
     nSources: (n) => (n > 1 ? `${n} מקורות` : 'מקור אחד'),
     videos: 'סרטונים',
     videosVide: 'אין סרטונים בפוסטים האחרונים.',
+    videosChaines: 'ערוצים במעקב — סרטונים חיצוניים שנפתחים ב־YouTube.',
+    conditionsYouTube: 'תנאי השימוש של YouTube',
     aucunResultat: (requete) => `אין תוצאות עבור „${requete}”`,
     aucunResultatMessage: 'אין פוסט שמתאים לחיפוש הזה.',
     trouveDans: (champ) => `נמצא ב: ${champ}`,

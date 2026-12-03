@@ -1,0 +1,140 @@
+// Vidéos des chaînes suivies (ADR 0021) : lecture par la YouTube Data API, sur fixtures. Aucun appel réel ici.
+import { describe, expect, it } from 'vitest';
+import { CHAINES_VIDEO, type Chaine } from '../src/videos/chaines.ts';
+import { AccesRefuse, dernieresVideos, listeDesVideos, listesDesChaines, videosDeLaListe } from '../src/videos/youtube.ts';
+import { ageRelatif } from '../apps/web/lib/explorer.ts';
+
+const CLE = 'cle-de-test';
+const A: Chaine = { identifiant: '@alpha', nom: 'Alpha' };
+const B: Chaine = { identifiant: '@beta', nom: 'Beta' };
+type Appel = { url: URL; init: RequestInit };
+
+function faux(reponses: (url: URL) => { statut?: number; corps?: unknown; texte?: string } | Error) {
+  const appels: Appel[] = [];
+  const aller = async (adresse: string, init: RequestInit) => {
+    const url = new URL(adresse);
+    appels.push({ url, init });
+    const r = reponses(url);
+    if (r instanceof Error) throw r;
+    return new Response(r.texte ?? JSON.stringify(r.corps ?? {}), { status: r.statut ?? 200 });
+  };
+  return { aller, appels };
+}
+
+const item = (id: string, titre: string, date: string | null, dateAjout = '2026-01-01T00:00:00Z') => ({ snippet: { title: titre, publishedAt: dateAjout, resourceId: { videoId: id } }, contentDetails: date ? { videoPublishedAt: date } : {} });
+const chaineTrouvee = (liste: string) => ({ corps: { items: [{ contentDetails: { relatedPlaylists: { uploads: liste } } }] } });
+
+describe('registre des chaînes', () => {
+  it('liste des chaînes distinctes, chacune avec son identifiant à arobase', () => {
+    expect(CHAINES_VIDEO.length).toBe(23);
+    expect(new Set(CHAINES_VIDEO.map((c) => c.identifiant.toLowerCase())).size).toBe(CHAINES_VIDEO.length);
+    for (const c of CHAINES_VIDEO) { expect(c.identifiant).toMatch(/^@[A-Za-z0-9_.-]{3,30}$/); expect(c.nom.trim()).toBe(c.nom); expect(c.nom).not.toBe(''); }
+  });
+});
+
+describe('listeDesVideos', () => {
+  it('demande la chaîne par son identifiant, la clé dans un en-tête, jamais dans l’adresse, sans suivre de redirection', async () => {
+    const { aller, appels } = faux(() => chaineTrouvee('UUabcdefghijklmnopqrstuv'));
+    expect(await listeDesVideos(A, CLE, aller)).toBe('UUabcdefghijklmnopqrstuv');
+    const { url, init } = appels[0]!;
+    expect(url.origin + url.pathname).toBe('https://www.googleapis.com/youtube/v3/channels');
+    expect(url.searchParams.get('forHandle')).toBe('@alpha');
+    expect(url.searchParams.get('part')).toBe('contentDetails');
+    expect(url.href).not.toContain(CLE);
+    expect((init.headers as Record<string, string>)['x-goog-api-key']).toBe(CLE);
+    expect(init.redirect).toBe('error');
+    expect(init.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('rend null pour une chaîne introuvable ou une réponse mal formée', async () => {
+    expect(await listeDesVideos(A, CLE, faux(() => ({ corps: { items: [] } })).aller)).toBeNull();
+    expect(await listeDesVideos(A, CLE, faux(() => chaineTrouvee('pas un identifiant !')).aller)).toBeNull();
+    expect(await listeDesVideos(A, CLE, faux(() => ({ corps: 'texte' })).aller)).toBeNull();
+  });
+
+  it('signale une clé refusée ou un quota atteint sans jamais citer la clé', async () => {
+    for (const statut of [400, 401, 403, 429]) {
+      const erreur = await listeDesVideos(A, CLE, faux(() => ({ statut, corps: { error: { message: `key ${CLE} invalid` } } })).aller).catch((e: unknown) => e);
+      expect(erreur).toBeInstanceOf(AccesRefuse);
+      expect((erreur as Error).message).not.toContain(CLE);
+    }
+  });
+});
+
+describe('videosDeLaListe', () => {
+  it('valide chaque vidéo : identifiant, titre, date, et écarte les vidéos privées ou supprimées', async () => {
+    const { aller, appels } = faux(() => ({ corps: { items: [
+      item('aaaaaaaaaaa', '  Une vraie vidéo  ', '2026-12-03T10:00:00Z'),
+      item('bbbbbbbbbbb', 'Private video', '2026-12-03T09:00:00Z'),
+      item('trop-court', 'Identifiant invalide', '2026-12-03T09:00:00Z'),
+      item('ccccccccccc', '', '2026-12-03T09:00:00Z'),
+      item('ddddddddddd', 'Sans date lisible', null, 'hier'),
+      item('eeeeeeeeeee', 'Date de repli', null, '2026-12-02T08:00:00+02:00'),
+      'pas un objet',
+    ] } }));
+    expect(await videosDeLaListe(A, 'UUliste0000000', CLE, aller)).toEqual([
+      { id: 'aaaaaaaaaaa', titre: 'Une vraie vidéo', chaine: 'Alpha', publie_le: '2026-12-03T10:00:00.000Z', url: 'https://www.youtube.com/watch?v=aaaaaaaaaaa' },
+      { id: 'eeeeeeeeeee', titre: 'Date de repli', chaine: 'Alpha', publie_le: '2026-12-02T06:00:00.000Z', url: 'https://www.youtube.com/watch?v=eeeeeeeeeee' },
+    ]);
+    expect(appels[0]!.url.searchParams.get('playlistId')).toBe('UUliste0000000');
+    expect(Number(appels[0]!.url.searchParams.get('maxResults'))).toBeLessThanOrEqual(50);
+  });
+
+  it('refuse une réponse trop grande ou illisible', async () => {
+    await expect(videosDeLaListe(A, 'UUliste0000000', CLE, faux(() => ({ texte: 'x'.repeat(600_000) })).aller)).rejects.toThrow(/trop grande/);
+    await expect(videosDeLaListe(A, 'UUliste0000000', CLE, faux(() => ({ texte: '<html>' })).aller)).rejects.toThrow(/illisible/);
+  });
+});
+
+describe('dernieresVideos et listesDesChaines', () => {
+  const listes = [{ chaine: A, liste: 'UUalpha00000000' }, { chaine: B, liste: 'UUbeta000000000' }];
+
+  it('mêle les chaînes, de la plus récente à la plus ancienne, sans doublon', async () => {
+    const { aller } = faux((url) => ({ corps: { items: url.searchParams.get('playlistId') === 'UUalpha00000000'
+      ? [item('aaaaaaaaaaa', 'A1', '2026-12-03T10:00:00Z'), item('ccccccccccc', 'A2', '2026-12-01T10:00:00Z')]
+      : [item('bbbbbbbbbbb', 'B1', '2026-12-02T10:00:00Z'), item('aaaaaaaaaaa', 'Doublon', '2026-12-03T10:00:00Z')] } }));
+    const r = await dernieresVideos(listes, CLE, aller);
+    expect(r.videos.map((v) => [v.id, v.chaine])).toEqual([['aaaaaaaaaaa', 'Alpha'], ['bbbbbbbbbbb', 'Beta'], ['ccccccccccc', 'Alpha']]);
+    expect(r.echecs).toEqual([]);
+  });
+
+  it('garde les autres chaînes quand l’une échoue, et dit laquelle', async () => {
+    const { aller } = faux((url) => (url.searchParams.get('playlistId') === 'UUalpha00000000' ? { statut: 500 } : { corps: { items: [item('bbbbbbbbbbb', 'B1', '2026-12-02T10:00:00Z')] } }));
+    const r = await dernieresVideos(listes, CLE, aller);
+    expect(r.videos.map((v) => v.id)).toEqual(['bbbbbbbbbbb']);
+    expect(r.echecs).toEqual([{ chaine: 'Alpha', motif: 'playlistItems : réponse 500' }]);
+  });
+
+  it('s’arrête à la première réponse « clé refusée », sans interroger les chaînes suivantes', async () => {
+    const { aller, appels } = faux(() => ({ statut: 403 }));
+    await expect(dernieresVideos(listes, CLE, aller)).rejects.toBeInstanceOf(AccesRefuse);
+    expect(appels.length).toBe(1);
+    const autre = faux(() => ({ statut: 403 }));
+    await expect(listesDesChaines([A, B], CLE, autre.aller)).rejects.toBeInstanceOf(AccesRefuse);
+    expect(autre.appels.length).toBe(1);
+  });
+
+  it('résout les listes une à une et signale une chaîne introuvable ou une panne de réseau', async () => {
+    const { aller } = faux((url) => (url.searchParams.get('forHandle') === '@alpha' ? chaineTrouvee('UUalpha00000000') : new TypeError('fetch failed')));
+    const r = await listesDesChaines([A, B, { identifiant: '@gamma', nom: 'Gamma' }], CLE, aller);
+    expect(r.listes).toEqual([{ chaine: A, liste: 'UUalpha00000000' }]);
+    expect(r.echecs.map((e) => e.chaine)).toEqual(['Beta', 'Gamma']);
+  });
+});
+
+describe('ageRelatif', () => {
+  const maintenant = new Date('2026-12-03T12:00:00Z');
+  // Intl sépare le nombre de l'unité par une espace insécable : le test compare avec des espaces simples.
+  const age = (iso: string, locale: string) => ageRelatif(iso, maintenant, locale)?.replace(/[\u00a0\u202f]/g, ' ') ?? null;
+  it('compte en minutes, en heures jusqu’à 48 h, puis en jours', () => {
+    expect(age('2026-12-03T11:30:00Z', 'fr-FR')).toBe('il y a 30 min');
+    expect(age('2026-12-03T04:00:00Z', 'fr-FR')).toBe('il y a 8 h');
+    expect(age('2026-12-01T13:00:00Z', 'fr-FR')).toBe('il y a 47 h');
+    expect(age('2026-11-30T12:00:00Z', 'fr-FR')).toBe('il y a 3 j');
+    expect(age('2026-12-03T04:00:00Z', 'en-US')).toBe('8 hr. ago');
+  });
+  it('rend null pour une date illisible ou future', () => {
+    expect(ageRelatif('bientôt', maintenant, 'fr-FR')).toBeNull();
+    expect(ageRelatif('2026-12-04T00:00:00Z', maintenant, 'fr-FR')).toBeNull();
+  });
+});

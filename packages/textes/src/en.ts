@@ -116,6 +116,8 @@ export const en = {
     nSources: (n: number) => (n > 1 ? `${n} sources` : '1 source'),
     videos: 'Videos',
     videosVide: 'No video in the latest posts.',
+    videosChaines: 'Followed channels — external videos, opened on YouTube.',
+    conditionsYouTube: 'YouTube Terms of Service',
     aucunResultat: (requete: string) => `No results for “${requete}”`,
     aucunResultatMessage: 'No post matches this search.',
     trouveDans: (champ: string) => `Found in: ${champ}`,

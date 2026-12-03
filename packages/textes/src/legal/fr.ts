@@ -95,7 +95,7 @@ export const legalFr: TextesLegaux = {
           },
           {
             titre: 'Vidéos externes',
-            blocs: ['Certaines publications proposent la vidéo publiée par l’éditeur de la source. Elle n’est chargée depuis son hébergeur (YouTube, Vimeo ou le site de l’éditeur) que lorsque vous la lancez ; cet hébergeur reçoit alors votre adresse IP et applique sa propre politique.'],
+            blocs: ['Certaines publications proposent la vidéo publiée par l’éditeur de la source. Elle n’est chargée depuis son hébergeur (YouTube, Vimeo ou le site de l’éditeur) que lorsque vous la lancez ; cet hébergeur reçoit alors votre adresse IP et applique sa propre politique.', 'La page Explorer peut aussi lister les dernières vidéos de chaînes suivies. Cette liste est obtenue par notre serveur auprès des services d’API de YouTube : votre navigateur n’envoie rien à YouTube tant que vous n’ouvrez pas une vidéo. Ces contenus relèvent des Conditions d’utilisation de YouTube (https://www.youtube.com/t/terms) et des Règles de confidentialité de Google (https://policies.google.com/privacy).'],
           },
           {
             titre: 'Vos droits',
@@ -192,7 +192,7 @@ export const legalFr: TextesLegaux = {
           },
           {
             titre: 'Liens externes',
-            blocs: ['Les publications renvoient vers des sites tiers. L’éditeur ne contrôle pas ces sites et ne répond pas de leur contenu.'],
+            blocs: ['Les publications renvoient vers des sites tiers. L’éditeur ne contrôle pas ces sites et ne répond pas de leur contenu.', 'Quand le site liste des vidéos de YouTube, il utilise les services d’API de YouTube : en consultant ces contenus, vous acceptez d’être lié par les Conditions d’utilisation de YouTube (https://www.youtube.com/t/terms).'],
           },
           {
             titre: 'Disponibilité et responsabilité',
