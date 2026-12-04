@@ -728,3 +728,9 @@ DeepSeek Flash, 30 actualités, 34 appels, 0,0125 $ (budget autorisé 4 $). 19 �
 - Journaux d'exécution Vercel, 30 dernières minutes : aucune ligne « Vidéos des chaînes » (aucune erreur de l'API).
 - Non vérifié : que les 23 chaînes soient toutes résolues (seules les 12 vidéos les plus récentes s'affichent) ; quota consommé (console Google Cloud, à l'utilisateur) ; aperçu local, qui n'a pas la clé.
 - Limite constatée : une chaîne qui publie une série occupe presque tout le bloc (5 tuiles OpenAI sur 12).
+
+## 2026-12-04 — Vidéos des chaînes : une seule par chaîne (« pas 2 par toutes les chaînes, ça fait beaucoup »)
+
+- Le bloc Vidéos d'Explorer garde la vidéo la plus récente de chaque chaîne, 12 au plus (`plafonnees` dans `src/videos/youtube.ts`, `VIDEOS_AFFICHEES_PAR_CHAINE = 1` dans `apps/web/lib/videos.ts`). Nouvelle clé de cache, pour ne pas resservir l'ancienne liste.
+- Vérifié : 14 tests de `tests/videos-youtube.test.ts` (dont 2 nouveaux : une série de la même chaîne ne garde qu'un épisode), types du site et de la racine.
+- Non vérifié : en ligne (pas encore envoyé) ; aperçu local, sans clé YouTube.

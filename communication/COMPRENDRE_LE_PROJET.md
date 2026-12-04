@@ -935,4 +935,4 @@ Le bloc « Vidéos » d'Explorer peut lister les dernières vidéos de 23 chaîn
 
 Ce qui est vérifié : le code par des tests sur des réponses simulées, l'affichage en local avec un fichier d'essai, puis en ligne le 2026-12-04, une fois la clé saisie par l'utilisateur dans Vercel : 12 vidéos réelles en français, anglais et hébreu, de 1 à 14 heures, chacune ouvrant YouTube, et aucune erreur dans les journaux. Ce qui ne l'est pas : que les 23 chaînes soient toutes trouvées (les 12 vidéos du moment viennent de 6 chaînes) et le quota réellement consommé.
 
-Une limite visible : une chaîne qui publie une série peut occuper presque tout le bloc (5 tuiles OpenAI sur 12 le 2026-12-04).
+Une chaîne qui publiait une série occupait presque tout le bloc (5 tuiles OpenAI sur 12 le 2026-12-04). Depuis, à la demande de l'utilisateur, le bloc ne garde qu'une vidéo par chaîne, la plus récente : les 12 tuiles viennent de 12 chaînes différentes et changent au fil des mises en ligne (vérifié par des tests sur des vidéos simulées).

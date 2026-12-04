@@ -7,11 +7,13 @@
 import { readFileSync } from 'node:fs';
 import { unstable_cache } from 'next/cache';
 import { CHAINES_VIDEO } from '../../../src/videos/chaines.ts';
-import { dernieresVideos, listesDesChaines, type VideoDeChaine } from '../../../src/videos/youtube.ts';
+import { dernieresVideos, listesDesChaines, plafonnees, type VideoDeChaine } from '../../../src/videos/youtube.ts';
 
 export type { VideoDeChaine };
 
 export const NOMBRE_DE_VIDEOS = 12;
+/** Une seule vidéo par chaîne : la plus récente (demande de l'utilisateur du 2026-12-04). */
+export const VIDEOS_AFFICHEES_PAR_CHAINE = 1;
 
 const cleDeLEnvironnement = (): string | null => process.env.YOUTUBE_API_KEY?.trim() || null;
 
@@ -31,15 +33,16 @@ const videos = unstable_cache(async () => {
   const r = await dernieresVideos(await listes(), cle);
   if (r.videos.length === 0) throw new Error(`aucune vidéo lue (${r.echecs.length} échecs)`);
   for (const e of r.echecs) console.error('Vidéos des chaînes :', e.chaine, '—', e.motif);
-  return r.videos.slice(0, NOMBRE_DE_VIDEOS);
-}, ['videos-chaines', 'videos'], { revalidate: 3600 });
+  return plafonnees(r.videos, VIDEOS_AFFICHEES_PAR_CHAINE, NOMBRE_DE_VIDEOS);
+}, ['videos-chaines', 'videos-une-par-chaine'], { revalidate: 3600 });
 
 /** Essai local sur fixtures (jamais en production) : un fichier JSON de vidéos, pour voir la mise en page sans clé. */
 function fixtures(): VideoDeChaine[] | null {
   const fichier = process.env.NODE_ENV === 'production' ? undefined : process.env.CURATION_VIDEOS_ESSAI?.trim();
   if (!fichier) return null;
   const brut = JSON.parse(readFileSync(fichier, 'utf8')) as VideoDeChaine[];
-  return brut.filter((v) => /^[A-Za-z0-9_-]{11}$/.test(v.id) && v.titre && v.chaine && !Number.isNaN(Date.parse(v.publie_le))).map((v) => ({ ...v, url: `https://www.youtube.com/watch?v=${v.id}` })).slice(0, NOMBRE_DE_VIDEOS);
+  const valides = brut.filter((v) => /^[A-Za-z0-9_-]{11}$/.test(v.id) && v.titre && v.chaine && !Number.isNaN(Date.parse(v.publie_le))).map((v) => ({ ...v, url: `https://www.youtube.com/watch?v=${v.id}` }));
+  return plafonnees(valides, VIDEOS_AFFICHEES_PAR_CHAINE, NOMBRE_DE_VIDEOS);
 }
 
 /** Les dernières vidéos des chaînes suivies ; null sans clé ou en cas d'échec (le bloc se passe alors des chaînes). */
