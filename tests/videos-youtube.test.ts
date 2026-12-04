@@ -1,7 +1,7 @@
 // Vidéos des chaînes suivies (ADR 0021) : lecture par la YouTube Data API, sur fixtures. Aucun appel réel ici.
 import { describe, expect, it } from 'vitest';
 import { CHAINES_VIDEO, type Chaine } from '../src/videos/chaines.ts';
-import { AccesRefuse, dernieresVideos, listeDesVideos, listesDesChaines, videosDeLaListe } from '../src/videos/youtube.ts';
+import { AccesRefuse, dernieresVideos, listeDesVideos, listesDesChaines, plafonnees, videosDeLaListe } from '../src/videos/youtube.ts';
 import { ageRelatif } from '../apps/web/lib/explorer.ts';
 
 const CLE = 'cle-de-test';
@@ -119,6 +119,25 @@ describe('dernieresVideos et listesDesChaines', () => {
     const r = await listesDesChaines([A, B, { identifiant: '@gamma', nom: 'Gamma' }], CLE, aller);
     expect(r.listes).toEqual([{ chaine: A, liste: 'UUalpha00000000' }]);
     expect(r.echecs.map((e) => e.chaine)).toEqual(['Beta', 'Gamma']);
+  });
+});
+
+describe('plafonnees', () => {
+  const v = (id: string, chaine: string, publie_le: string) => ({ id, titre: id, chaine, publie_le, url: `https://www.youtube.com/watch?v=${id}` });
+  // Une série de trois épisodes d'une même chaîne, puis deux autres chaînes, dans le désordre.
+  const videos = [
+    v('serie000003', 'OpenAI', '2026-12-04T08:03:00Z'), v('autreB00001', 'Beta', '2026-12-04T06:00:00Z'),
+    v('serie000001', 'OpenAI', '2026-12-04T08:01:00Z'), v('serie000005', 'OpenAI', '2026-12-04T08:05:00Z'),
+    v('autreC00001', 'Gamma', '2026-12-03T20:00:00Z'), v('autreB00002', 'Beta', '2026-12-04T07:00:00Z'),
+  ];
+
+  it('garde la plus récente vidéo de chaque chaîne, de la plus récente à la plus ancienne', () => {
+    expect(plafonnees(videos, 1, 12).map((x) => x.id)).toEqual(['serie000005', 'autreB00002', 'autreC00001']);
+  });
+
+  it('respecte le nombre total et un plafond plus large', () => {
+    expect(plafonnees(videos, 1, 2).map((x) => x.id)).toEqual(['serie000005', 'autreB00002']);
+    expect(plafonnees(videos, 2, 12).map((x) => x.id)).toEqual(['serie000005', 'serie000003', 'autreB00002', 'autreB00001', 'autreC00001']);
   });
 });
 

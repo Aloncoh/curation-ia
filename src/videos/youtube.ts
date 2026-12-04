@@ -109,6 +109,23 @@ export async function dernieresVideos(listes: readonly { chaine: Chaine; liste: 
   return { videos: [...videos.values()].sort((a, b) => b.publie_le.localeCompare(a.publie_le) || a.id.localeCompare(b.id)), echecs };
 }
 
+/**
+ * Les `total` vidéos les plus récentes, avec au plus `parChaine` vidéos par chaîne (demande de l'utilisateur du
+ * 2026-12-04 : une chaîne qui publie une série ne doit pas occuper le bloc). Le bloc change ainsi au fil des mises en ligne.
+ */
+export function plafonnees(videos: readonly VideoDeChaine[], parChaine: number, total: number): VideoDeChaine[] {
+  const compte = new Map<string, number>();
+  const retenues: VideoDeChaine[] = [];
+  for (const v of [...videos].sort((a, b) => b.publie_le.localeCompare(a.publie_le) || a.id.localeCompare(b.id))) {
+    if (retenues.length >= total) break;
+    const n = compte.get(v.chaine) ?? 0;
+    if (n >= parChaine) continue;
+    compte.set(v.chaine, n + 1);
+    retenues.push(v);
+  }
+  return retenues;
+}
+
 /** Listes des chaînes, résolues une à une ; une chaîne introuvable ou en échec est signalée, pas inventée. */
 export async function listesDesChaines(chaines: readonly Chaine[], cle: string, aller: Aller = fetch): Promise<{ listes: { chaine: Chaine; liste: string }[]; echecs: LectureVideos['echecs'] }> {
   const listes: { chaine: Chaine; liste: string }[] = [];
