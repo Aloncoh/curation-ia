@@ -49,6 +49,6 @@ Le choix C montre vite le résultat et ne coûte rien, mais il ne fait pas des v
 
 ## Actions
 
-1. [ ] Utilisateur : créer une clé YouTube Data API v3 dans Google Cloud et la saisir (`YOUTUBE_API_KEY`) dans `apps/web/.env.local` et dans Vercel.
-2. [ ] Essai réel avec la clé : 23 chaînes résolues, dates lues, quota consommé relevé.
+1. [x] Utilisateur : clé YouTube Data API v3 créée dans Google Cloud et saisie dans Vercel (`YOUTUBE_API_KEY`, production) le 2026-12-03 ; pas dans `apps/web/.env.local`, l'aperçu local reste sans vidéos de chaînes.
+2. [ ] Essai réel avec la clé : fait en partie le 2026-12-04 — 12 vidéos affichées en ligne, dates lues (de 1 h à 14 h), aucune erreur dans les journaux. Restent : vérifier que les 23 chaînes sont résolues (les 12 vidéos viennent de 6 chaînes) et relever le quota consommé dans Google Cloud.
 3. [x] Code, tests sur fixtures, mentions légales.
