@@ -924,7 +924,7 @@ Pour le top, l'API indique désormais l'heure exacte de mise en ligne de chaque 
 
 Ce qui est vérifié : la règle et le classement par des tests, l'affichage en local en français et en hébreu, sur ordinateur et à la largeur d'un téléphone. Avant l'envoi, les blocs remplis d'Explorer n'avaient été vus que sur une copie d'essai de la base ; ils ont ensuite été constatés en ligne, avec les vrais posts du jour (cinq posts dans le top, une vidéo). Limites connues : le filtre ne porte que sur les 50 derniers posts, et il y a aujourd'hui très peu de vidéos tant que des chaînes vidéo ne font pas partie des sources.
 
-## 30. Les vidéos des chaînes YouTube _(construit le 2026-12-03 ; pas en service : il manque une clé à créer par l'utilisateur)_
+## 30. Les vidéos des chaînes YouTube _(construit le 2026-12-03 ; en service depuis le 2026-12-04)_
 
 Le bloc « Vidéos » d'Explorer peut lister les dernières vidéos de 23 chaînes YouTube consacrées à l'IA.
 
@@ -933,4 +933,6 @@ Le bloc « Vidéos » d'Explorer peut lister les dernières vidéos de 23 chaîn
 - **Pas de miniature.** Afficher la vignette d'une vidéo ferait contacter YouTube par le navigateur de chaque visiteur dès l'ouverture de la page. La tuile montre donc une couverture dessinée par le site ; YouTube ne voit le visiteur que s'il ouvre une vidéo.
 - **Les règles de YouTube.** Le site affiche un lien vers ses conditions d'utilisation et le dit dans ses pages légales, comme YouTube le demande à qui utilise son interface.
 
-Ce qui est vérifié : le code par des tests sur des réponses simulées, et l'affichage en local avec un fichier d'essai. Ce qui ne l'est pas : une vraie réponse de YouTube, puisqu'il n'y a pas encore de clé.
+Ce qui est vérifié : le code par des tests sur des réponses simulées, l'affichage en local avec un fichier d'essai, puis en ligne le 2026-12-04, une fois la clé saisie par l'utilisateur dans Vercel : 12 vidéos réelles en français, anglais et hébreu, de 1 à 14 heures, chacune ouvrant YouTube, et aucune erreur dans les journaux. Ce qui ne l'est pas : que les 23 chaînes soient toutes trouvées (les 12 vidéos du moment viennent de 6 chaînes) et le quota réellement consommé.
+
+Une limite visible : une chaîne qui publie une série peut occuper presque tout le bloc (5 tuiles OpenAI sur 12 le 2026-12-04).
