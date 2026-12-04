@@ -22,6 +22,19 @@ export interface VideoDeChaine {
   publie_le: string;
   /** Page de la vidéo sur YouTube. */
   url: string;
+  /** Miniatures annoncées par l'API pour cette vidéo, de la plus étroite à la plus large ; vide si aucune n'est valide. */
+  miniatures: Miniature[];
+  /** Nombre de vues selon YouTube au moment de la lecture ; null s'il n'a pas été lu. */
+  vues: number | null;
+  /** Durée en secondes selon YouTube ; null si elle n'a pas été lue (ou pour un direct). */
+  duree_s: number | null;
+}
+
+/** Une miniature de l'API : `https://i.ytimg.com/vi/<id>/<fichier>.jpg`, avec la taille annoncée. */
+export interface Miniature {
+  fichier: string;
+  largeur: number;
+  hauteur: number;
 }
 
 export interface LectureVideos {
@@ -77,6 +90,24 @@ function instant(v: unknown): string | null {
   return Number.isNaN(t) ? null : new Date(t).toISOString();
 }
 
+export const HOTE_MINIATURES = 'i.ytimg.com';
+export const FICHIER_MINIATURE = /^[a-z0-9]{2,24}$/;
+
+/**
+ * Miniatures d'une vidéo (`snippet.thumbnails`, une table dont les clés ne sont pas décrites sur les pages lues le
+ * 2026-12-04) : on ne garde que les adresses `https://i.ytimg.com/vi/<cette vidéo>/<fichier>.jpg` avec une taille lisible.
+ */
+export function miniaturesDe(brut: unknown, id: string): Miniature[] {
+  return Object.values(objet(brut)).flatMap((v) => {
+    const m = objet(v);
+    const [largeur, hauteur] = [m.width, m.height];
+    if (typeof m.url !== 'string' || typeof largeur !== 'number' || typeof hauteur !== 'number') return [];
+    if (!Number.isInteger(largeur) || !Number.isInteger(hauteur) || largeur < 1 || hauteur < 1 || largeur > 4096 || hauteur > 4096) return [];
+    const trouve = /^https:\/\/i\.ytimg\.com\/vi\/([A-Za-z0-9_-]{11})\/([a-z0-9]{2,24})\.jpg$/.exec(m.url);
+    return trouve && trouve[1] === id ? [{ fichier: trouve[2]!, largeur, hauteur }] : [];
+  }).sort((a, b) => a.largeur - b.largeur || a.fichier.localeCompare(b.fichier));
+}
+
 /** Vidéos d'une liste, validées une à une ; une vidéo privée, supprimée ou mal formée est écartée. */
 export async function videosDeLaListe(chaine: Chaine, idListe: string, cle: string, aller: Aller = fetch, n = VIDEOS_PAR_CHAINE): Promise<VideoDeChaine[]> {
   const r = objet(await lire('playlistItems', { part: 'snippet,contentDetails', playlistId: idListe, maxResults: String(n) }, cle, aller));
@@ -87,8 +118,71 @@ export async function videosDeLaListe(chaine: Chaine, idListe: string, cle: stri
     const titre = typeof snippet.title === 'string' ? snippet.title.trim() : '';
     const publie_le = instant(objet(item.contentDetails).videoPublishedAt) ?? instant(snippet.publishedAt);
     if (typeof id !== 'string' || !ID_VIDEO.test(id) || !titre || titre.length > 300 || /^(private|deleted) video$/i.test(titre) || !publie_le) return [];
-    return [{ id, titre, chaine: chaine.nom, publie_le, url: `https://www.youtube.com/watch?v=${id}` }];
+    return [{ id, titre, chaine: chaine.nom, publie_le, url: `https://www.youtube.com/watch?v=${id}`, miniatures: miniaturesDe(snippet.thumbnails, id), vues: null, duree_s: null }];
   });
+}
+
+/**
+ * Miniature à afficher dans un cadre de `largeur` pixels : la plus petite image assez large, sinon la plus large.
+ * Les images 4:3 de YouTube portent des bandes noires ; la mise en page les recadre en 16:9 sans modifier le fichier.
+ */
+export function miniaturePour(v: Pick<VideoDeChaine, 'miniatures'>, largeur: number): Miniature | null {
+  return v.miniatures.find((m) => m.largeur >= largeur) ?? v.miniatures.at(-1) ?? null;
+}
+
+/** Durée ISO 8601 de l'API (`PT15M51S`, `PT1H2M3S`, `P1DT2H`) en secondes ; null si elle est illisible ou nulle. */
+export function dureeEnSecondes(v: unknown): number | null {
+  const d = typeof v === 'string' ? /^P(?:(\d{1,3})D)?(?:T(?:(\d{1,3})H)?(?:(\d{1,3})M)?(?:(\d{1,3})S)?)?$/.exec(v) : null;
+  if (!d) return null;
+  const s = Number(d[1] ?? 0) * 86_400 + Number(d[2] ?? 0) * 3600 + Number(d[3] ?? 0) * 60 + Number(d[4] ?? 0);
+  return s > 0 ? s : null;
+}
+
+export const VIDEOS_PAR_LECTURE = 50;
+
+/**
+ * Ajoute à ces vidéos leur nombre de vues et leur durée (`videos.list`, `part=statistics,contentDetails`, 50 identifiants
+ * au plus par appel, une unité de quota chacun — documentation lue le 2026-12-04). Un lot en échec laisse ses vidéos
+ * sans chiffres, jamais avec des chiffres inventés ; une clé refusée arrête tout (AccesRefuse).
+ */
+export async function avecStatistiques(videos: readonly VideoDeChaine[], cle: string, aller: Aller = fetch): Promise<LectureVideos> {
+  const lues = new Map<string, { vues: number | null; duree_s: number | null }>();
+  const echecs: LectureVideos['echecs'] = [];
+  for (let i = 0; i < videos.length; i += VIDEOS_PAR_LECTURE) {
+    const lot = videos.slice(i, i + VIDEOS_PAR_LECTURE);
+    try {
+      const r = objet(await lire('videos', { part: 'statistics,contentDetails', id: lot.map((v) => v.id).join(','), maxResults: String(VIDEOS_PAR_LECTURE) }, cle, aller));
+      for (const brut of liste(r.items)) {
+        const item = objet(brut);
+        const vues = objet(item.statistics).viewCount;
+        if (typeof item.id !== 'string' || !ID_VIDEO.test(item.id)) continue;
+        lues.set(item.id, { vues: typeof vues === 'string' && /^\d{1,15}$/.test(vues) ? Number(vues) : null, duree_s: dureeEnSecondes(objet(item.contentDetails).duration) });
+      }
+    } catch (e) {
+      if (e instanceof AccesRefuse) throw e;
+      echecs.push({ chaine: `vidéos ${i + 1} à ${i + lot.length}`, motif: e instanceof Error ? e.message : 'erreur' });
+    }
+  }
+  return { videos: videos.map((v) => ({ ...v, ...(lues.get(v.id) ?? {}) })), echecs };
+}
+
+const TAILLE_MAX_MINIATURE = 600_000;
+
+/**
+ * Octets d'une miniature, lus chez YouTube par le serveur du site (le navigateur du visiteur ne contacte pas YouTube).
+ * Un seul hôte, https, aucune redirection suivie, délai et taille bornés, type vérifié ; null si l'image est refusée.
+ */
+export async function lireMiniature(id: string, fichier: string, aller: Aller = fetch): Promise<{ octets: ArrayBuffer; type: string } | null> {
+  if (!ID_VIDEO.test(id) || !FICHIER_MINIATURE.test(fichier)) return null;
+  try {
+    const reponse = await aller(`https://${HOTE_MINIATURES}/vi/${id}/${fichier}.jpg`, { headers: { accept: 'image/jpeg' }, redirect: 'error', signal: AbortSignal.timeout(DELAI_MS) });
+    const type = (reponse.headers.get('content-type') ?? '').split(';')[0]!.trim().toLowerCase();
+    if (!reponse.ok || !['image/jpeg', 'image/webp'].includes(type)) return null;
+    const octets = await reponse.arrayBuffer();
+    return octets.byteLength > 0 && octets.byteLength <= TAILLE_MAX_MINIATURE ? { octets, type } : null;
+  } catch {
+    return null;
+  }
 }
 
 /**

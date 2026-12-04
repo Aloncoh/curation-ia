@@ -94,7 +94,7 @@ export const legalEn: TextesLegaux = {
           },
           {
             titre: 'External videos',
-            blocs: ['Some posts offer the video published by the source’s publisher. It is loaded from its host (YouTube, Vimeo or the publisher’s site) only when you start it; that host then receives your IP address and applies its own policy.', 'The Explore page may also list the latest videos from followed channels. Our server obtains this list from YouTube API Services: your browser sends nothing to YouTube until you open a video. This content is subject to the YouTube Terms of Service (https://www.youtube.com/t/terms) and the Google Privacy Policy (https://policies.google.com/privacy).'],
+            blocs: ['Some posts offer the video published by the source’s publisher. It is loaded from its host (YouTube, Vimeo or the publisher’s site) only when you start it; that host then receives your IP address and applies its own policy.', 'The Videos section may list the latest videos from followed channels, with their thumbnails. Our server obtains this list and these thumbnails from YouTube (YouTube API Services): your browser sends nothing to YouTube until you open a video. This content is subject to the YouTube Terms of Service (https://www.youtube.com/t/terms) and the Google Privacy Policy (https://policies.google.com/privacy).'],
           },
           {
             titre: 'Your rights',
