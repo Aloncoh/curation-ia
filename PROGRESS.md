@@ -743,4 +743,13 @@ DeepSeek Flash, 30 actualités, 34 appels, 0,0125 $ (budget autorisé 4 $). 19 �
 
 - Le bloc Vidéos d'Explorer garde la vidéo la plus récente de chaque chaîne, 12 au plus (`plafonnees` dans `src/videos/youtube.ts`, `VIDEOS_AFFICHEES_PAR_CHAINE = 1` dans `apps/web/lib/videos.ts`). Nouvelle clé de cache, pour ne pas resservir l'ancienne liste.
 - Vérifié : 14 tests de `tests/videos-youtube.test.ts` (dont 2 nouveaux : une série de la même chaîne ne garde qu'un épisode), types du site et de la racine.
-- Non vérifié : en ligne (pas encore envoyé) ; aperçu local, sans clé YouTube.
+- Envoyé sur `main` (commit `eaff132`, « Oui, envoie »). Vérifié en ligne le 2026-12-04 à 10 h 15 UTC, `/recherche` : 12 tuiles, 12 chaînes différentes (OpenAI, Hugging Face, Prompt Engineering, Matthew Berman, Google for Developers, Google DeepMind, All About AI, Greg Isenberg, Matt Wolfe, Sam Witteveen, Nate Herk, Two Minute Papers). Non vérifié : aperçu local, sans clé YouTube.
+
+## 2026-12-04 — Rubrique « Vidéos », miniatures, Explorer resserré (« une rubrique à part », « plus rempli sans que ça soit brouillon »)
+
+- **Rubrique `/videos`** (`apps/web/app/videos/page.tsx`, `apps/web/lib/rubrique-videos.ts`) : une vidéo en tête puis une grille ; onglets « Récentes » et « Les plus vues » (sept derniers jours, vues selon YouTube) ; choix d'une chaîne. Son entrée remplace « Reels » dans le menu et dans la barre de l'accueil ; `/reels` y mène.
+- **Miniatures, vues, durées** (`src/videos/youtube.ts`) : miniatures lues dans `snippet.thumbnails`, vues et durées par `videos.list` ; miniatures servies par le site (`apps/web/app/medias/yt/[id]/[fichier]/route.ts`), le navigateur du visiteur ne contacte pas YouTube. Règles lues le 2026-12-04 (révision de l'ADR 0021, avec ce qui n'a été lu que par un résumé).
+- **Explorer** : le top des 24 heures devient un classement serré (rang, miniature du post, titre, agent, nombre de sources, âge) ; les vidéos des chaînes n'y sont plus, un lien mène à la rubrique.
+- **Pages légales** : la phrase sur YouTube nomme la rubrique Vidéos et ses miniatures (trois langues), date de mise à jour 2026-12-04.
+- Vérifié : 973 tests (dont 7 nouveaux sur les miniatures, les durées, les lots de statistiques, la lecture d'une miniature et le choix des vidéos), types du site et de la racine. Aperçu local à 1 440 px et 390 px avec les 12 vraies vidéos du jour (titres et chaînes relevés sur le site en ligne, dates déduites de leur âge affiché) : 12 miniatures chargées par le site, pas de débordement horizontal ; `/reels` redirige ; une miniature non annoncée répond 404. Classement d'Explorer vu avec les posts du site en ligne, par un branchement d'essai retiré ensuite.
+- Non vérifié : vues, durées et onglet « Les plus vues » sur une vraie réponse (pas de clé en local) ; anglais et hébreu à l'écran ; Safari et Firefox ; la vérification en ligne suit l'envoi (« Oui, envoie »).

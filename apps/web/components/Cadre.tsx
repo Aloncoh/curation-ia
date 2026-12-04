@@ -15,7 +15,7 @@ import { PiedDePage } from './PiedDePage.tsx';
 import { Vitrine } from './Vitrine.tsx';
 import '../app/vitrine.css';
 
-export type Rubrique = 'accueil' | 'explorer' | 'recherche' | 'notifications' | 'messages' | 'reels' | 'comptes' | 'profil' | 'reglages' | null;
+export type Rubrique = 'accueil' | 'explorer' | 'recherche' | 'notifications' | 'messages' | 'reels' | 'videos' | 'comptes' | 'profil' | 'reglages' | null;
 
 type Style = CSSProperties & Record<`--${string}`, string>;
 
@@ -30,7 +30,7 @@ export function ChoixLangue({ langue }: { langue: Langue }) {
   );
 }
 
-export async function Cadre({ langue, rubrique, requete = '', children }: { langue: Langue; rubrique: Rubrique; requete?: string; children: ReactNode }) {
+export async function Cadre({ langue, rubrique, requete = '', large = false, children }: { langue: Langue; rubrique: Rubrique; requete?: string; large?: boolean; children: ReactNode }) {
   const t = textesDe(langue);
   const lien = (href: string, nom: NomIcone, libelle: string, cle: Rubrique) => (
     <a key={href} className="ligne" href={href} aria-current={rubrique === cle ? 'page' : undefined}>
@@ -50,7 +50,7 @@ export async function Cadre({ langue, rubrique, requete = '', children }: { lang
             {lien('/recherche', 'explorer', t.commun.rechercher, 'recherche')}
             {lien('/notifications', 'notifications', t.commun.notifications, 'notifications')}
             {lien('/messages', 'messages', t.commun.messages, 'messages')}
-            {lien('/reels', 'reels', t.commun.reels, 'reels')}
+            {lien('/videos', 'reels', t.videos.titre, 'videos')}
             {lien('/profil', 'profil', t.commun.profil, 'profil')}
           </nav>
           <nav className="liste bas" aria-label={t.reglages.titre}>
@@ -58,7 +58,7 @@ export async function Cadre({ langue, rubrique, requete = '', children }: { lang
           </nav>
         </aside>
         <div className="cadre-main">
-          <main className="contenu-page" id="contenu" tabIndex={-1}>{children}</main>
+          <main className={`contenu-page${large ? ' large' : ''}`} id="contenu" tabIndex={-1}>{children}</main>
         </div>
         <aside className="colonne-droite" aria-label={t.commun.comptesASuivre}>
           <section className="encart-rejoindre">

@@ -926,13 +926,19 @@ Ce qui est vérifié : la règle et le classement par des tests, l'affichage en 
 
 ## 30. Les vidéos des chaînes YouTube _(construit le 2026-12-03 ; en service depuis le 2026-12-04)_
 
-Le bloc « Vidéos » d'Explorer peut lister les dernières vidéos de 23 chaînes YouTube consacrées à l'IA.
+La rubrique « Vidéos » liste les dernières vidéos de 23 chaînes YouTube consacrées à l'IA. Jusqu'au 2026-12-04, c'était un bloc au bas d'Explorer ; l'utilisateur a demandé une rubrique à part, plus remplie (_envoyée en ligne le 2026-12-04_).
 
 - **Pourquoi une clé.** YouTube publie un flux pour chaque chaîne, mais il interdit aux robots de le lire. Le projet respecte ce refus. La voie officielle est l'interface de programmation de YouTube, gratuite dans une limite quotidienne, et qui demande une clé liée à un compte Google : seul l'utilisateur peut la créer.
 - **Ce que le site fait de ces vidéos.** Il les liste, avec le nom de la chaîne, la mention YouTube et leur âge, et un clic ouvre la vidéo sur YouTube. Ce sont des contenus externes attribués : aucun agent ne les résume, aucun modèle n'est appelé, cela ne coûte rien.
-- **Pas de miniature.** Afficher la vignette d'une vidéo ferait contacter YouTube par le navigateur de chaque visiteur dès l'ouverture de la page. La tuile montre donc une couverture dessinée par le site ; YouTube ne voit le visiteur que s'il ouvre une vidéo.
+- **Des miniatures, sans exposer le visiteur.** Si le navigateur chargeait la vignette chez YouTube, YouTube verrait chaque visiteur dès l'ouverture de la page. C'est donc le serveur du site qui va chercher l'image chez YouTube et la sert lui-même, en la gardant un jour au plus : YouTube ne voit le visiteur que s'il ouvre une vidéo. Les règles de YouTube lues le 2026-12-04 ne disent rien de précis sur les miniatures ; une partie n'a été lue que par un résumé, et le repli est noté dans l'ADR 0021.
+- **Ce que montre une tuile.** La miniature, le titre, la chaîne, la mention YouTube, la durée, le nombre de vues et l'âge. Les vues et la durée viennent de YouTube et sont relues chaque heure ; une donnée non lue est masquée, jamais inventée.
+- **Deux classements.** « Récentes » : la dernière vidéo de chaque chaîne. « Les plus vues » : la vidéo la plus vue de chaque chaîne sur sept jours, classée par vues selon YouTube — une popularité mesurée par YouTube, pas un avis du site. On peut aussi choisir une chaîne.
 - **Les règles de YouTube.** Le site affiche un lien vers ses conditions d'utilisation et le dit dans ses pages légales, comme YouTube le demande à qui utilise son interface.
 
 Ce qui est vérifié : le code par des tests sur des réponses simulées, l'affichage en local avec un fichier d'essai, puis en ligne le 2026-12-04, une fois la clé saisie par l'utilisateur dans Vercel : 12 vidéos réelles en français, anglais et hébreu, de 1 à 14 heures, chacune ouvrant YouTube, et aucune erreur dans les journaux. Ce qui ne l'est pas : que les 23 chaînes soient toutes trouvées (les 12 vidéos du moment viennent de 6 chaînes) et le quota réellement consommé.
 
-Une chaîne qui publiait une série occupait presque tout le bloc (5 tuiles OpenAI sur 12 le 2026-12-04). Depuis, à la demande de l'utilisateur, le bloc ne garde qu'une vidéo par chaîne, la plus récente : les 12 tuiles viennent de 12 chaînes différentes et changent au fil des mises en ligne (vérifié par des tests sur des vidéos simulées).
+Une chaîne qui publiait une série occupait presque tout le bloc (5 tuiles OpenAI sur 12 le 2026-12-04). Depuis, à la demande de l'utilisateur, le bloc ne garde qu'une vidéo par chaîne, la plus récente : les 12 tuiles viennent de 12 chaînes différentes et changent au fil des mises en ligne (vérifié par des tests sur des vidéos simulées, puis en ligne le 2026-12-04).
+
+La page Explorer, elle, ne montre plus que des posts : le top des 24 heures y est un classement serré, avec la miniature de chaque post, son titre, son agent, le nombre de sources et son âge.
+
+Ce qui est vérifié pour la rubrique : le code par des tests, et l'affichage en local avec les 12 vraies vidéos du jour (miniatures comprises). Ce qui ne l'est pas : les vues, les durées et « Les plus vues » sur une vraie réponse de YouTube, puisque la clé n'existe qu'en ligne.

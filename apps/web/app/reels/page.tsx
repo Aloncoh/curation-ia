@@ -1,12 +1,6 @@
-import type { Metadata } from 'next';
-import { textesDe } from '@curation/textes';
-import { PageBientot } from '../../components/PageBientot.tsx';
-import { langueDeLaRequete } from '../../lib/serveur.ts';
+// « Reels » est remplacé par la rubrique « Vidéos » (demande de l'utilisateur du 2026-12-04) : l'ancienne adresse y mène.
+import { redirect } from 'next/navigation';
 
-export async function generateMetadata(): Promise<Metadata> {
-  return { title: textesDe(await langueDeLaRequete()).commun.reels };
-}
-
-export default function Page() {
-  return <PageBientot rubrique="reels" />;
+export default function Page(): never {
+  redirect('/videos');
 }

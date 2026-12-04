@@ -11,7 +11,7 @@ export * from './types.ts';
 export const HEBERGEUR: Hebergeur = { nom: 'Vercel Inc.', adresse: '440 N Barranca Avenue #4133, Covina, CA 91723', site: 'vercel.com' };
 
 /** Date de la dernière modification des textes légaux (ISO) ; à changer avec eux. */
-export const LEGAL_MIS_A_JOUR = '2026-12-03';
+export const LEGAL_MIS_A_JOUR = '2026-12-04';
 
 const LEGAUX: Record<Langue, TextesLegaux> = { en: legalEn, fr: legalFr, he: legalHe };
 

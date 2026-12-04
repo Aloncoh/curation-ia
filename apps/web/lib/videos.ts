@@ -1,19 +1,16 @@
-// Vidéos des chaînes suivies pour Explorer (ADR 0021) : lues côté serveur par la YouTube Data API, avec la clé
-// YOUTUBE_API_KEY saisie par l'utilisateur. Sans clé, rien n'est demandé à YouTube et le bloc n'affiche pas de chaînes.
+// Vidéos des chaînes suivies pour la rubrique « Vidéos » (ADR 0021) : lues côté serveur par la YouTube Data API, avec la
+// clé YOUTUBE_API_KEY saisie par l'utilisateur. Sans clé, rien n'est demandé à YouTube et la rubrique le dit.
 //
-// Cache : les vidéos une heure, les listes des chaînes sept jours (les règles de l'API demandent de ne pas garder ses
-// données plus de trente jours). Avec 23 chaînes, cela fait environ 550 unités par jour sur un quota de 10 000.
+// Cache : les vidéos, leurs vues et leurs durées une heure ; les listes des chaînes sept jours (les règles de l'API
+// demandent de ne pas garder ses données plus de trente jours et de montrer des chiffres à jour). Avec 23 chaînes, cela
+// fait environ 630 unités par jour sur un quota de 10 000 (26 lectures par heure : 23 listes, 3 lots de statistiques).
 // Une erreur n'est jamais mise en cache ; une clé refusée arrête la lecture à la première chaîne.
 import { readFileSync } from 'node:fs';
 import { unstable_cache } from 'next/cache';
 import { CHAINES_VIDEO } from '../../../src/videos/chaines.ts';
-import { dernieresVideos, listesDesChaines, plafonnees, type VideoDeChaine } from '../../../src/videos/youtube.ts';
+import { avecStatistiques, dernieresVideos, listesDesChaines, type VideoDeChaine } from '../../../src/videos/youtube.ts';
 
 export type { VideoDeChaine };
-
-export const NOMBRE_DE_VIDEOS = 12;
-/** Une seule vidéo par chaîne : la plus récente (demande de l'utilisateur du 2026-12-04). */
-export const VIDEOS_AFFICHEES_PAR_CHAINE = 1;
 
 const cleDeLEnvironnement = (): string | null => process.env.YOUTUBE_API_KEY?.trim() || null;
 
@@ -32,20 +29,22 @@ const videos = unstable_cache(async () => {
   if (!cle) throw new Error('clé absente');
   const r = await dernieresVideos(await listes(), cle);
   if (r.videos.length === 0) throw new Error(`aucune vidéo lue (${r.echecs.length} échecs)`);
-  for (const e of r.echecs) console.error('Vidéos des chaînes :', e.chaine, '—', e.motif);
-  return plafonnees(r.videos, VIDEOS_AFFICHEES_PAR_CHAINE, NOMBRE_DE_VIDEOS);
-}, ['videos-chaines', 'videos-une-par-chaine'], { revalidate: 3600 });
+  const s = await avecStatistiques(r.videos, cle);
+  for (const e of [...r.echecs, ...s.echecs]) console.error('Vidéos des chaînes :', e.chaine, '—', e.motif);
+  return s.videos;
+}, ['videos-chaines', 'videos-avec-statistiques'], { revalidate: 3600 });
 
 /** Essai local sur fixtures (jamais en production) : un fichier JSON de vidéos, pour voir la mise en page sans clé. */
 function fixtures(): VideoDeChaine[] | null {
   const fichier = process.env.NODE_ENV === 'production' ? undefined : process.env.CURATION_VIDEOS_ESSAI?.trim();
   if (!fichier) return null;
-  const brut = JSON.parse(readFileSync(fichier, 'utf8')) as VideoDeChaine[];
-  const valides = brut.filter((v) => /^[A-Za-z0-9_-]{11}$/.test(v.id) && v.titre && v.chaine && !Number.isNaN(Date.parse(v.publie_le))).map((v) => ({ ...v, url: `https://www.youtube.com/watch?v=${v.id}` }));
-  return plafonnees(valides, VIDEOS_AFFICHEES_PAR_CHAINE, NOMBRE_DE_VIDEOS);
+  const brut = JSON.parse(readFileSync(fichier, 'utf8')) as Partial<VideoDeChaine>[];
+  return brut.flatMap((v) => (typeof v.id === 'string' && /^[A-Za-z0-9_-]{11}$/.test(v.id) && v.titre && v.chaine && typeof v.publie_le === 'string' && !Number.isNaN(Date.parse(v.publie_le))
+    ? [{ id: v.id, titre: v.titre, chaine: v.chaine, publie_le: v.publie_le, url: `https://www.youtube.com/watch?v=${v.id}`, miniatures: Array.isArray(v.miniatures) ? v.miniatures : [], vues: typeof v.vues === 'number' ? v.vues : null, duree_s: typeof v.duree_s === 'number' ? v.duree_s : null }]
+    : []));
 }
 
-/** Les dernières vidéos des chaînes suivies ; null sans clé ou en cas d'échec (le bloc se passe alors des chaînes). */
+/** Toutes les vidéos lues (cinq au plus par chaîne), de la plus récente à la plus ancienne ; null sans clé ou en cas d'échec. */
 export async function videosDesChainesSuivies(): Promise<VideoDeChaine[] | null> {
   try {
     const essai = fixtures();

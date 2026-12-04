@@ -53,6 +53,8 @@ Restent à l'utilisateur :
 
 Les pages Confidentialité (« vidéos externes ») et Conditions d'utilisation (« liens externes ») mentionnent les services d'API de YouTube, avec les adresses des Conditions d'utilisation de YouTube et des Règles de confidentialité de Google : les règles de YouTube pour les développeurs le demandent à qui utilise son API (lues le 2026-12-03, ADR 0021). La phrase est écrite au conditionnel de fait (« peut aussi lister », « quand le site liste ») : elle reste exacte tant que la clé n'est pas saisie.
 
+**2026-12-04** : la phrase de la page Confidentialité nomme désormais la rubrique Vidéos et ses miniatures (« Notre serveur obtient cette liste et ces miniatures auprès de YouTube ») ; date de mise à jour des pages : 2026-12-04. Elle reste vraie parce que les miniatures sont servies par le site (révision de l'ADR 0021).
+
 ## Ce qui n'est pas vérifié
 
 - **Droit israélien** : le site officiel (gov.il) a refusé l'accès (403, non contourné). Le texte de l'amendement n° 13 n'a pas été lu ; la phrase de la page Confidentialité se limite aux droits de consultation et de rectification.
