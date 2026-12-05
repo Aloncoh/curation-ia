@@ -22,6 +22,7 @@ import {
 } from '@curation/contrat';
 import { textesDe } from '@curation/textes';
 import type { ReponseRecherche } from '../recherche/rechercher';
+import { sujetDe, titreAnnonce } from '../sujets/sujet';
 import { CLES_IMAGES } from '../ui/images';
 import type { PublicationAvecAuteur, SourceDeDonnees } from './source';
 import type { Compte, Visuel } from './types';
@@ -86,7 +87,7 @@ export function compteDepuisApi(c: CompteV1): Compte {
 }
 
 /** Nom du sujet pour la couverture : titre du carrousel ou du schéma, sinon le dépôt, sinon l'hôte de la source. */
-function sujetDe(p: PublicationV1): string {
+function nomDuSujet(p: PublicationV1): string {
   if (p.media && p.media.type !== 'image') return p.media.titre;
   const segments = (p.bouton?.cible ?? '').split('/').filter(Boolean);
   if (segments[0] === 'github.com' && segments[2]) return segments[2];
@@ -102,7 +103,17 @@ function visuelDepuisApi(p: PublicationV1, site: string): Visuel {
     const uri = urlAbsolue(site, p.media.src);
     if (uri) return { type: 'image', uri, alt: p.media.alt, largeur: p.media.largeur, hauteur: p.media.hauteur };
   }
-  return { type: 'couverture', fond: p.fond ? urlAbsolue(site, p.fond) : null, titre: sujetDe(p), compteId: p.compte.id };
+  const sujet = sujetDe(p);
+  return {
+    type: 'couverture',
+    fond: p.fond ? urlAbsolue(site, p.fond) : null,
+    titre: nomDuSujet(p),
+    compteId: p.compte.id,
+    sujet,
+    annonce: titreAnnonce(p, sujet),
+    graine: p.id,
+    agentNom: p.compte.nom,
+  };
 }
 
 export function publicationDepuisApi(p: PublicationV1, site: string): PublicationAvecAuteur {

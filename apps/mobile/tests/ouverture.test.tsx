@@ -129,9 +129,14 @@ describe('état gardé sur l’appareil', () => {
     expect(lireDonnees(null).session).toBeNull();
     expect(lireDonnees('pas du json').ouvertureVue).toBe(false);
     const d = lireDonnees(JSON.stringify({ ouvertureVue: true, session: 'demo', interets: ['apprendre', 'inconnu'], preferencesTraitees: true }));
-    expect(d).toEqual({ ouvertureVue: true, session: 'demo', interets: ['apprendre'], preferencesTraitees: true, langue: null, jaimes: [], affichage: 'systeme', recherches: [] });
+    expect(d).toEqual({ ouvertureVue: true, session: 'demo', interets: ['apprendre'], preferencesTraitees: true, langue: null, jaimes: [], affichage: 'clair', affichageChoisi: false, recherches: [] });
     // Réglages et « j'aime » gardés sur l'appareil : valeurs inconnues écartées.
-    expect(lireDonnees(JSON.stringify({ affichage: 'rose', jaimes: ['12', 3, ''], recherches: 'x' }))).toMatchObject({ affichage: 'systeme', jaimes: ['12'], recherches: [] });
+    expect(lireDonnees(JSON.stringify({ affichage: 'rose', jaimes: ['12', 3, ''], recherches: 'x' }))).toMatchObject({ affichage: 'clair', jaimes: ['12'], recherches: [] });
+    // Thème : clair comme le site tant que rien n'est choisi ; un ancien « systeme » par défaut redevient clair.
+    expect(lireDonnees(JSON.stringify({ affichage: 'systeme' }))).toMatchObject({ affichage: 'clair', affichageChoisi: false });
+    expect(lireDonnees(JSON.stringify({ affichage: 'sombre' }))).toMatchObject({ affichage: 'sombre', affichageChoisi: true });
+    expect(lireDonnees(JSON.stringify({ affichage: 'systeme', affichageChoisi: true }))).toMatchObject({ affichage: 'systeme', affichageChoisi: true });
+    expect(lireDonnees(JSON.stringify({ affichage: 'sombre', affichageChoisi: true })).affichage).toBe('sombre');
     expect(lireDonnees(JSON.stringify({ session: 'admin' })).session).toBeNull();
     expect(lireDonnees(JSON.stringify({ langue: 'he' })).langue).toBe('he');
     expect(lireDonnees(JSON.stringify({ langue: 'de' })).langue).toBeNull();

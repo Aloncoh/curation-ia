@@ -9,7 +9,7 @@ import OngletsLayout from '../app/(onglets)/_layout';
 import Fil from '../app/(onglets)/index';
 import Messages from '../app/(onglets)/messages';
 import MonProfil from '../app/(onglets)/profil';
-import Reels from '../app/(onglets)/reels';
+import Explorer from '../app/(onglets)/explorer';
 import Reglages from '../app/reglages';
 import Relations from '../app/relations';
 import Preferences from '../app/preferences';
@@ -55,7 +55,7 @@ function application(stockage = stockageMemoire()) {
       preferences: Preferences,
       '(onglets)/_layout': OngletsLayout,
       '(onglets)/index': Fil,
-      '(onglets)/reels': Reels,
+      '(onglets)/explorer': Explorer,
       '(onglets)/messages': Messages,
       '(onglets)/profil': MonProfil,
       recherche: Recherche,
@@ -116,25 +116,32 @@ describe('parcours accueil → préférences → fil', () => {
 });
 
 describe('navigation', () => {
-  test('en-tête : recherche et réglages ; barre du bas : accueil, Reels, « + », messages, profil', async () => {
+  test('en-tête : recherche et réglages ; barre du bas : accueil, Explorer, « + », messages, profil', async () => {
     const { routes } = application(stockageMemoire(DEMO_PRETE));
     await renderRouter(routes, { initialUrl: '/' });
     expect(await screen.findByLabelText('Rechercher une publication')).toBeTruthy();
     expect(screen.getByLabelText('Réglages')).toBeTruthy();
     expect(screen.queryByLabelText('Notifications')).toBeNull(); // la cloche a laissé sa place aux réglages
     expect(screen.getByLabelText('Créer une publication')).toBeTruthy();
-    expect(screen.getAllByRole('tab').map((o) => o.props.accessibilityLabel).filter(Boolean)).toEqual(['Fil', 'Reels', 'Messages', 'Mon profil']);
+    expect(screen.getAllByRole('tab').map((o) => o.props.accessibilityLabel).filter(Boolean)).toEqual(['Fil', 'Explorer', 'Messages', 'Mon profil']);
 
     await fireEvent.press(screen.getByText('Abonnements'));
     expect(await screen.findByText('Vos abonnements')).toBeTruthy();
   });
 
-  test('onglets : Reels discret ; Messages réunit conversations et groupes ; Profil suggère les comptes', async () => {
+  test('onglets : Explorer cherche sans quitter la barre du bas ; Messages réunit conversations et groupes ; Profil suggère les comptes', async () => {
     const { routes } = application(stockageMemoire(DEMO_PRETE));
     await renderRouter(routes, { initialUrl: '/' });
-    await fireEvent.press(await screen.findByRole('tab', { name: 'Reels' }));
-    expect(await screen.findByText('Les nouveautés en vidéo')).toBeTruthy();
-    expect(screen.getByText('Bientôt')).toBeTruthy();
+    await fireEvent.press(await screen.findByRole('tab', { name: 'Explorer' }));
+    expect(screen).toHavePathname('/explorer');
+    expect(await screen.findByRole('header', { name: 'Explorer' })).toBeTruthy();
+    expect(screen.queryByText('Bientôt')).toBeNull();
+    // Ni retour ni clavier d'office dans un onglet ; la barre du bas reste là.
+    expect(screen.queryByLabelText('Retour au fil')).toBeNull();
+    expect(screen.getByTestId('champ-recherche').props.autoFocus).toBe(false);
+    expect(screen.getAllByRole('tab')).toHaveLength(4);
+    await fireEvent.changeText(screen.getByTestId('champ-recherche'), 'securite');
+    expect((await screen.findAllByText(/pour «/)).length).toBeGreaterThan(0);
 
     await fireEvent.press(screen.getByRole('tab', { name: 'Messages' }));
     expect(await screen.findByText('Vos conversations')).toBeTruthy();
@@ -170,7 +177,7 @@ describe('navigation', () => {
     }
     await fireEvent.press(screen.getByLabelText('Sombre'));
     expect(screen.getByLabelText('Sombre').props.accessibilityState?.checked).toBe(true);
-    expect(JSON.parse(stockage.contenu() ?? '{}').affichage).toBe('sombre');
+    expect(JSON.parse(stockage.contenu() ?? '{}')).toMatchObject({ affichage: 'sombre', affichageChoisi: true });
   });
 
   test('réglages : modifier ses choix, puis quitter la démonstration', async () => {
@@ -200,11 +207,15 @@ describe('navigation partout (M3)', () => {
   test('chaque onglet garde la recherche et les réglages', async () => {
     const { routes } = application(stockageMemoire(DEMO_PRETE));
     await renderRouter(routes, { initialUrl: '/' });
-    for (const onglet of ['Reels', 'Messages', 'Mon profil']) {
+    for (const onglet of ['Messages', 'Mon profil']) {
       await fireEvent.press(await screen.findByRole('tab', { name: onglet }));
       expect(await screen.findByLabelText('Rechercher une publication')).toBeTruthy();
       expect(screen.getByLabelText('Réglages')).toBeTruthy();
     }
+    // Explorer est lui-même la recherche : le champ remplace la pilule.
+    await fireEvent.press(screen.getByRole('tab', { name: 'Explorer' }));
+    expect(await screen.findByTestId('champ-recherche')).toBeTruthy();
+    expect(screen.getByLabelText('Réglages')).toBeTruthy();
   });
 
   test('Mon profil mène aux Abonnés, sans compteur', async () => {

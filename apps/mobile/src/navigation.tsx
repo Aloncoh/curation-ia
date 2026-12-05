@@ -12,7 +12,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEtatAppareil } from './appareil/etat';
-import { MASCOTTE_BIENVENUE, Ouverture } from './ouverture/Ouverture';
+import { Ouverture } from './ouverture/Ouverture';
 import { SourceProvider, useSource } from './donnees/source';
 import { LangueProvider, useTextes } from './textes/contexte';
 import { useTheme } from './ui/theme';
@@ -73,7 +73,8 @@ export function Navigation({ avecOuverture = true }: { avecOuverture?: boolean }
         <Ouverture
           key={etat.demandeOuverture}
           abregee={ouverture.abregee}
-          cible={connecte ? null : { centreY: insets.top + MASCOTTE_BIENVENUE.haut + MASCOTTE_BIENVENUE.taille / 2, taille: MASCOTTE_BIENVENUE.taille }}
+          // La page d'inscription n'affiche plus la mascotte : elle n'a plus de place à rejoindre.
+          cible={null}
           onFin={() => {
             setOuverture(null);
             etat.marquerOuvertureVue();

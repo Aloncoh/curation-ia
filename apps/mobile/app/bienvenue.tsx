@@ -2,10 +2,11 @@
  * Page d'entrée : inscription et connexion (refaite le 2026-11-17 à la demande de l'utilisateur,
  * qui voulait une vraie séquence animée, « comme sur le site », avec un texte qui s'écrit).
  *
- * Une scène sombre. La mascotte se présente la première, puis les six agents à tour de rôle :
- * chacun entre, se dandine, regarde autour de lui et cligne des yeux (mêmes réglages que le site,
- * src/ui/personnage.tsx) pendant que son nom et sa spécialité s'écrivent lettre par lettre. Les
- * repères du bas montrent qui parle ; on peut toucher la scène pour passer au suivant.
+ * Les six agents forment un manège en haut de la page (demande du 2026-12-03 : « que ça tourne
+ * automatiquement, qu'à chaque fois que ça tourne il y a un nouvel agent »). L'accueil s'écrit, puis
+ * le manège tourne tout seul : à chaque tour un nouvel agent vient devant, en grand, pendant que son
+ * nom et sa spécialité s'écrivent lettre par lettre (src/ui/arene-agents.tsx). Les repères du bas
+ * montrent qui parle ; on peut aussi faire glisser le texte ou toucher un repère.
  *
  * Rien n'est inventé : la phrase d'accueil est celle du site, les spécialités sont celles que
  * sert l'API. Rien ne bloque : les boutons sont là dès l'arrivée. Avec la réduction des
@@ -19,19 +20,19 @@
 import { Ionicons } from '@expo/vector-icons';
 import { textesDe } from '@curation/textes';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
+import { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEtatAppareil } from '../src/appareil/etat';
 import { ACCES_DEMO } from '../src/config';
 import { useChargement, useSource } from '../src/donnees/source';
-import { MASCOTTE_BIENVENUE } from '../src/ouverture/Ouverture';
 import { useTextes } from '../src/textes/contexte';
 import type { Textes } from '../src/textes/en';
-import { Avatar } from '../src/ui/elements';
+import { AreneAgents } from '../src/ui/arene-agents';
+import type { Attention } from '../src/ui/arene-vie';
 import { FondAnime } from '../src/ui/fond-anime';
-import { IDS_PERSONNAGES, PERSONNAGES, Personnage, type IdPersonnage } from '../src/ui/personnage';
+import { IDS_PERSONNAGES, PERSONNAGES, type IdPersonnage } from '../src/ui/personnage';
 import { Pressoir } from '../src/ui/pressoir';
 import { TexteEcrit } from '../src/ui/texte-ecrit';
 import { MARGE, TYPO } from '../src/ui/theme';
@@ -47,36 +48,34 @@ const CONNEXIONS: { icone: Icone; libelle: Connexion & keyof Textes['bienvenue']
 
 /** La scène garde ses couleurs quel que soit le thème : c'est une ouverture, pas un écran de lecture. */
 const SCENE = {
-  fond: '#0c0b10',
-  surface: 'rgba(255, 255, 255, 0.07)',
-  trait: 'rgba(255, 255, 255, 0.16)',
-  texte: '#f6f4fb',
-  // Presque blanc : le fond animé passe par des couleurs moyennes, un gris y perdrait son contraste.
-  pied: '#ebe8f4',
-  violet: '#b6adf6',
-  violetFonce: '#15131b',
+  // Couleurs de l'écran de découverte du site (apps/web/app/vitrine.css) : papier lilas, encre, violet.
+  fond: '#f4f1fb',
+  surface: '#ffffff',
+  trait: '#e3ddf2',
+  texte: '#1c1530',
+  pied: '#5f5677',
+  violet: '#7a4dff',
+  violetFonce: '#ffffff',
 } as const;
 
-const HAUTEUR_SCENE = 196;
-const HAUTEUR_PERSONNAGE = 168;
+const HAUTEUR_ARENE = 268;
 /** Temps laissé pour lire une présentation avant la suivante. */
 const PAUSE_MS = 1700;
 
-type Presentateur = { id: 'mascotte' | IdPersonnage; nom: string; ligne: string; couleur: string; lueur: string };
+type Presentateur = { id: 'accueil' | IdPersonnage; nom: string; ligne: string; couleur: string; lueur: string };
 
 export default function Bienvenue() {
   const etat = useEtatAppareil();
   const insets = useSafeAreaInsets();
   const { t, langue } = useTextes();
   const source = useSource();
-  const reduit = useReducedMotion();
   const [indisponible, setIndisponible] = useState(false);
   const comptes = useChargement(() => source.comptes(), [source]);
 
   const presentateurs = useMemo<Presentateur[]>(() => {
     const servis = comptes.etat === 'pret' ? comptes.donnees : [];
     return [
-      { id: 'mascotte', nom: t.bienvenue.titre, ligne: textesDe(langue).vitrine.accroche, couleur: '#7a6ed6', lueur: SCENE.violet },
+      { id: 'accueil', nom: t.bienvenue.titre, ligne: textesDe(langue).vitrine.accroche, couleur: SCENE.violet, lueur: SCENE.violet },
       ...IDS_PERSONNAGES.map((id) => {
         const compte = servis.find((c) => c.id === id);
         return {
@@ -84,13 +83,20 @@ export default function Bienvenue() {
           nom: compte?.nom ?? id.charAt(0).toUpperCase() + id.slice(1),
           ligne: compte?.specialite ?? '',
           couleur: PERSONNAGES[id].couleur,
-          lueur: PERSONNAGES[id].lueur,
+          // Sur papier clair, le nom et la plume prennent la couleur franche de l'agent, pas sa lueur.
+          lueur: PERSONNAGES[id].couleur,
         };
       }),
     ];
   }, [comptes, langue, t]);
 
+  // Où l'on vient de toucher l'écran : les agents regardent cet endroit pendant trois secondes.
+  const attention = useSharedValue<Attention>({ x: 0, y: 0, reste: 0 });
+  const regarder = (e: GestureResponderEvent) => attention.set({ x: e.nativeEvent.pageX, y: e.nativeEvent.pageY - insets.top, reste: 3 });
+
   const [rang, setRang] = useState(0);
+  const defile = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [largeurPage, setLargeurPage] = useState(0);
   const [etape, setEtape] = useState<'nom' | 'ligne' | 'pause'>('nom');
   const actuel = presentateurs[rang] ?? presentateurs[0]!;
 
@@ -99,98 +105,90 @@ export default function Bienvenue() {
     setEtape('nom');
   }, []);
 
-  // Entrée du présentateur : il monte un peu en apparaissant, son halo respire.
-  const entree = useRef(new Animated.Value(0)).current;
-  const halo = useRef(new Animated.Value(0)).current;
+  // La page affichée suit le présentateur : glissement natif d'une page à sa voisine ; le retour du
+  // dernier agent au premier se fait d'un coup, sans rembobiner toutes les pages sous les yeux.
+  const pagePrecedente = useRef(0);
   useEffect(() => {
-    entree.setValue(0);
-    Animated.timing(entree, { toValue: 1, duration: reduit ? 1 : 320, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-  }, [entree, rang, reduit]);
-  useEffect(() => {
-    if (reduit) return;
-    const respiration = Animated.loop(
-      Animated.sequence([
-        Animated.timing(halo, { toValue: 1, duration: 1800, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(halo, { toValue: 0, duration: 1800, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      ]),
-    );
-    respiration.start();
-    return () => respiration.stop();
-  }, [halo, reduit]);
+    if (largeurPage <= 0) return;
+    const voisine = Math.abs(rang - pagePrecedente.current) <= 1;
+    pagePrecedente.current = rang;
+    defile.current?.scrollTo({ x: rang * largeurPage, animated: voisine });
+  }, [largeurPage, rang]);
 
-  // Une fois la présentation écrite, on la laisse lire, puis le suivant entre.
+  // Tout seul : une fois la présentation écrite, on la laisse lire, puis le manège tourne et un
+  // nouvel agent vient devant. Après le dernier, on repart du premier agent, sans repasser par l'accueil.
   useEffect(() => {
     if (etape !== 'pause') return;
-    const minuteur = setTimeout(() => aller((rang + 1) % presentateurs.length), PAUSE_MS);
+    const suivant = rang + 1 < presentateurs.length ? rang + 1 : 1;
+    const minuteur = setTimeout(() => aller(suivant), PAUSE_MS);
     return () => clearTimeout(minuteur);
   }, [aller, etape, presentateurs.length, rang]);
 
-  // La mascotte de l'ouverture se pose au centre de la scène (src/ouverture/Ouverture.tsx).
-  const hautScene = MASCOTTE_BIENVENUE.haut + MASCOTTE_BIENVENUE.taille / 2 - HAUTEUR_SCENE / 2;
-
   return (
-    <View style={[styles.ecran, { paddingTop: insets.top }]}>
+    <View style={[styles.ecran, { paddingTop: insets.top }]} onTouchStart={regarder} onTouchMove={regarder}>
       <FondAnime accent={actuel.couleur} />
-      <StatusBar style="light" />
-      <ScrollView contentContainerStyle={[styles.contenu, { paddingBottom: insets.bottom + 16 }]} bounces={false} showsVerticalScrollIndicator={false}>
+      <StatusBar style="dark" />
+      <ScrollView contentContainerStyle={[styles.contenu, { paddingBottom: insets.bottom + 16 }]} showsVerticalScrollIndicator={false}>
         <View>
-          <Pressable
-            onPress={() => aller((rang + 1) % presentateurs.length)}
-            accessibilityRole="button"
-            accessibilityLabel={actuel.nom}
-            style={[styles.scene, { marginTop: hautScene }]}
-          >
-            {[220, 164, 116].map((taille, i) => (
-              <Animated.View
-                key={taille}
-                style={[
-                  styles.halo,
-                  {
-                    width: taille,
-                    height: taille,
-                    borderRadius: taille / 2,
-                    backgroundColor: actuel.couleur,
-                    opacity: 0.1 + i * 0.07,
-                    transform: [{ scale: halo.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05 + i * 0.02] }) }],
-                  },
-                ]}
-              />
-            ))}
-            <Animated.View
-              style={{
-                opacity: entree,
-                transform: [
-                  { translateY: entree.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) },
-                  { scale: entree.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) },
-                ],
-              }}
-            >
-              {actuel.id === 'mascotte' ? (
-                <Avatar cle="mascotte-principale" taille={MASCOTTE_BIENVENUE.taille} />
-              ) : (
-                <Personnage key={actuel.id} id={actuel.id} hauteur={HAUTEUR_PERSONNAGE} rang={rang} />
-              )}
-            </Animated.View>
-          </Pressable>
-
-          <View style={styles.paroles}>
-            <TexteEcrit
-              key={`nom-${rang}-${langue}`}
-              texte={actuel.nom}
-              accent={actuel.lueur}
-              vitesse={34}
-              onFin={() => setEtape('ligne')}
-              style={[styles.nom, actuel.id === 'mascotte' ? null : { color: actuel.lueur }]}
-            />
-            <TexteEcrit
-              key={`ligne-${rang}-${langue}-${actuel.ligne.length}`}
-              texte={actuel.ligne}
-              accent={actuel.lueur}
-              actif={etape !== 'nom'}
-              onFin={() => setEtape('pause')}
-              style={styles.ligne}
-            />
+          {/* Titre du site : « Curation », le logo aux six couleurs, « AI ». */}
+          <View style={styles.marque} accessible accessibilityRole="header" accessibilityLabel="Curation AI">
+            <Text style={styles.marqueTexte}>Curation</Text>
+            <View style={styles.logo}>
+              {IDS_PERSONNAGES.map((id, i) => {
+                const angle = (i / IDS_PERSONNAGES.length) * 2 * Math.PI - Math.PI / 2;
+                return <View key={id} style={[styles.logoPoint, { backgroundColor: PERSONNAGES[id].couleur, left: 17 + 17 * Math.cos(angle), top: 17 + 17 * Math.sin(angle) }]} />;
+              })}
+              <View style={styles.logoVisage}>
+                <View style={styles.logoOeil} />
+                <View style={styles.logoOeil} />
+              </View>
+            </View>
+            <Text style={styles.marqueTexte}>AI</Text>
           </View>
+
+          {/* Le manège : celui qui se présente vient devant, les autres l'écoutent, tous regardent le doigt. */}
+          <AreneAgents hauteur={HAUTEUR_ARENE} actif={rang - 1} attention={attention} libelle={textesDe(langue).vitrine.agents} />
+
+          {/* Les présentations se font glisser du doigt, page par page (défilement natif) ; elles avancent aussi seules. */}
+          <ScrollView
+            ref={defile}
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            onLayout={(e) => setLargeurPage(e.nativeEvent.layout.width)}
+            onMomentumScrollEnd={(e) => {
+              if (largeurPage <= 0) return;
+              const page = Math.round(e.nativeEvent.contentOffset.x / largeurPage);
+              if (page !== rang && page >= 0 && page < presentateurs.length) aller(page);
+            }}
+          >
+            {presentateurs.map((p, i) => {
+              const ici = i === rang;
+              return (
+                <View key={p.id} style={[styles.paroles, largeurPage > 0 ? { width: largeurPage } : null]}>
+                  <TexteEcrit
+                    key={`nom-${p.id}-${langue}`}
+                    texte={p.nom}
+                    accent={p.lueur}
+                    vitesse={34}
+                    actif={ici}
+                    point={ici && etape === 'nom' ? 20 : undefined}
+                    onFin={ici ? () => setEtape('ligne') : undefined}
+                    style={[styles.nom, p.id === 'accueil' ? null : { color: p.lueur }]}
+                  />
+                  <TexteEcrit
+                    key={`ligne-${p.id}-${langue}-${p.ligne.length}`}
+                    texte={p.ligne}
+                    accent={p.lueur}
+                    actif={ici && etape !== 'nom'}
+                    point={ici && etape !== 'nom' ? 11 : undefined}
+                    onFin={ici ? () => setEtape('pause') : undefined}
+                    style={styles.ligne}
+                  />
+                </View>
+              );
+            })}
+          </ScrollView>
 
           <View style={styles.reperes} accessibilityRole="tablist">
             {presentateurs.map((p, i) => {
@@ -258,10 +256,14 @@ export default function Bienvenue() {
 const styles = StyleSheet.create({
   ecran: { flex: 1, backgroundColor: SCENE.fond },
   contenu: { flexGrow: 1, justifyContent: 'space-between', gap: 20 },
-  scene: { height: HAUTEUR_SCENE, alignItems: 'center', justifyContent: 'center' },
-  halo: { position: 'absolute' },
+  marque: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 6, marginBottom: 2 },
+  marqueTexte: { ...TYPO.titre, color: SCENE.texte, fontSize: 24, letterSpacing: -0.3 },
+  logo: { width: 40, height: 40 },
+  logoPoint: { position: 'absolute', width: 6, height: 6, borderRadius: 3 },
+  logoVisage: { position: 'absolute', left: 8, top: 12, width: 24, height: 16, borderRadius: 8, backgroundColor: SCENE.texte, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
+  logoOeil: { width: 4, height: 8, borderRadius: 2, backgroundColor: '#9b7bff' },
   paroles: { alignItems: 'center', paddingHorizontal: MARGE * 1.5, gap: 8, marginTop: 18, minHeight: 142 },
-  nom: { ...TYPO.titre, color: SCENE.texte, fontSize: 30, lineHeight: 35, letterSpacing: -0.5, textAlign: 'center' },
+  nom: { ...TYPO.titre, color: SCENE.texte, fontSize: 33, lineHeight: 39, letterSpacing: -0.4, textAlign: 'center' },
   ligne: { ...TYPO.texte, color: SCENE.pied, fontSize: 16, lineHeight: 22, textAlign: 'center', maxWidth: 330 },
   reperes: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 7, marginTop: 6 },
   repere: { height: 9, borderRadius: 5 },
@@ -279,7 +281,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   connexionTexte: { flex: 1, ...TYPO.texteMoyen, color: SCENE.texte, fontSize: 15, lineHeight: 19 },
-  pastille: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3, backgroundColor: 'rgba(182, 173, 246, 0.18)' },
+  pastille: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3, backgroundColor: 'rgba(122, 77, 255, 0.12)' },
   pastilleTexte: { ...TYPO.texteMoyen, color: SCENE.violet, fontSize: 12 },
   note: { ...TYPO.texte, color: SCENE.pied, fontSize: 13, lineHeight: 18, textAlign: 'center' },
   demo: { gap: 10, marginTop: 4 },

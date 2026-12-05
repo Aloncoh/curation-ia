@@ -11,32 +11,40 @@
  * Aucune identité d'Anthropic.
  */
 
-import { GoogleSansFlex_400Regular, GoogleSansFlex_500Medium, GoogleSansFlex_600SemiBold, GoogleSansFlex_700Bold } from '@expo-google-fonts/google-sans-flex';
+import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
+import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
+import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
+import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
 import { useColorScheme, type TextStyle } from 'react-native';
 import { useEtatAppareilFacultatif } from '../appareil/etat';
 
 /**
- * Police de l'application : Google Sans Flex (demande de l'utilisateur du 2026-11-17, qui voulait
- * « l'écriture d'Antigravity »). Licence SIL Open Font License 1.1 (dépôt googlefonts/googlesans-flex,
- * lu le 2026-11-17) ; fichiers fournis par le paquet @expo-google-fonts/google-sans-flex, licence
- * jointe dans le paquet. Une graisse = un fichier : pas de `fontWeight`, qui ferait épaissir la
- * lettre une seconde fois. L'hébreu, absent de cette police, retombe sur celle du système.
+ * Une seule famille, titres compris : Inter (demande de l'utilisateur du 2026-12-03, « je veux
+ * police comme ChatGPT »). La police de ChatGPT elle-même (OpenAI Sans, et Söhne avant 2025) est
+ * une police propriétaire : on ne peut pas l'embarquer. Inter est la linéale libre la plus proche
+ * (sobre, droite, très lisible à l'écran). Licence SIL Open Font License 1.1, jointe dans le paquet
+ * @expo-google-fonts/inter (LICENSE_FONT, lue le 2026-12-03). Une graisse = un fichier, importé
+ * seul : pas de `fontWeight`, qui ferait épaissir la lettre une seconde fois. L'hébreu, absent de
+ * cette police, retombe sur celle du système.
+ *
+ * Avant : Google Sans Flex pour le texte (2026-11-17) et Recursive « casual » pour les titres ; le
+ * paquet et les fichiers restent dans le dépôt (assets/fonts) mais ne sont plus chargés.
  */
 export const TYPO = {
-  titre: { fontFamily: 'GoogleSansFlex_700Bold' },
-  titreFort: { fontFamily: 'GoogleSansFlex_600SemiBold' },
-  titreMoyen: { fontFamily: 'GoogleSansFlex_500Medium' },
-  texte: { fontFamily: 'GoogleSansFlex_400Regular' },
-  texteMoyen: { fontFamily: 'GoogleSansFlex_500Medium' },
-  texteGras: { fontFamily: 'GoogleSansFlex_600SemiBold' },
+  titre: { fontFamily: 'Inter_700Bold' },
+  titreFort: { fontFamily: 'Inter_600SemiBold' },
+  titreMoyen: { fontFamily: 'Inter_500Medium' },
+  texte: { fontFamily: 'Inter_400Regular' },
+  texteMoyen: { fontFamily: 'Inter_500Medium' },
+  texteGras: { fontFamily: 'Inter_600SemiBold' },
 } as const satisfies Record<string, TextStyle>;
 
 /** Chargées au lancement (app/_layout.tsx) ; si le chargement échoue, la police du système prend le relais. */
 export const FICHIERS_POLICES = {
-  GoogleSansFlex_400Regular,
-  GoogleSansFlex_500Medium,
-  GoogleSansFlex_600SemiBold,
-  GoogleSansFlex_700Bold,
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  Inter_700Bold,
 };
 
 const clair = {
@@ -123,8 +131,8 @@ export const MARGE = 16;
 
 export function useTheme() {
   const schema = useColorScheme();
-  // Réglages > Affichage : clair ou sombre imposé, sinon le thème de l'appareil.
-  const choix = useEtatAppareilFacultatif()?.affichage ?? 'systeme';
+  // Clair par défaut, comme le réseau du site ; Réglages > Affichage : sombre, ou le thème de l'appareil.
+  const choix = useEtatAppareilFacultatif()?.affichage ?? 'clair';
   const estSombre = choix === 'systeme' ? schema === 'dark' : choix === 'sombre';
   return { couleurs: estSombre ? sombre : clair, estSombre };
 }

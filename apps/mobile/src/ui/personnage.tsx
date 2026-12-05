@@ -1,17 +1,18 @@
 /**
  * Un agent éditorial animé, comme sur l'accueil du site (apps/web/components/Personnages.tsx,
  * apps/web/app/vitrine.css) : le rendu fourni par l'utilisateur, détouré, yeux d'origine effacés
- * (assets/personnages, copiés de maquette/medias/agents), et des yeux lumineux redessinés par-dessus
- * qui glissent et clignent pendant que le personnage se dandine.
+ * (assets/personnages, copiés de maquette/medias/agents), et des yeux lumineux redessinés par-dessus.
  *
  * Mêmes réglages que le site : position et taille des yeux en % de l'image, dandinement de −4° à 4°
- * sur 7 points de haut, clignement à 12 % de la hauteur. Seuls `transform` et `opacity` sont animés,
- * sur le fil natif. Avec la réduction des animations, le personnage reste immobile.
+ * sur 7 points de haut, clignement à 12 % de la hauteur.
+ *
+ * Seul : il se dandine et son regard se promène (animations CSS de Reanimated).
+ * Piloté (`regard`) : son corps est animé par l'appelant, et ses yeux suivent la direction donnée,
+ * lue à chaque image sur le fil d'interface. Réduction des animations : tout reste immobile.
  */
 
-import { useEffect, useRef } from 'react';
-import { Animated, Easing, Image, StyleSheet, View, type ImageSourcePropType } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
+import { Image, StyleSheet, type ImageSourcePropType } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion } from 'react-native-reanimated';
 
 export type IdPersonnage = 'nodi' | 'repo' | 'pyxo' | 'mova' | 'pulse' | 'radar';
 
@@ -39,89 +40,65 @@ export const PERSONNAGES: Record<IdPersonnage, Fiche> = {
 
 export const IDS_PERSONNAGES = Object.keys(PERSONNAGES) as IdPersonnage[];
 
-export function Personnage({ id, hauteur, rang = 0 }: { id: IdPersonnage; hauteur: number; rang?: number }) {
+/** Direction du regard, lue sur le fil d'interface : `rx` et `ry` de -1 à 1 pour l'agent de rang donné. */
+export interface Regard {
+  source: { get(): { agents: { rx: number; ry: number }[] } };
+  rang: number;
+}
+
+const DANDINE = { from: { transform: [{ translateY: 0 }, { rotate: '-4deg' }] }, to: { transform: [{ translateY: -7 }, { rotate: '4deg' }] } };
+const CLIGNE = { '0%': { transform: [{ scaleY: 1 }] }, '93%': { transform: [{ scaleY: 1 }] }, '96%': { transform: [{ scaleY: 0.12 }] }, '100%': { transform: [{ scaleY: 1 }] } };
+
+export function Personnage({ id, hauteur, rang = 0, regard }: { id: IdPersonnage; hauteur: number; rang?: number; regard?: Regard }) {
   const fiche = PERSONNAGES[id];
   const largeur = hauteur * fiche.ratio;
   const immobile = useReducedMotion();
-  const dandine = useRef(new Animated.Value(0)).current;
-  const cligne = useRef(new Animated.Value(1)).current;
-  const regard = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
-
-  useEffect(() => {
-    if (immobile) return;
-    const duree = 1500 + rang * 130;
-    const corps = Animated.loop(
-      Animated.sequence([
-        Animated.timing(dandine, { toValue: 1, duration: duree, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(dandine, { toValue: 0, duration: duree, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      ]),
-    );
-    const paupieres = Animated.loop(
-      Animated.sequence([
-        Animated.delay(3000 + ((rang * 700) % 2400)),
-        Animated.timing(cligne, { toValue: 0.12, duration: 70, useNativeDriver: true }),
-        Animated.timing(cligne, { toValue: 1, duration: 120, useNativeDriver: true }),
-      ]),
-    );
-    corps.start();
-    paupieres.start();
-
-    // Le regard se pose ailleurs toutes les secondes ou deux, d'un petit pas, comme sur le site quand personne ne le guide.
-    const pas = largeur * 0.035;
-    let minuteur: ReturnType<typeof setTimeout>;
-    const regarder = () => {
-      Animated.timing(regard, {
-        toValue: { x: (Math.random() * 2 - 1) * pas, y: (Math.random() * 2 - 1) * pas * 0.6 },
-        duration: 420,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }).start();
-      minuteur = setTimeout(regarder, 1100 + Math.random() * 1500);
-    };
-    minuteur = setTimeout(regarder, 500 + rang * 90);
-
-    return () => {
-      corps.stop();
-      paupieres.stop();
-      clearTimeout(minuteur);
-      regard.stopAnimation();
-    };
-  }, [cligne, dandine, immobile, largeur, rang, regard]);
+  const pas = largeur * 0.055;
+  // Regard qui se promène quand personne ne le guide.
+  const PROMENADE = {
+    '0%': { transform: [{ translateX: 0 }, { translateY: 0 }] },
+    '22%': { transform: [{ translateX: pas * 0.8 }, { translateY: -pas * 0.3 }] },
+    '48%': { transform: [{ translateX: -pas * 0.7 }, { translateY: pas * 0.2 }] },
+    '74%': { transform: [{ translateX: pas * 0.3 }, { translateY: pas * 0.4 }] },
+    '100%': { transform: [{ translateX: 0 }, { translateY: 0 }] },
+  };
+  const suivi = useAnimatedStyle(() => {
+    if (!regard) return {};
+    const a = regard.source.get().agents[regard.rang];
+    return a ? { transform: [{ translateX: a.rx * pas }, { translateY: a.ry * pas * 0.7 }] } : {};
+  });
 
   return (
     <Animated.View
-      style={{
-        width: largeur,
-        height: hauteur,
-        transform: [
-          { translateY: dandine.interpolate({ inputRange: [0, 1], outputRange: [0, -7] }) },
-          { rotate: dandine.interpolate({ inputRange: [0, 1], outputRange: ['-4deg', '4deg'] }) },
-        ],
-      }}
+      style={[
+        { width: largeur, height: hauteur },
+        immobile || regard ? null : { animationName: DANDINE, animationDuration: `${1500 + rang * 130}ms`, animationIterationCount: 'infinite', animationDirection: 'alternate', animationTimingFunction: 'ease-in-out' },
+      ]}
     >
       <Image source={fiche.image} style={styles.image} resizeMode="contain" accessibilityIgnoresInvertColors />
-      {fiche.yeux.map(([x, y, l, h, clair], k) => (
-        <Animated.View
-          key={k}
-          style={[
-            styles.oeil,
-            {
-              left: `${x - l / 2}%`,
-              top: `${y - h / 2}%`,
-              width: `${l}%`,
-              height: `${h}%`,
-              backgroundColor: clair,
-              shadowColor: fiche.lueur,
-              transform: [{ translateX: regard.x }, { translateY: regard.y }, { scaleY: cligne }],
-            },
-          ]}
-        />
-      ))}
+      <Animated.View
+        style={[
+          styles.plein,
+          regard ? suivi : immobile ? null : { animationName: PROMENADE, animationDuration: `${5200 + rang * 400}ms`, animationIterationCount: 'infinite', animationTimingFunction: 'ease-in-out' },
+        ]}
+      >
+        {fiche.yeux.map(([x, y, l, h, clair], k) => (
+          <Animated.View
+            key={k}
+            style={[
+              styles.oeil,
+              { left: `${x - l / 2}%`, top: `${y - h / 2}%`, width: `${l}%`, height: `${h}%`, backgroundColor: clair, shadowColor: fiche.lueur },
+              immobile ? null : { animationName: CLIGNE, animationDuration: `${3600 + ((rang * 700) % 2400)}ms`, animationIterationCount: 'infinite', animationTimingFunction: 'linear' },
+            ]}
+          />
+        ))}
+      </Animated.View>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   image: { width: '100%', height: '100%' },
+  plein: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   oeil: { position: 'absolute', borderRadius: 999, shadowOpacity: 0.95, shadowRadius: 7, shadowOffset: { width: 0, height: 0 } },
 });

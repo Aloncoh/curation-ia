@@ -1,66 +1,49 @@
 /**
  * Publication réelle (API v1) : son texte, son bouton et ses sources.
  *
- * - Le texte suit le site (apps/web/components/TexteDuPost.tsx) : l'accroche, puis les blocs dans
- *   l'ordre ; « Voir plus » déplie sur place. Une traduction porte la mention « traduit
- *   automatiquement » et « Voir l'original » ; l'original garde sa langue et son sens de lecture.
+ * - Dans le fil, la carte suit celle du site (apps/web/components/CartePost.tsx, demande de
+ *   l'utilisateur du 2026-12-04 : « reprends le front du site ») : l'accroche, la couverture, puis
+ *   le début de la description sur trois lignes ; le texte entier est sur la page du post
+ *   (apps/web/components/TexteDuPost.tsx : l'accroche, puis les blocs dans l'ordre). Une traduction
+ *   porte la mention « traduit automatiquement » et « Voir l'original » ; l'original garde sa langue
+ *   et son sens de lecture.
  * - Les libellés viennent du catalogue partagé `@curation/textes` (mêmes mots que le site, en
  *   anglais, français et hébreu) : aucun texte n'est réécrit ici.
  */
 
 import { Ionicons } from '@expo/vector-icons';
-import type { Bloc, Publication as PublicationV1 } from '@curation/contrat';
+import type { Publication as PublicationV1 } from '@curation/contrat';
 import { textesDe } from '@curation/textes';
-import { useState } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { adresseCourte } from '../donnees/source-api';
 import type { Publication } from '../donnees/types';
 import { useTextes } from '../textes/contexte';
 import { Passages, Rubrique } from './detail';
-import { BlocContenu, LienExterne, styles as communs } from './elements';
+import { BlocContenu, LienExterne } from './elements';
 import { dateCourte } from './format';
 import { TYPO, useTheme } from './theme';
 
-export const APERCU = 280;
-
-/** Début du texte : les blocs entiers qui tiennent, puis une coupe au mot si au moins 60 caractères restent (règle du site). */
-export function apercu(blocs: readonly Bloc[], limite = APERCU): { blocs: Bloc[]; tronque: boolean } {
-  const garde: Bloc[] = [];
-  let reste = limite;
-  for (const b of blocs) {
-    const longueur = b.type === 'element' ? b.nom.length + b.texte.length : b.texte.length;
-    if (longueur <= reste) {
-      garde.push(b);
-      reste -= longueur;
-      continue;
-    }
-    if (b.type !== 'element' && (garde.length === 0 || reste >= 60)) {
-      const coupe = b.texte.slice(0, reste).replace(/[\s,;:.—–-]+\S*$/u, '').trimEnd();
-      if (coupe) garde.push({ ...b, texte: `${coupe}…` });
-    }
-    return { blocs: garde, tronque: true };
-  }
-  return { blocs: garde, tronque: false };
-}
-
-export function TexteApi({ publication: p, complet }: { publication: PublicationV1; complet: boolean }) {
+/** `apresTitre` : ce qui vient juste sous l'accroche (la couverture), comme sur la carte du site. */
+export function TexteApi({ publication: p, complet, apresTitre }: { publication: PublicationV1; complet: boolean; apresTitre?: ReactNode }) {
   const { couleurs } = useTheme();
   const { langue } = useTextes();
   const partages = textesDe(langue);
   const t = partages.post;
   const [montrerOriginal, setMontrerOriginal] = useState(false);
-  const [ouvert, setOuvert] = useState(false);
 
   const blocs = montrerOriginal && p.original ? p.original : p.contenu;
   const langueAffichee = montrerOriginal || p.original === null ? p.langue_originale : p.langue;
-  const coupe = apercu(blocs);
-  const besoin = !complet && coupe.tronque;
-  const vus = besoin && !ouvert ? coupe.blocs : blocs;
+  const aAccroche = blocs[0]?.type !== 'element' && blocs[0]?.cle === 'accroche';
+  // Fil : l'accroche et le début de la description (trois lignes), comme sur le site ; page du post : tout.
+  const description = blocs.find((b) => b.type === 'paragraphe' && b.cle === 'description');
+  const vus = complet ? blocs : [...(aAccroche ? [blocs[0]!] : []), ...(description ? [description] : [])];
   const etapes = t.etapes as Record<string, string>;
 
   return (
     <View style={styles.texteBloc}>
       <BlocContenu langue={langueAffichee} style={styles.texteBloc}>
+        {aAccroche ? null : apresTitre}
         {vus.map((b, i) => {
           if (b.type === 'element') {
             const lien = b.url && b.url.startsWith('https://') ? b.url : null;
@@ -85,25 +68,23 @@ export function TexteApi({ publication: p, complet }: { publication: Publication
           }
           if (i === 0 && b.cle === 'accroche') {
             return (
-              <Text key={b.cle} style={[styles.titre, { color: couleurs.encre }, complet && styles.titreComplet]} accessibilityRole={complet ? 'header' : undefined}>
-                {b.texte}
-              </Text>
+              <Fragment key={b.cle}>
+                <Text style={[styles.titre, { color: couleurs.encre }, complet && styles.titreComplet]} accessibilityRole={complet ? 'header' : undefined}>
+                  {b.texte}
+                </Text>
+                {apresTitre}
+              </Fragment>
             );
           }
           const intitule = b.cle === 'exemple_usage' ? t.rubriqueUsage : b.cle === 'limites.0' || b.cle === 'limites.aucune' ? t.rubriqueLimites : null;
           return (
-            <Text key={`${b.cle}-${i}`} style={[styles.texte, { color: couleurs.encre }]}>
+            <Text key={`${b.cle}-${i}`} style={[styles.texte, { color: couleurs.encre }]} numberOfLines={complet ? undefined : 3}>
               {intitule ? <Text style={TYPO.texteGras}>{`${intitule} `}</Text> : null}
               {b.type === 'point' ? `• ${b.texte}` : b.texte}
             </Text>
           );
         })}
       </BlocContenu>
-      {besoin ? (
-        <Text onPress={() => setOuvert((o) => !o)} accessibilityRole="button" suppressHighlighting style={[styles.suite, { color: couleurs.lavandeEncre }]}>
-          {ouvert ? t.voirMoins : t.voirPlus}
-        </Text>
-      ) : null}
       {p.traduction && p.original ? (
         <Text style={[styles.note, { color: couleurs.pied }]}>
           {montrerOriginal ? null : `${t.traductionAuto(partages.langues.nomsDans[p.langue_originale])} · `}
@@ -128,7 +109,7 @@ const ICONES: Record<NonNullable<PublicationV1['bouton']>['type'], keyof typeof 
   source: 'open-outline',
 };
 
-/** Bouton vers la ressource ou la source : type et adresse courte fournis par le serveur, https seulement. */
+/** Pilule vers la ressource ou la source, comme sur le site : type fourni par le serveur, https seulement. */
 export function BoutonApi({ bouton }: { bouton: PublicationV1['bouton'] }) {
   const { couleurs } = useTheme();
   const { langue } = useTextes();
@@ -139,13 +120,12 @@ export function BoutonApi({ bouton }: { bouton: PublicationV1['bouton'] }) {
       onPress={() => void Linking.openURL(bouton.url)}
       accessibilityRole="link"
       accessibilityLabel={`${libelle} · ${bouton.cible}`}
-      style={({ pressed }) => [communs.boutonRessource, { borderColor: couleurs.trait, backgroundColor: pressed ? couleurs.appui : 'transparent' }]}
+      style={({ pressed }) => [styles.pilule, { borderColor: couleurs.trait, backgroundColor: pressed ? couleurs.appui : couleurs.feutre }]}
     >
-      <Ionicons name={ICONES[bouton.type]} size={16} color={couleurs.encre} />
-      <Text style={[communs.boutonRessourceTexte, { color: couleurs.encre }]} numberOfLines={1}>
+      <Text style={[styles.piluleTexte, { color: couleurs.lavandeEncre }]} numberOfLines={1}>
         {libelle}
-        <Text style={{ color: couleurs.pied, ...TYPO.texte }}>{` · ${bouton.cible}`}</Text>
       </Text>
+      <Ionicons name={ICONES[bouton.type] === 'logo-github' ? 'logo-github' : 'arrow-up-outline'} size={15} color={couleurs.lavandeEncre} style={ICONES[bouton.type] === 'logo-github' ? undefined : styles.fleche} />
     </Pressable>
   );
 }
@@ -195,10 +175,14 @@ const styles = StyleSheet.create({
   texteBloc: { gap: 9 },
   element: { gap: 2 },
   etape: { ...TYPO.texteMoyen, fontSize: 12, textTransform: 'uppercase' },
-  titre: { ...TYPO.titre, fontSize: 19, lineHeight: 25, letterSpacing: -0.2 },
+  // Tailles de la carte du site : titre 600 de 1,2 rem, texte de 0,95 rem.
+  titre: { ...TYPO.titreFort, fontSize: 19, lineHeight: 25, letterSpacing: -0.3 },
   titreComplet: { fontSize: 23, lineHeight: 29 },
-  texte: { ...TYPO.texte, fontSize: 15.5, lineHeight: 23 },
-  suite: { ...TYPO.texteMoyen, fontSize: 15, alignSelf: 'flex-start' },
+  texte: { ...TYPO.texte, fontSize: 15, lineHeight: 22 },
+  pilule: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1 },
+  piluleTexte: { ...TYPO.texteGras, fontSize: 14.5 },
+  // « ↗ » : la flèche du site, dessinée en tournant celle du jeu d'icônes.
+  fleche: { transform: [{ rotate: '45deg' }] },
   note: { ...TYPO.texte, fontSize: 13, lineHeight: 18 },
   document: { gap: 2 },
 });

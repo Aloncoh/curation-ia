@@ -34,8 +34,13 @@ export interface DonneesAppareil {
   langue: Langue | null;
   /** Publications aimées, sur cet appareil seulement : aucun compteur, rien n'est envoyé (pas encore de comptes). */
   jaimes: string[];
-  /** Thème choisi ; « systeme » : suivre celui de l'appareil. */
+  /**
+   * Thème affiché. Clair tant que la personne n'a rien choisi, comme le réseau du site (demande de
+   * l'utilisateur du 2026-12-04 : « reprends le front du site ») ; « systeme » : suivre celui de l'appareil.
+   */
   affichage: Affichage;
+  /** Vrai dès qu'un thème a été choisi dans les Réglages : lui seul peut quitter le thème clair. */
+  affichageChoisi: boolean;
   /** Dernières recherches, de la plus récente à la plus ancienne (8 au plus), gardées sur l'appareil. */
   recherches: string[];
 }
@@ -54,7 +59,8 @@ export const DONNEES_INITIALES: DonneesAppareil = {
   preferencesTraitees: false,
   langue: null,
   jaimes: [],
-  affichage: 'systeme',
+  affichage: 'clair',
+  affichageChoisi: false,
   recherches: [],
 };
 
@@ -63,6 +69,9 @@ export function lireDonnees(brut: string | null): DonneesAppareil {
   if (!brut) return DONNEES_INITIALES;
   try {
     const d = JSON.parse(brut) as Partial<DonneesAppareil>;
+    // Un « systeme » enregistré avant le 2026-12-04 était la valeur par défaut, pas un choix : il redevient clair.
+    // « clair » ou « sombre » n'ont jamais été des valeurs par défaut : ce sont des choix, gardés.
+    const themeChoisi = AFFICHAGES.includes(d.affichage as Affichage) && (d.affichageChoisi === true || d.affichage !== 'systeme');
     return {
       ouvertureVue: d.ouvertureVue === true,
       session: d.session === 'demo' ? 'demo' : null,
@@ -70,7 +79,8 @@ export function lireDonnees(brut: string | null): DonneesAppareil {
       preferencesTraitees: d.preferencesTraitees === true,
       langue: estLangue(d.langue) ? d.langue : null,
       jaimes: chaines(d.jaimes, JAIMES_MAX),
-      affichage: AFFICHAGES.includes(d.affichage as Affichage) ? (d.affichage as Affichage) : 'systeme',
+      affichage: themeChoisi ? (d.affichage as Affichage) : 'clair',
+      affichageChoisi: themeChoisi,
       recherches: chaines(d.recherches, RECHERCHES_MAX),
     };
   } catch {
@@ -139,9 +149,9 @@ export function EtatAppareilProvider({ children, stockage = stockageAppareil }: 
       ouvrirDemo: () => modifier((d) => ({ ...d, session: 'demo' })),
       enregistrerInterets: (interets) => modifier((d) => ({ ...d, interets: [...new Set(interets)], preferencesTraitees: true })),
       // La langue est un réglage de l'appareil : elle survit à la sortie de la démonstration.
-      quitterDemo: () => modifier((d) => ({ ...DONNEES_INITIALES, langue: d.langue, affichage: d.affichage })),
+      quitterDemo: () => modifier((d) => ({ ...DONNEES_INITIALES, langue: d.langue, affichage: d.affichage, affichageChoisi: d.affichageChoisi })),
       choisirLangue: (langue) => modifier((d) => ({ ...d, langue })),
-      choisirAffichage: (affichage) => modifier((d) => ({ ...d, affichage })),
+      choisirAffichage: (affichage) => modifier((d) => ({ ...d, affichage, affichageChoisi: true })),
       basculerJaime: (id, force) =>
         modifier((d) => {
           const aime = d.jaimes.includes(id);

@@ -36,8 +36,8 @@ import {
 /** Les six comptes éditoriaux, dans l'ordre de la maquette. */
 const AVATARS = ['agent-nodi', 'agent-repo', 'agent-pyxo', 'agent-mova', 'agent-pulse', 'agent-radar'] as const;
 
-/** Place de la mascotte sur « Bienvenue » (sous la zone sûre du haut) : le centre de la scène où elle se présente la première. */
-export const MASCOTTE_BIENVENUE = { haut: 64, taille: 132 } as const;
+/** Place de la mascotte sur « Bienvenue » (sous la zone sûre du haut) : son point de départ dans l'arène, d'où elle tombe avec les agents. */
+export const MASCOTTE_BIENVENUE = { haut: 88, taille: 84 } as const;
 
 export type CibleOuverture = { centreY: number; taille: number } | null;
 

@@ -1,5 +1,6 @@
 /**
- * Barre du bas (ordre demandé par l'utilisateur le 2026-11-17) : Accueil, Reels, « + » au milieu
+ * Barre du bas (ordre demandé par l'utilisateur le 2026-11-17) : Accueil, Explorer (à la place de
+ * Reels, demande du 2026-12-03), « + » au milieu
  * pour ajouter un post, Messages (privés et groupes), Profil tout à droite. Libellés pour les
  * lecteurs d'écran.
  * Changer d'onglet n'est pas animé (des onglets sont des pairs, pas une profondeur) ;
@@ -19,7 +20,7 @@ import { useTheme } from './theme';
 type Icone = keyof typeof Ionicons.glyphMap;
 const ONGLETS: { nom: string; libelle: keyof Textes['onglets']; icone: Icone; iconeActive: Icone }[] = [
   { nom: 'index', libelle: 'fil', icone: 'home-outline', iconeActive: 'home' },
-  { nom: 'reels', libelle: 'reels', icone: 'play-circle-outline', iconeActive: 'play-circle' },
+  { nom: 'explorer', libelle: 'explorer', icone: 'compass-outline', iconeActive: 'compass' },
   { nom: 'messages', libelle: 'messages', icone: 'chatbubbles-outline', iconeActive: 'chatbubbles' },
   { nom: 'profil', libelle: 'profil', icone: 'person-circle-outline', iconeActive: 'person-circle' },
 ];
@@ -58,7 +59,7 @@ export function BarreOnglets({ state, navigateToTab }: BottomTabBarProps) {
   return (
     <View style={[styles.barre, { paddingBottom: Math.max(insets.bottom, 8), backgroundColor: couleurs.feutre, borderTopColor: couleurs.trait }]}>
       {onglet('index')}
-      {onglet('reels')}
+      {onglet('explorer')}
       {/* Au milieu : ajouter un post. Ce n'est pas un onglet, il ouvre l'écran de création par-dessus. */}
       <View style={styles.onglet}>
         <Pressable

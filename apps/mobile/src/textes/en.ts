@@ -33,7 +33,7 @@ export const en = {
   },
   onglets: {
     fil: 'Feed',
-    reels: 'Reels',
+    explorer: 'Explore',
     relations: 'Network',
     groupes: 'Groups',
     messages: 'Messages',
@@ -153,8 +153,6 @@ export const en = {
     aucunAbonne: 'No one follows you yet.',
   },
   ecrans: {
-    reelsTitre: 'What’s new, in video',
-    reelsTexte: 'Short vertical videos to see a tool in action, with its sources close at hand.',
     groupesTitre: 'Discuss by topic',
     groupesTexte: 'Groups around a topic — design, agents, data — to share discoveries and ask questions.',
     messagesTitre: 'Your conversations',

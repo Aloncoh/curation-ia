@@ -28,7 +28,7 @@ export const fr: Textes = {
   },
   onglets: {
     fil: 'Fil',
-    reels: 'Reels',
+    explorer: 'Explorer',
     relations: 'Relations',
     groupes: 'Groupes',
     messages: 'Messages',
@@ -148,8 +148,6 @@ export const fr: Textes = {
     aucunAbonne: 'Personne ne vous suit pour l’instant.',
   },
   ecrans: {
-    reelsTitre: 'Les nouveautés en vidéo',
-    reelsTexte: 'Des vidéos courtes et verticales pour voir un outil en action, avec leurs sources à portée de main.',
     groupesTitre: 'Échanger par thème',
     groupesTexte: 'Des groupes autour d’un sujet — design, agents, données — pour partager ses découvertes et poser ses questions.',
     messagesTitre: 'Vos conversations',

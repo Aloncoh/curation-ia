@@ -10,7 +10,10 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Text, type StyleProp, type TextStyle } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
+import Anime, { useReducedMotion } from 'react-native-reanimated';
+
+/** Le point respire une fois le texte écrit : opacité et taille, jamais la mise en page. */
+const PULSE = { '0%': { opacity: 1, transform: [{ scale: 1 }] }, '50%': { opacity: 0.45, transform: [{ scale: 0.8 }] }, '100%': { opacity: 1, transform: [{ scale: 1 }] } };
 
 export function TexteEcrit({
   texte,
@@ -19,6 +22,7 @@ export function TexteEcrit({
   vitesse = 24,
   actif = true,
   onFin,
+  point,
 }: {
   texte: string;
   style?: StyleProp<TextStyle>;
@@ -29,6 +33,12 @@ export function TexteEcrit({
   /** Faux : rien n'est encore écrit (le texte attend son tour, sa place est déjà réservée). */
   actif?: boolean;
   onFin?: () => void;
+  /**
+   * Point rond à la suite du texte, comme sur l'écran de connexion de ChatGPT (demande de
+   * l'utilisateur du 2026-11-17) : sa taille en points ; absent : pas de point. Il pulse une fois le
+   * texte écrit.
+   */
+  point?: number;
 }) {
   const reduit = useReducedMotion();
   const lettres = useMemo(() => Array.from(texte), [texte]);
@@ -68,6 +78,14 @@ export function TexteEcrit({
     <Text style={style} accessibilityLabel={texte}>
       {debut}
       <Text style={!termine && accent ? { color: accent } : undefined}>{plume}</Text>
+      {point && actif ? (
+        <Anime.View
+          style={[
+            { width: point, height: point, borderRadius: point / 2, marginStart: point * 0.35, backgroundColor: accent ?? '#ffffff' },
+            termine && !reduit ? { animationName: PULSE, animationDuration: '1100ms', animationIterationCount: 'infinite', animationTimingFunction: 'ease-in-out' } : null,
+          ]}
+        />
+      ) : null}
       <Text style={{ color: 'transparent' }}>{reste}</Text>
     </Text>
   );

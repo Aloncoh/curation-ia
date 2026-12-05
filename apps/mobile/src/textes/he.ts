@@ -35,7 +35,7 @@ export const he: Textes = {
   },
   onglets: {
     fil: 'פיד',
-    reels: 'רילס',
+    explorer: 'גילוי',
     relations: 'קשרים',
     groupes: 'קבוצות',
     messages: 'הודעות',
@@ -154,8 +154,6 @@ export const he: Textes = {
     aucunAbonne: 'עדיין אף אחד לא עוקב אחריכם.',
   },
   ecrans: {
-    reelsTitre: 'החידושים בווידאו',
-    reelsTexte: 'סרטונים קצרים ואנכיים שמראים כלי בפעולה, עם המקורות בהישג יד.',
     groupesTitre: 'שיחות לפי נושא',
     groupesTexte: 'קבוצות סביב נושא — עיצוב, סוכנים, נתונים — לשיתוף תגליות ולשאלת שאלות.',
     messagesTitre: 'השיחות שלכם',

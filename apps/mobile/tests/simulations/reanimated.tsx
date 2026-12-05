@@ -51,6 +51,11 @@ export function useReducedMotion(): boolean {
   return (globalThis as { __mouvementReduit?: boolean }).__mouvementReduit === true;
 }
 
+/** Rappel d'image : jamais appelé sous Jest (aucune image n'est dessinée) ; la physique de l'arène est testée par ses fonctions pures. */
+export function useFrameCallback(_rappel: unknown, _demarrage?: boolean) {
+  return { setActive: (_actif: boolean) => undefined, isActive: false };
+}
+
 /** Défilement : le gestionnaire ne fait rien sous Jest (aucun défilement réel). */
 export function useAnimatedScrollHandler(_gestionnaires: unknown) {
   return () => undefined;

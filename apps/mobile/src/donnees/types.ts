@@ -14,6 +14,7 @@
 
 import type { Publication as PublicationV1 } from '@curation/contrat';
 import type { DonneesBouton } from '../ressources/bouton';
+import type { Sujet } from '../sujets/sujet';
 
 export type CleImage = string;
 
@@ -69,11 +70,23 @@ export type Visuel =
   /** Montage servi par le site (API v1) : adresse https, dimensions connues. */
   | { type: 'image'; uri: string; alt: string; largeur: number; hauteur: number }
   /**
-   * Couverture dessinée par l'application quand la publication n'a pas de montage : le fond de
-   * l'agent servi par le site (`null` : aplat de sa couleur) et le nom du sujet. Chaque post a ainsi
-   * une image (demande de l'utilisateur du 2026-11-17).
+   * Couverture dessinée par l'application quand la publication n'a pas de montage, comme celle du
+   * site (src/ui/couverture.tsx) : le fond de l'agent servi par le site (`null` : dégradé), le logo
+   * et le nom du sujet. Chaque post a ainsi une image (demande de l'utilisateur du 2026-11-17).
    */
-  | { type: 'couverture'; fond: string | null; titre: string; compteId: string };
+  | {
+      type: 'couverture';
+      fond: string | null;
+      titre: string;
+      compteId: string;
+      /** Sujet déduit de l'adresse officielle (src/sujets/sujet.ts) : son logo et son nom ; null ou absent : pas de sujet unique. */
+      sujet?: Sujet | null;
+      /** Nouveauté à écrire en très gros (couverture « annonce ») : une donnée de la source, jamais un texte rédigé pour l'image. */
+      annonce?: string | null;
+      /** Identifiant du post : il fait varier les flèches d'un post à l'autre. */
+      graine?: number;
+      agentNom?: string;
+    };
 
 export interface Lien {
   libelle: string;

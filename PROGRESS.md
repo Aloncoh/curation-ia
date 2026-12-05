@@ -17,6 +17,14 @@
 - Envoyé sur `main` le 2026-11-24, à la demande de l'utilisateur (« Oui, envoie sur main »), après les tests sur une copie propre de `main` ; les fichiers des autres sessions n'en font pas partie.
 - Non vérifié : en ligne (base Turso bloquée) ; ce que ces canaux donneront dans la chaîne en ligne.
 
+## 2026-11-20 — Application mobile : fluidité et défilement de la page d'inscription
+
+- Demande : « ça manque considérablement de fluidité », « défilement facile » à l'inscription.
+- Fait : flou plein écran retiré du fond animé (il était recalculé à chaque image) ; présentations des agents en pages à faire glisser du doigt, défilement natif.
+- Vérifié : `apps/mobile` types OK, 110 tests ; glissement vu sur simulateur iPhone 17 (`docs/mobile/preuves/m12-*`).
+- Non mesuré : la fluidité (aucun relevé d'images par seconde ; Expo Go en développement sur simulateur n'est pas un environnement de mesure).
+- Constaté : API du site en « HTTP 500 » pendant l'essai (base Turso bloquée) ; l'application affiche son écran d'erreur, et les spécialités des agents manquent sur la page d'inscription.
+
 ## 2026-11-17 — Application mobile : refonte après le premier essai sur simulateur (M5)
 
 - Demandes : une image sur chaque post, un « j'aime », une recherche plus interactive, un accueil selon les centres d'intérêt, un autre ordre d'onglets (profil à droite, « + » au milieu, messages et groupes ensemble), les réglages à la place de la cloche avec plusieurs catégories, le mode sombre, les six agents animés sur la page d'inscription, beaucoup plus de couleurs, sans copier X.
@@ -24,6 +32,10 @@
 - Vérifié : `apps/mobile` types OK, 107 tests ; simulateur iPhone 17 en clair et en sombre (captures `docs/mobile/preuves/m5-*.png`) ; deux défauts d'affichage corrigés.
 - Page d'entrée jugée « horrible » par l'utilisateur, refaite le même jour : scène sombre où la mascotte puis les six agents se présentent tour à tour, avec les personnages animés du site (yeux lumineux qui glissent et clignent) et un texte qui s'écrit lettre par lettre. Vue sur simulateur (captures `m6-*`, vidéo `m6-entree.mp4`).
 - Retours suivants, traités le même jour : fond animé en couleurs sur la page d'entrée ; police Google Sans Flex (licence OFL 1.1 vérifiée) ; fil clair en cartes teintées et aérées ; chargement avec un agent et les six couleurs qui tournent. Skill animate-expo chargé et appliqué. Vu sur simulateur (captures et vidéo `m7-*`).
+- Page d'inscription, d'après une référence vidéo fournie par l'utilisateur : arène où la mascotte et les six agents rebondissent et se bousculent, écriture avec un point rond qui pulse, bouton d'entrée blanc. 113 tests (6 sur la physique). Vu sur simulateur (captures et vidéo `m8-*`).
+- Puis : fond beaucoup plus animé, agents affichés en entier avec un mouvement en volume (perspective, rotations, ombre au sol), titres en Recursive comme sur le site. Vu sur simulateur (`m9-*`).
+- Puis : mascotte violette retirée de la page d'inscription ; les agents ne sautent plus, ils marchent, tournent la tête, écoutent celui qui se présente et regardent le doigt quand on touche l'écran. 110 tests. Vu sur simulateur (`m10-*`).
+- Puis : agents à place fixe sur deux rangées (plus aucun chevauchement), fond ralenti, page d'inscription aux couleurs de l'écran de découverte du site (papier lilas, encre, violet, logo aux six couleurs). 110 tests. Vu sur simulateur (`m11-*`).
 - Non vérifié : double toucher et recherche à la main sur le simulateur ; hébreu et anglais sur simulateur ; Android (dont le fond sans flou) ; téléphone réel ; fluidité des animations sur une version compilée.
 
 ## 2026-11-17 — Application mobile : les vraies publications, actualités de l'IA d'abord
@@ -678,6 +690,13 @@ DeepSeek Flash, 30 actualités, 34 appels, 0,0125 $ (budget autorisé 4 $). 19 �
 - Constaté au passage : la chaîne est planifiée toutes les 15 minutes mais GitHub ne l'a lancée que deux fois depuis la réouverture ; aucun cycle depuis le 2026-12-02 à 16:42 UTC au moment du relevé (2026-12-03 à 10:19 UTC).
 - Non vérifié : la clé Anthropic éventuellement enregistrée dans les secrets GitHub (aucun cycle ne l'utilise).
 
+## 2026-12-03 — Application mobile : manège des agents et police Inter (demandes de l'utilisateur)
+
+- Page d'inscription : les six agents forment un manège qui tourne seul ; à chaque tour un nouvel agent vient devant, en grand, pendant que son nom et sa spécialité s'écrivent (`apps/mobile/src/ui/arene-vie.ts`, `arene-agents.tsx`, `app/bienvenue.tsx`).
+- Police : Inter pour toute l'application (`@expo-google-fonts/inter` 0.4.2, SIL OFL 1.1), demandée « comme ChatGPT » ; la police de ChatGPT est propriétaire et n'est pas embarquée.
+- Vérifié : 113 tests de l'application mobile, types OK ; simulateur iPhone 17 dans Expo Go (`docs/mobile/preuves/m13-*`).
+- Non vérifié : vrai iPhone, fluidité mesurée, hébreu et anglais, Android. Rien n'est commité.
+
 ## 2026-12-03 — Chaîne relancée à la main (« ok relance tout »)
 
 - Cause du fil figé : le déclencheur Cloudflare (`infra/declencheur/`, ADR 0006) n'a jamais été mis en route — un seul lancement `workflow_dispatch` dans tout l'historique avant ce jour (2026-11-04) ; les 96 autres cycles viennent du cron GitHub, qui saute la plupart des passages. `gh` n'est pas connecté sur le poste.
@@ -720,6 +739,12 @@ DeepSeek Flash, 30 actualités, 34 appels, 0,0125 $ (budget autorisé 4 $). 19 �
 - Mise en ligne à la demande de l'utilisateur (« Oui, envoie ») : commit `e995912` poussé sur `main`, déployé en moins d'une minute. Constaté en ligne le 2026-12-03, en français : l'API sert `publie_le` pour les 50 derniers posts (6 mis en ligne depuis 24 heures) ; Explorer affiche cinq posts dans le top, tous à « 1 source », et une tuile dans Vidéos ; `/fil` propose six entreprises (Amazon 5, Google 4, Microsoft 4, Anthropic 3, NVIDIA 3, OpenAI 1), `/fil?entreprise=openai` garde 1 post sur 50 et masque les bandes de sujets, une entreprise inconnue ramène à « Toutes » ; pas d'erreur de console. Le cache des lectures (60 s, gardé d'un déploiement à l'autre) a servi l'ancienne réponse, sans `publie_le`, pendant environ deux minutes : le top affichait « aucun post » dans cet intervalle. Non vérifié en ligne : hébreu, largeur d'un téléphone.
 - Non fait : l'ajout des sources (chaînes YouTube, presse), en attente d'une estimation de coût et de l'accord de l'utilisateur.
 
+## 2026-12-03 — Application mobile : onglet Explorer à la place de Reels (demande de l'utilisateur)
+
+- Barre du bas : Accueil · Explorer · « + » · Messages · Profil. Explorer ouvre la recherche existante en onglet (champ, comptes à découvrir, catégories) ; détail dans [docs/mobile/M5.md](docs/mobile/M5.md).
+- Vérifié : `npx tsc --noEmit`, `npx jest` (10 suites, 113 tests), simulateur iPhone 17 en français. Non vérifié : iPhone réel, anglais, hébreu, Android. Non commité.
+- Impact : l'espace Reels (P7) n'a plus d'entrée dans la barre du bas de l'application ; emplacement à décider en P7.
+
 ## 2026-12-03 — Chaînes YouTube dans le bloc Vidéos d'Explorer (« ajoute les et montre moi à quoi ça ressemble »)
 
 - Blocage constaté : le `robots.txt` de youtube.com interdit toujours `/feeds/videos.xml` (relu le 2026-12-03 à 18:19 UTC), motif pour lequel `feed:youtube-ai-search` est différée depuis le 2026-11-16. Non contourné. Voie retenue : la YouTube Data API v3, avec une clé que seul l'utilisateur peut créer (ADR 0021).
@@ -729,6 +754,12 @@ DeepSeek Flash, 30 actualités, 34 appels, 0,0125 $ (budget autorisé 4 $). 19 �
 - Essai sur fixtures, pas une validation réelle : le bloc a été vu en local avec un fichier d'essai de 12 vidéos du jour (titres et chaînes relevés par oEmbed, âges repris d'un relevé de la journée), branché par `CURATION_VIDEOS_ESSAI`, variable ignorée en production.
 - Mise en ligne à la demande de l'utilisateur (« Oui, envoie ») : commit `246b7de` poussé sur `main`, déployé en moins d'une minute ; 964 tests au vert dans le dossier de travail, build réussi au second lancement. Constaté en ligne le 2026-12-03 : la mention des services d'API de YouTube figure sur Confidentialité et Conditions d'utilisation en français, en anglais et en hébreu ; Explorer répond, affiche le top (5 posts) et la vidéo d'un post, aucune tuile de chaîne et aucun appel à YouTube, comme attendu sans clé ; accueil et réseau répondent.
 - Non fait, à l'utilisateur : créer la clé et la saisir (`YOUTUBE_API_KEY`, en local et dans Vercel). Sans elle, en ligne, le bloc reste celui des vidéos des posts. Non vérifié : une réponse réelle de l'API (champs de date, quota consommé).
+
+## 2026-12-03 — Application mobile : Explorer range les publications du site (demande de l'utilisateur)
+
+- Onglet Explorer : « Top des dernières 24 heures » puis « Entreprises » (puces avec nombre de posts, liste filtrée), sur les 50 dernières publications, avec les règles et les mots du site ; détail dans [docs/mobile/M5.md](docs/mobile/M5.md).
+- Vérifié : `npx tsc --noEmit`, `npx jest` (12 suites, 127 tests, dont la comparaison avec les règles du site), simulateur iPhone 17 en français sur les données réelles du jour. Non vérifié : iPhone réel, anglais, hébreu, Android, thème clair. Non commité.
+- Décidé : règles recopiées dans l'application et gardées identiques par un test, plutôt qu'un paquet partagé qui aurait touché le site.
 
 ## 2026-12-04 — Chaînes YouTube : mise en service en ligne (« cle saisie », « Code saisi »)
 
@@ -745,6 +776,12 @@ DeepSeek Flash, 30 actualités, 34 appels, 0,0125 $ (budget autorisé 4 $). 19 �
 - Vérifié : 14 tests de `tests/videos-youtube.test.ts` (dont 2 nouveaux : une série de la même chaîne ne garde qu'un épisode), types du site et de la racine.
 - Envoyé sur `main` (commit `eaff132`, « Oui, envoie »). Vérifié en ligne le 2026-12-04 à 10 h 15 UTC, `/recherche` : 12 tuiles, 12 chaînes différentes (OpenAI, Hugging Face, Prompt Engineering, Matthew Berman, Google for Developers, Google DeepMind, All About AI, Greg Isenberg, Matt Wolfe, Sam Witteveen, Nate Herk, Two Minute Papers). Non vérifié : aperçu local, sans clé YouTube.
 
+## 2026-12-04 — Application mobile : le front du réseau du site (demande de l'utilisateur)
+
+- Thème clair par défaut, carte de post calquée sur celle du site (« ✓ Publié », couverture sous le titre, étapes vérifiables, pilules), Explorer avec les pilules d'entreprises et le top des 24 heures en cartes ; détail et écarts restants dans [docs/mobile/M5.md](docs/mobile/M5.md).
+- Vérifié : `npx tsc --noEmit`, `npx jest` (12 suites, 128 tests), simulateur iPhone 17 en français à côté du site. Non vérifié : iPhone réel, anglais, hébreu, Android, thème sombre. Non commité.
+- À trancher par l'utilisateur : l'ordre de la carte de l'application dans SPEC §6 bis, que cette demande remplace de fait.
+
 ## 2026-12-04 — Rubrique « Vidéos », miniatures, Explorer resserré (« une rubrique à part », « plus rempli sans que ça soit brouillon »)
 
 - **Rubrique `/videos`** (`apps/web/app/videos/page.tsx`, `apps/web/lib/rubrique-videos.ts`) : une vidéo en tête puis une grille ; onglets « Récentes » et « Les plus vues » (sept derniers jours, vues selon YouTube) ; choix d'une chaîne. Son entrée remplace « Reels » dans le menu et dans la barre de l'accueil ; `/reels` y mène.
@@ -753,3 +790,8 @@ DeepSeek Flash, 30 actualités, 34 appels, 0,0125 $ (budget autorisé 4 $). 19 �
 - **Pages légales** : la phrase sur YouTube nomme la rubrique Vidéos et ses miniatures (trois langues), date de mise à jour 2026-12-04.
 - Vérifié : 973 tests (dont 7 nouveaux sur les miniatures, les durées, les lots de statistiques, la lecture d'une miniature et le choix des vidéos), types du site et de la racine. Aperçu local à 1 440 px et 390 px avec les 12 vraies vidéos du jour (titres et chaînes relevés sur le site en ligne, dates déduites de leur âge affiché) : 12 miniatures chargées par le site, pas de débordement horizontal ; `/reels` redirige ; une miniature non annoncée répond 404. Classement d'Explorer vu avec les posts du site en ligne, par un branchement d'essai retiré ensuite.
 - Non vérifié : vues, durées et onglet « Les plus vues » sur une vraie réponse (pas de clé en local) ; anglais et hébreu à l'écran ; Safari et Firefox ; la vérification en ligne suit l'envoi (« Oui, envoie »).
+
+## 2026-12-05 — Application mobile : logos des marques et couvertures du site (demande de l'utilisateur)
+
+- Logos dans les pilules d'Explorer et couvertures du site sur chaque carte, avec les règles du site ; `expo-image` et `react-native-svg` ajoutés ; détail dans [docs/mobile/M5.md](docs/mobile/M5.md).
+- Vérifié : `npx tsc --noEmit`, `npx jest` (13 suites, 135 tests), simulateur iPhone 17 en français. Non vérifié : iPhone réel, Android, anglais, hébreu, thème sombre. Non commité.

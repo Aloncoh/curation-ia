@@ -14,7 +14,7 @@ export default function Onglets() {
     <View style={styles.ecran}>
       <Tabs tabBar={(props) => <BarreOnglets {...props} />} screenOptions={{ headerShown: false }}>
         <Tabs.Screen name="index" options={{ title: t.onglets.fil }} />
-        <Tabs.Screen name="reels" options={{ title: t.onglets.reels }} />
+        <Tabs.Screen name="explorer" options={{ title: t.onglets.explorer }} />
         <Tabs.Screen name="messages" options={{ title: t.onglets.messages }} />
         <Tabs.Screen name="profil" options={{ title: t.onglets.profil }} />
       </Tabs>

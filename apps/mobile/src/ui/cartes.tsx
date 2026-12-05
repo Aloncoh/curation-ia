@@ -8,6 +8,7 @@ import type { PublicationAvecAuteur } from '../donnees/source';
 import { LANGUE_DES_EXEMPLES, type Visuel } from '../donnees/types';
 import type { Extrait, Segment } from '../recherche/rechercher';
 import { useTextes } from '../textes/contexte';
+import { Couverture } from './couverture';
 import { Avatar, BadgeExemple, BlocContenu, TexteSurligne } from './elements';
 import { image } from './images';
 import { MARGE, TYPO, couleurDuCompte, useTheme } from './theme';
@@ -35,23 +36,7 @@ export function VisuelPublication({ visuel }: { visuel: Visuel | null }) {
       </View>
     );
   }
-  if (visuel.type === 'couverture') {
-    // Couverture à la couleur de l'agent : son fond servi par le site, voilé de sa couleur, le nom
-    // du sujet en grand et le personnage de l'agent. Rien n'y est inventé.
-    const teinte = couleurDuCompte(visuel.compteId);
-    const personnage = image(`agent-${visuel.compteId}`);
-    return (
-      <View style={[cartes.couverture, { backgroundColor: teinte }]} accessible accessibilityRole="image" accessibilityLabel={visuel.titre}>
-        {visuel.fond ? <Image source={{ uri: visuel.fond }} style={cartes.plein} resizeMode="cover" accessibilityIgnoresInvertColors /> : null}
-        <View style={[cartes.plein, { backgroundColor: teinte, opacity: visuel.fond ? 0.62 : 1 }]} />
-        <View style={[cartes.plein, cartes.ombreBas]} />
-        <Text style={cartes.couvertureTitre} numberOfLines={3}>
-          {visuel.titre}
-        </Text>
-        {personnage ? <Image source={personnage} style={cartes.personnage} accessibilityIgnoresInvertColors /> : null}
-      </View>
-    );
-  }
+  if (visuel.type === 'couverture') return <Couverture visuel={visuel} />;
   return (
     <View style={[cartes.schema, { borderColor: couleurs.trait }]} accessible accessibilityLabel={visuel.legende}>
       {visuel.elements.map((e, i) => (
