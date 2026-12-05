@@ -1,3 +1,9 @@
+// Ajout du 2026-12-06 (demande de l'utilisateur : « je veux que tu ajoutes là l'actualité vidéo ») : sous la bande de
+// posts, les quatre dernières vidéos des chaînes suivies, une par chaîne, avec un lien vers la rubrique /videos. Le reste
+// de la page est celui du 2026-12-01 : l'allègement essayé le 2026-12-04 n'a pas été retenu sur ordinateur (« je
+// préférais avant »). Sur téléphone (≤ 860 px), il l'est (« pour mobile j'aimais la version que tu m'as proposée ») : top
+// des 24 heures sous le titre, vidéos, agents en grille ; ni bande, ni rubans, ni scène fixe, ni fond animé, ni glissement
+// amorti (pomme.css pour l'affichage, Defilement.tsx et Vitrine.tsx pour les scripts).
 // Refonte du 2026-12-01 (demande de l'utilisateur, d'après raphaaa.fr : « les mêmes défilements, squircles, iPhone ») :
 // glissement amorti, bande de vrais posts qui défile sous le titre, rubans croisés des sujets, les six agents en grandes
 // cartes sombres qui se redressent en arrivant, phrase du site qui s'allume mot par mot dans une scène fixe, panneau
@@ -31,10 +37,16 @@ import { PiedDePage } from '../components/PiedDePage.tsx';
 import { contexte, langueDeLaRequete } from '../lib/serveur.ts';
 import { sujetDe, titreAnnonce } from '../lib/sujet.ts';
 import { TelephoneAnime } from '../components/TelephoneAnime.tsx';
+import { TuileVideo } from '../components/TuileVideo.tsx';
+import { ClassementPosts } from '../components/Classement.tsx';
+import { topRecent } from '../lib/explorer.ts';
+import { videosAMontrer } from '../lib/rubrique-videos.ts';
+import { videosDesChainesSuivies } from '../lib/videos.ts';
 import './vitrine.css';
 import './telephone.css';
 import './pomme.css';
 import './defilement.css';
+import './actus.css';
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: textesDe(await langueDeLaRequete()).vitrine.titre };
@@ -128,10 +140,19 @@ export default async function Accueil() {
     }),
   ];
   // Écran de l'iPhone : les derniers posts du fil, tels que l'application les reçoit de la même API.
-  // Douze posts : les huit premiers pour l'écran du téléphone, tous pour la bande qui défile et les rubans de sujets.
-  const duFil = (await fil(ctx, { limite: 12 }).catch(() => null))?.publications ?? [];
+  // Les 50 derniers posts (la même lecture qu'Explorer, mise en cache une minute) : le top des 24 heures du téléphone en
+  // sort. Les douze premiers : huit pour l'écran de l'iPhone dessiné, tous pour la bande qui défile et les rubans de sujets.
+  const recents = (await fil(ctx, { limite: 50 }).catch(() => null))?.publications ?? [];
+  const duFil = recents.slice(0, 12);
   // eslint-disable-next-line react-hooks/purity -- page rendue à chaque requête : l'heure du rendu est voulue.
   const maintenant = Date.now();
+  const instant = new Date(maintenant);
+  // Téléphone (≤ 860 px, pomme.css) : le top des 24 heures (lib/explorer.ts) sous le titre ; s'il est vide, les cinq
+  // derniers posts publiés, sous leur vrai nom (« Derniers posts »), avec le même décompte de sources.
+  const top = topRecent(recents, instant);
+  const aLaUne = top.length > 0 ? top : recents.filter((x) => x.statut === 'publie').slice(0, 5).map((x) => ({ p: x, sources: x.nature === 'selection' ? 1 : Math.max(1, x.sources.documents.length) }));
+  // Actualité vidéo : les dernières vidéos des chaînes suivies, une par chaîne (rubrique /videos) ; rien sans clé YouTube.
+  const videos = videosAMontrer((await videosDesChainesSuivies()) ?? [], 'recentes', null, instant).slice(0, 4);
   // Seuls les passages retrouvés mot pour mot dans la capture comptent.
   const trouves = (post: Publication) => post.sources?.passages?.filter((x) => x.trouve).length ?? 0;
   const source = (post: Publication, primaire: boolean) => {
@@ -174,7 +195,7 @@ export default async function Accueil() {
       <BarrePilules langue={ctx.langue} />
 
       <main className="accueil" id="contenu" tabIndex={-1}>
-        <div className="une">
+        <div className={`une${aLaUne.length > 0 ? ' avec-actus' : ''}`}>
           <div className="une-texte">
             <h1 className="titre"><span dir="ltr">Curation</span> <Logo t={t} /> <span dir="ltr">AI</span></h1>
             <AccrocheEcrite phrases={phrases} />
@@ -187,6 +208,17 @@ export default async function Accueil() {
               {PERSONNAGES.map((p, i) => <Perso key={p.id} p={p} i={i} lien={`/comptes/${p.id}`} />)}
             </div>
           </div>
+          {/* Téléphone seulement (masqué au-delà de 860 px, pomme.css) : les actualités dès le premier écran. */}
+          {aLaUne.length > 0 && (
+            <section className="actus" aria-labelledby="actus-titre">
+              <div className="actus-tete">
+                <h2 id="actus-titre">{top.length > 0 ? t.recherche.top24 : v.derniersPosts}</h2>
+                <a className="lien-rubrique" href="/fil">{v.voirFil} <span aria-hidden="true" className="fleche-sens">→</span></a>
+              </div>
+              <ClassementPosts lignes={aLaUne} t={t} locale={LOCALE_INTL[ctx.langue]} maintenant={instant} />
+              {top.length > 0 && <p className="note-fil">{t.recherche.top24Regle}</p>}
+            </section>
+          )}
         </div>
         {/* Refonte du 2026-12-01 (« les mêmes défilements, squircles, iPhone » que raphaaa.fr ; mécanique reprise, contenu
             et identité du projet) : bande de vrais posts qui défile, rubans croisés des sujets de ces posts, puis les six
@@ -214,6 +246,18 @@ export default async function Accueil() {
               ))}
             </div>
           </div>
+        )}
+        {/* Actualité vidéo : à part des posts, sous leur bande ; mêmes tuiles que la rubrique /videos. */}
+        {videos.length > 0 && (
+          <section className="videos-accueil" aria-labelledby="videos-accueil-titre">
+            <div className="actus-tete">
+              <h2 id="videos-accueil-titre">{t.videos.titre}</h2>
+              <a className="lien-rubrique" href="/videos">{t.videos.voirRubrique} <span aria-hidden="true" className="fleche-sens">→</span></a>
+            </div>
+            <div className="grille-videos">
+              {videos.map((x) => <TuileVideo key={x.id} v={x} t={t} locale={LOCALE_INTL[ctx.langue]} maintenant={instant} />)}
+            </div>
+          </section>
         )}
         {ruban.length > 0 && (
           <div className="rubans" role="group" aria-labelledby="rubans-titre">

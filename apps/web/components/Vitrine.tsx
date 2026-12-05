@@ -25,6 +25,8 @@ function champDePoints(racine: HTMLElement, ecouter: Ecouter, nettoyages: (() =>
   const cx = toile?.getContext('2d');
   if (!toile || !cx) return;
   const sombre = racine.classList.contains('cadre-vivant');
+  // Accueil sur téléphone (≤ 860 px, demande du 2026-12-06) : pas de fond animé ; la toile y est masquée par pomme.css.
+  if (!sombre && matchMedia('(max-width: 860px)').matches) return;
   let L = 0, H = 0, pas = 32;
   let pts: { x: number; y: number; p: number; q: number; v: number; r: number }[] = [];
   const construire = () => {

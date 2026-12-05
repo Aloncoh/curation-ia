@@ -156,3 +156,43 @@
 /* Avant que le script ne prenne la main, la phrase n'est pas montrée : elle arrive en s'écrivant, sans éclair de
    texte complet. La classe « js » est posée par app/layout.tsx ; sans script ou en mouvement réduit, le texte reste visible. */
 html.js:not(.mouvement-reduit) .vitrine.pomme .accroche:not(.ecrit-pret) .ecrit { visibility: hidden; }
+
+/* Actualité vidéo de l'accueil (2026-12-06, demande de l'utilisateur : « je veux que tu ajoutes là l'actualité vidéo ») :
+   quatre tuiles sous la bande de posts, claires comme le haut de la page. Tuiles et classement : actus.css.
+   Téléphone (≤ 860 px, même jour : « pour mobile j'aimais la version que tu m'as proposée ») : la version allégée du
+   2026-12-04 — le top des 24 heures sous le titre, les vidéos, les six agents en grille ; la bande, les rubans, la scène
+   fixe et le fond animé ne sont pas affichés (Defilement.tsx et Vitrine.tsx n'y lancent ni glissement amorti ni dessin). */
+.vitrine.pomme {
+  & .actus, & .videos-accueil { --f-carte: #fff; --f-trait: #e7e5ee; --f-texte: #15131b; --f-pied: #5f5b6e; --f-accent: #5243c2; gap: 10px; min-width: 0; text-align: start; }
+  & .actus { display: none; }
+  & .videos-accueil { display: grid; gap: 14px; padding: 4px 0 30px; }
+  & .actus-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 4px; }
+  & .actus-tete h2 { margin: 0; color: var(--v-encre); font: 700 1.2rem/1.2 var(--v-texte); letter-spacing: -.018em; }
+  & .actus .note-fil { margin: 0; padding: 0 4px; color: var(--p-gris); font-size: .8rem; }
+  & .videos-accueil .grille-videos { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  @media (max-width: 1000px) {
+    & .videos-accueil .grille-videos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 860px) {
+    & .particules, & .defile, & .rubans, & .scene { display: none; }
+    & .actus { display: grid; }
+    & .accueil { padding-top: clamp(18px, 4vh, 40px); }
+    & .une.avec-actus { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; padding: clamp(8px, 2vh, 24px) 0 0; }
+    & .une.avec-actus .une-texte { gap: 16px; padding-top: clamp(4px, 2vh, 22px); }
+    & .une.avec-actus .titre { font-size: clamp(2.3rem, 4.3vw, 3.7rem); }
+    & .une.avec-actus .accroche { font-size: clamp(1.1rem, 1.7vw, 1.38rem); min-height: 0; }
+    & .une.avec-actus .bande { gap: clamp(6px, 1.2vw, 14px); padding: 6px 0 0; }
+    & .une.avec-actus .bande .perso { height: clamp(48px, 4.2vw, 62px); }
+    & .videos-accueil { padding: 18px 0 26px; }
+    /* Les six agents : en grille, le personnage au-dessus du texte. */
+    & .accueil .pile { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: clamp(26px, 4vw, 48px); }
+    & .pile .carte-agent { grid-template-rows: auto 1fr; height: 100%; }
+    & .pile .ca-scene { padding: 26px 12px 0; }
+    & .pile .ca-scene .perso { height: clamp(104px, 11vw, 148px); }
+    & .pile .ca-texte { padding: 16px 20px 92px; }
+    & .pile .carte-agent .specialite { font-size: clamp(1.02rem, 1.25vw, 1.16rem); line-height: 1.25; }
+  }
+  @media (max-width: 640px) {
+    & .accueil .pile { grid-template-columns: minmax(0, 1fr); }
+  }
+}

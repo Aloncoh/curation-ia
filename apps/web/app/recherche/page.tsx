@@ -7,9 +7,10 @@ import type { ResultatRecherche } from '@curation/contrat';
 import { fil, recherche, RequeteInvalide } from '../../lib/lectures.ts';
 import { Cadre, Vide } from '../../components/Cadre.tsx';
 import { CartePost } from '../../components/CartePost.tsx';
+import { ClassementPosts } from '../../components/Classement.tsx';
 import { RechercheVivante } from '../../components/RechercheVivante.tsx';
 import { Couverture } from '../../components/Couverture.tsx';
-import { ageRelatif, avecVideo, topRecent } from '../../lib/explorer.ts';
+import { avecVideo, topRecent } from '../../lib/explorer.ts';
 import { sujetDe, sujetDeLAdresse } from '../../lib/sujet.ts';
 import { contexte, langueDeLaRequete } from '../../lib/serveur.ts';
 
@@ -63,29 +64,7 @@ export default async function Recherche({ searchParams }: Parametres) {
         <section className="bloc-explorer" aria-labelledby="top-24h">
           <h2 className="titre-section" id="top-24h">{t.recherche.top24}</h2>
           <p className="note-fil">{top.length > 0 ? t.recherche.top24Regle : t.recherche.top24Vide}</p>
-          {top.length > 0 && (
-            <ol className="classement">
-              {top.map(({ p, sources }, i) => {
-                const sujet = sujetDe(p);
-                const titre = p.contenu.find((b) => b.type === 'paragraphe' && b.cle === 'accroche');
-                const age = p.publie_le ? ageRelatif(p.publie_le, maintenant, LOCALE_INTL[ctx.langue]) : null;
-                return (
-                  <li key={p.id}>
-                    <a className="rang-post" href={`/p/${p.id}`} data-compte={p.compte.id}>
-                      <span className="rp-rang" aria-hidden="true">{i + 1}</span>
-                      {sujet
-                        ? <Couverture sujet={sujet} graine={p.id} agent={{ nom: p.compte.nom, avatar: p.compte.avatar }} format="grand" etiquette={t.post.couverture(sujet.nom)} domaine={t.post.domaines[sujet.domaine]} fond={p.fond} />
-                        : <span className="rp-sans" aria-hidden="true" />}
-                      <span className="rp-texte">
-                        <b lang={p.langue}>{titre?.type === 'paragraphe' ? titre.texte : sujet?.nom}</b>
-                        <small><img src={p.compte.avatar} alt="" width={18} height={18} />{[p.compte.nom, t.recherche.nSources(sources), age].filter(Boolean).join(' · ')}</small>
-                      </span>
-                    </a>
-                  </li>
-                );
-              })}
-            </ol>
-          )}
+          {top.length > 0 && <ClassementPosts lignes={top} t={t} locale={LOCALE_INTL[ctx.langue]} maintenant={maintenant} />}
         </section>
         <section className="bloc-explorer" aria-labelledby="videos">
           <h2 className="titre-section" id="videos">{t.recherche.videos}</h2>

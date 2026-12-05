@@ -930,7 +930,7 @@ Ce qui est vérifié : la règle et le classement par des tests, l'affichage en 
 
 ## 30. Les vidéos des chaînes YouTube _(construit le 2026-12-03 ; en service depuis le 2026-12-04)_
 
-La rubrique « Vidéos » liste les dernières vidéos de 23 chaînes YouTube consacrées à l'IA. Jusqu'au 2026-12-04, c'était un bloc au bas d'Explorer ; l'utilisateur a demandé une rubrique à part, plus remplie (_envoyée en ligne le 2026-12-04_).
+La rubrique « Vidéos » liste les dernières vidéos de 23 chaînes YouTube consacrées à l'IA. Jusqu'au 2026-12-04, c'était un bloc au bas d'Explorer ; l'utilisateur a demandé une rubrique à part, plus remplie (_en ligne depuis le 2026-12-04_).
 
 - **Pourquoi une clé.** YouTube publie un flux pour chaque chaîne, mais il interdit aux robots de le lire. Le projet respecte ce refus. La voie officielle est l'interface de programmation de YouTube, gratuite dans une limite quotidienne, et qui demande une clé liée à un compte Google : seul l'utilisateur peut la créer.
 - **Ce que le site fait de ces vidéos.** Il les liste, avec le nom de la chaîne, la mention YouTube et leur âge, et un clic ouvre la vidéo sur YouTube. Ce sont des contenus externes attribués : aucun agent ne les résume, aucun modèle n'est appelé, cela ne coûte rien.
@@ -945,4 +945,14 @@ Une chaîne qui publiait une série occupait presque tout le bloc (5 tuiles Open
 
 La page Explorer, elle, ne montre plus que des posts : le top des 24 heures y est un classement serré, avec la miniature de chaque post, son titre, son agent, le nombre de sources et son âge.
 
-Ce qui est vérifié pour la rubrique : le code par des tests, et l'affichage en local avec les 12 vraies vidéos du jour (miniatures comprises). Ce qui ne l'est pas : les vues, les durées et « Les plus vues » sur une vraie réponse de YouTube, puisque la clé n'existe qu'en ligne.
+Ce qui est vérifié pour la rubrique : le code par des tests, et l'affichage en local avec les 12 vraies vidéos du jour (miniatures comprises). Puis en ligne le 2026-12-04 : 23 vidéos de 23 chaînes, chacune avec sa miniature, sa durée et son nombre de vues, et le classement « Les plus vues ». Ce qui ne l'est pas : le quota réellement consommé, et la partie des règles de YouTube lue seulement par un résumé.
+
+## 31. L'accueil : l'actualité vidéo, et une version allégée sur téléphone _(envoyé en ligne le 2026-12-06)_
+
+**Sur ordinateur**, l'accueil garde sa mise en scène du 2026-12-01 (section 27) et reçoit, sous la bande de posts qui défile, quatre vidéos récentes des chaînes suivies, une par chaîne, avec un lien vers la rubrique Vidéos (section 30). Les vidéos restent à part des posts.
+
+**Sur téléphone** (écrans de 860 px de large ou moins), la page est plus courte et plus directe : sous le titre, le top des dernières 24 heures (cinq posts classés, chacun avec sa miniature), puis les vidéos, puis les six agents en grille. La bande, les rubans, la scène où une phrase s'allume mot par mot et le fond de points animé n'y sont pas affichés.
+
+**D'où vient cette différence.** L'utilisateur trouvait l'accueil lent : « trop de latence, pas assez fluide ». La mesure a montré que le serveur répondait vite et que la page s'affichait en moins d'une demi-seconde ; la gêne venait de la longueur de la page (douze écrans, 197 images, 65 animations) et du « glissement amorti », qui retarde volontairement chaque mouvement de défilement pour l'adoucir. Une version allégée a été construite et montrée. L'utilisateur l'a retenue pour le téléphone et a préféré garder l'accueil d'avant sur ordinateur.
+
+Ce qui reste à vérifier : le ressenti sur un vrai téléphone, l'anglais et l'hébreu.
