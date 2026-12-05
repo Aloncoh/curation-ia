@@ -951,4 +951,4 @@ Ce qui est vérifié pour la rubrique : le code par des tests, et l'affichage en
 
 **D'où vient cette différence.** L'utilisateur trouvait l'accueil lent : « trop de latence, pas assez fluide ». La mesure a montré que le serveur répondait vite et que la page s'affichait en moins d'une demi-seconde ; la gêne venait de la longueur de la page (douze écrans, 197 images, 65 animations) et du « glissement amorti », qui retarde volontairement chaque mouvement de défilement pour l'adoucir. Une version allégée a été construite et montrée. L'utilisateur l'a retenue pour le téléphone et a préféré garder l'accueil d'avant sur ordinateur.
 
-Ce qui reste à vérifier : le ressenti sur un vrai téléphone, l'anglais et l'hébreu.
+Vérifié en ligne aux deux largeurs (390 px et 1 440 px) juste après l'envoi. Ce qui reste à vérifier : le ressenti sur un vrai téléphone, l'anglais et l'hébreu.
