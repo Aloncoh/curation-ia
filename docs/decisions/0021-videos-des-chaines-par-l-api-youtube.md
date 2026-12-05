@@ -78,5 +78,5 @@ Le choix C montre vite le résultat et ne coûte rien, mais il ne fait pas des v
 **Actions**
 
 1. [x] Code, tests sur fixtures, pages légales (« La rubrique Vidéos… avec leurs miniatures »), aperçu local avec les 12 vidéos du jour.
-2. [ ] En ligne : vues et durées sur une réponse réelle, noms de fichiers des miniatures, quota relevé.
+2. [x] En ligne le 2026-12-04 : 23 vidéos de 23 chaînes (toutes résolues), vues et durées lues, miniatures `hqdefault` et `maxresdefault` servies par le site. Reste : quota relevé dans Google Cloud (à l'utilisateur).
 3. [ ] Relire à la main les sections III.E à III.I des règles pour les développeurs.
