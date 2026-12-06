@@ -21,7 +21,7 @@ export function VosChoix({ langue }: { langue: Langue }) {
   const libelles = { suivre: t.vitrine.suivre, suivi: l.suivi };
   const agents = g.agents.flatMap((id) => PERSONNAGES.filter((p) => p.id === id));
   const entreprises = g.entreprises.flatMap((cle) => ENTREPRISES.filter((e) => e.cle === cle));
-  const vide = agents.length === 0 && entreprises.length === 0 && g.aimes.length === 0 && g.gardes.length === 0;
+  const vide = agents.length === 0 && entreprises.length === 0 && g.themes.length === 0 && g.aimes.length === 0 && g.gardes.length === 0;
   if (vide) {
     return (
       <>
@@ -54,6 +54,19 @@ export function VosChoix({ langue }: { langue: Langue }) {
               <li key={e.cle}>
                 <a href={`/fil?entreprise=${e.cle}`}><bdi dir="ltr">{e.nom}</bdi></a>
                 <BoutonSuivre type="entreprises" cle={e.cle} nom={e.nom} l={libelles} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {g.themes.length > 0 && (
+        <div className="reglage reglage-bloc">
+          <span className="reglage-nom">{l.themesSuivis}</span>
+          <ul className="choix-suivis">
+            {g.themes.map((cle) => (
+              <li key={cle}>
+                <a href="/fil">{l.themes[cle]}</a>
+                <BoutonSuivre type="themes" cle={cle} nom={l.themes[cle]} l={libelles} />
               </li>
             ))}
           </ul>

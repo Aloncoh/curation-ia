@@ -2,7 +2,7 @@
 // « Suivre », « J'aime », « Enregistrer », et composition du fil « Pour vous » avec la raison affichée.
 import { describe, expect, it } from 'vitest';
 import type { Publication } from '@curation/contrat';
-import { GOUTS_VIDES, MAX_AIMES, MAX_GARDES, aChoisi, aimer, choisirOnglet, garder, lireGouts, marquerVu, nouveautes, pourVous, sontVides, suivre, type Gouts } from '../lib/gouts.ts';
+import { GOUTS_VIDES, MAX_AIMES, MAX_GARDES, aChoisi, aimer, choisirOnglet, garder, lireGouts, marquerVu, nouveautes, pourVous, themeDe, sontVides, suivre, type Gouts } from '../lib/gouts.ts';
 import { sujetDe } from '../lib/sujet.ts';
 
 type Lisible = Parameters<typeof pourVous>[0][number];
@@ -42,6 +42,7 @@ describe('lecture des goûts gardés par le navigateur', () => {
     expect(lu).toEqual({
       agents: ['nodi'],
       entreprises: ['openai'],
+      themes: [],
       aimes: [{ id: 12, compte: 'nodi', sujet: 'Claude' }, { id: 13, compte: 'repo', sujet: null }],
       gardes: [5, 8],
       onglet: null,
@@ -154,5 +155,28 @@ describe('notifications sans compte', () => {
     expect(marquerVu(gouts({ agents: ['nodi'] }), maintenant).vuLe).toBe('2026-12-06T12:00:00.000Z');
     expect(lireGouts(JSON.stringify({ agents: ['nodi'], vuLe: 'hier' })).vuLe).toBeNull();
     expect(lireGouts(JSON.stringify({ agents: ['nodi'], vuLe: '2026-12-06T12:00:00Z' })).vuLe).toBe('2026-12-06T12:00:00.000Z');
+  });
+});
+
+describe('thèmes à suivre : skills et dépôts GitHub', () => {
+  const depot = (id: number, agent: string, accroche: string, url: string): Lisible => ({ ...post(id, agent, accroche, url), nature: 'ressource', bouton: { type: 'depot', url, cible: null } as unknown as Publication['bouton'] });
+  const recents = [
+    depot(60, 'repo', 'find-skills : votre agent trouve le skill qui lui manque', 'https://github.com/acme/find-skills'),
+    depot(59, 'pulse', 'Un moteur d’inférence local pour Mac', 'https://github.com/acme/moteur'),
+    post(58, 'nodi', 'Un modèle apprend un nouveau skill', 'https://example.org/modele'),
+    depot(57, 'mova', 'Un outil de montage vidéo piloté par un agent', 'https://github.com/acme/agent-skills-video'),
+  ];
+
+  it('reconnaît un dépôt à son bouton, et un skill au mot « skill » dans l’accroche ou l’adresse', () => {
+    expect(recents.map(themeDe)).toEqual(['skills', 'depots', null, 'skills']);
+  });
+
+  it('compose « Pour vous » avec le thème suivi, quel que soit l’agent, et garde le choix lisible', () => {
+    expect(pourVous(recents, gouts({ themes: ['skills'] })).map((x) => [x.p.id, x.raison])).toEqual([[60, { type: 'theme', nom: 'skills' }], [57, { type: 'theme', nom: 'skills' }]]);
+    expect(pourVous(recents, gouts({ themes: ['depots'] })).map((x) => x.p.id)).toEqual([59]);
+    expect(aChoisi(gouts({ themes: ['depots'] }))).toBe(true);
+    expect(sontVides(gouts({ themes: ['depots'] }))).toBe(false);
+    expect(lireGouts(JSON.stringify({ themes: ['skills', 'skills', 'autre', 3] })).themes).toEqual(['skills']);
+    expect(suivre(suivre(GOUTS_VIDES, 'themes', 'skills'), 'themes', 'skills').themes).toEqual([]);
   });
 });

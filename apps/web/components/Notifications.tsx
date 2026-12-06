@@ -8,7 +8,7 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import type { Langue, PageFil, Publication } from '@curation/contrat';
 import { textesDe } from '@curation/textes';
 import { dateCourte } from '../lib/format.ts';
-import { MAX_NOUVEAUTES, aChoisi, marquerVu, nouveautes, type Raison } from '../lib/gouts.ts';
+import { MAX_NOUVEAUTES, THEMES, aChoisi, marquerVu, nouveautes, type Raison } from '../lib/gouts.ts';
 import { PERSONNAGES } from '../lib/personnages.ts';
 import { ChoixGouts, type AgentDuFil } from './FilVivant.tsx';
 import { changerGouts, useGouts } from './magasin-gouts.ts';
@@ -84,7 +84,7 @@ export function ListeNotifications({ langue, agents }: { langue: Langue; agents:
     return (
       <>
         <p className="note-fil">{l.suivrePourNotifs}</p>
-        <ChoixGouts agents={agents} entreprises={[]} titre={l.choisir} libelleEntreprises={t.vitrine.entreprises} />
+        <ChoixGouts agents={agents} themes={THEMES.map((cle) => ({ cle, nom: l.themes[cle] }))} entreprises={[]} titre={l.choisir} libelleEntreprises={t.vitrine.entreprises} />
       </>
     );
   }
@@ -112,7 +112,7 @@ export function ListeNotifications({ langue, agents }: { langue: Langue; agents:
                 <img src={p.compte.avatar} alt="" width={40} height={40} />
                 <span>
                   {/* « Vous suivez Nodi » nomme déjà l'agent : son nom n'est répété que pour une autre raison. */}
-                  <small>{raison.type !== 'agent' && <>{p.compte.nom} · </>}{raison.type === 'sujet' ? l.raisonSujet(raison.nom) : l.raisonSuivi(raison.nom)}{date && <> · <time dateTime={p.date ?? undefined}>{date}</time></>}</small>
+                  <small>{raison.type !== 'agent' && <>{p.compte.nom} · </>}{raison.type === 'sujet' ? l.raisonSujet(raison.nom) : l.raisonSuivi(raison.type === 'theme' ? l.themes[raison.nom] : raison.nom)}{date && <> · <time dateTime={p.date ?? undefined}>{date}</time></>}</small>
                   <b lang={p.langue}>{titre}</b>
                 </span>
               </a>

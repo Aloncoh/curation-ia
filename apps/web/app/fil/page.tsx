@@ -75,6 +75,32 @@ export default async function Fil({ searchParams }: { searchParams: Promise<{ en
   return (
     <Cadre langue={ctx.langue} rubrique="accueil">
       <h1 className="titre-page">{t.vitrine.reseau}</h1>
+      {/* Versus de modèles, tout en haut (2026-12-06, « je veux que tu fasses en haut des versus des modèles IA ») : les six
+          plus récents rapprochements de deux nouveaux modèles, d'après nos posts (face à face du 2026-11-24). Avant, trois
+          petites tuiles sous les sujets. Rien n'est classé ni testé : chaque carte mène à la fiche comparée. */}
+      {!choisie && faces && faces.paires.length > 0 && (
+        <nav className="versus" aria-label={t.faceAFace.titre}>
+          {faces.paires.slice(0, 6).map((x) => (
+            <a key={x.paire} className="carte-versus" href={`/face-a-face/${x.paire}`}>
+              <small>{t.faceAFace.titre}</small>
+              <span className="cv-duel">
+                {x.cotes.map((c, i) => {
+                  const sujet = sujetDeLAdresse(c.url);
+                  return (
+                    <Fragment key={c.id}>
+                      {i === 1 && <span className="cv-vs" aria-hidden="true">VS</span>}
+                      <span className="cv-cote">
+                        {sujet && <span className="tf-logo" aria-hidden="true"><Logo sujet={sujet} /></span>}
+                        <b><bdi dir="ltr">{c.produit}</bdi></b>
+                      </span>
+                    </Fragment>
+                  );
+                })}
+              </span>
+            </a>
+          ))}
+        </nav>
+      )}
       <FilVivant langue={ctx.langue} agents={agentsDuFil} entreprises={entreprisesDuFil} force={choisie ? 'tout' : null}>
         {(presentes.length > 0 || choisie) && (
           <nav className="entreprises" aria-label={t.vitrine.entreprises}>
@@ -97,27 +123,6 @@ export default async function Fil({ searchParams }: { searchParams: Promise<{ en
               <a key={sujet.nom} className="tuile-sujet" href={`/recherche?${new URLSearchParams({ q: sujet.nom })}`} data-compte={p.compte.id}>
                 <Couverture sujet={sujet} graine={p.id} agent={{ nom: p.compte.nom, avatar: p.compte.avatar }} format="grand" etiquette={t.post.couverture(sujet.nom)} domaine={t.post.domaines[sujet.domaine]} fond={p.fond} />
                 <span><b>{sujet.nom}</b><small>{t.vitrine.nPosts(n)}</small></span>
-              </a>
-            ))}
-          </nav>
-        )}
-        {/* Face à face (2026-11-24) : les trois plus récents rapprochements de deux nouveaux modèles, d'après nos posts. */}
-        {!choisie && faces && faces.paires.length > 0 && (
-          <nav className="bande-faces" aria-label={t.faceAFace.titre}>
-            {faces.paires.slice(0, 3).map((x) => (
-              <a key={x.paire} className="tuile-face" href={`/face-a-face/${x.paire}`}>
-                <small>{t.faceAFace.titre}</small>
-                <span className="tf-cotes">
-                  {x.cotes.map((c) => {
-                    const sujet = sujetDeLAdresse(c.url);
-                    return (
-                      <span key={c.id} className="tf-cote">
-                        {sujet && <span className="tf-logo" aria-hidden="true"><Logo sujet={sujet} /></span>}
-                        <b><bdi dir="ltr">{c.produit}</bdi></b>
-                      </span>
-                    );
-                  })}
-                </span>
               </a>
             ))}
           </nav>

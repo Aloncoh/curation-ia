@@ -8,7 +8,7 @@ import { useEffect, useState, type CSSProperties, type KeyboardEvent, type React
 import type { Langue, PageFil, Publication } from '@curation/contrat';
 import { textesDe } from '@curation/textes';
 import { ENTREPRISES } from '../lib/entreprise.ts';
-import { ONGLETS, aChoisi, choisirOnglet, pourVous, suivre, type Onglet, type Raison } from '../lib/gouts.ts';
+import { ONGLETS, THEMES, aChoisi, choisirOnglet, pourVous, suivre, type Onglet, type Raison, type Theme } from '../lib/gouts.ts';
 import { CartePost } from './CartePost.tsx';
 import { changerGouts, useGouts } from './magasin-gouts.ts';
 
@@ -104,7 +104,7 @@ export function FilVivant({ langue, agents, entreprises, force = null, children 
     aller(suivant);
     e.currentTarget.querySelector<HTMLElement>(`#onglet-${suivant}`)?.focus();
   };
-  const raison = (r: Raison) => (r.type === 'sujet' ? l.raisonSujet(r.nom) : l.raisonSuivi(r.nom));
+  const raison = (r: Raison) => (r.type === 'sujet' ? l.raisonSujet(r.nom) : l.raisonSuivi(r.type === 'theme' ? l.themes[r.nom] : r.nom));
   // Une entreprise suivie reste proposée même quand aucun post récent ne la cite : on doit pouvoir ne plus la suivre.
   const proposees: EntrepriseDuFil[] = [
     ...entreprises,
@@ -130,7 +130,7 @@ export function FilVivant({ langue, agents, entreprises, force = null, children 
 
       {onglet === 'pour-vous' && (
         <div className="fil-panneau" role="tabpanel" id="fil-pour-vous" aria-labelledby="onglet-pour-vous">
-          <ChoixGouts agents={agents} entreprises={proposees} titre={l.choisir} libelleEntreprises={t.vitrine.entreprises} />
+          <ChoixGouts agents={agents} themes={THEMES.map((cle) => ({ cle, nom: l.themes[cle] }))} entreprises={proposees} titre={l.choisir} libelleEntreprises={t.vitrine.entreprises} />
           {pret && (recents === null ? (
             <Attente libelle={l.chargement} />
           ) : recents === 'erreur' ? (
@@ -172,7 +172,7 @@ export function FilVivant({ langue, agents, entreprises, force = null, children 
 }
 
 /** Ce que l'on suit : les six agents, puis des entreprises. Partagé par « Pour vous » et par la page Notifications. */
-export function ChoixGouts({ agents, entreprises, titre, libelleEntreprises }: { agents: AgentDuFil[]; entreprises: EntrepriseDuFil[]; titre: string; libelleEntreprises: string }) {
+export function ChoixGouts({ agents, themes, entreprises, titre, libelleEntreprises }: { agents: AgentDuFil[]; themes: { cle: Theme; nom: string }[]; entreprises: EntrepriseDuFil[]; titre: string; libelleEntreprises: string }) {
   const g = useGouts();
   return (
     <section className="choix-gouts" aria-labelledby="choix-gouts-titre">
@@ -185,6 +185,14 @@ export function ChoixGouts({ agents, entreprises, titre, libelleEntreprises }: {
               <b>{a.nom}</b>
               <small>{a.role}</small>
             </button>
+          </li>
+        ))}
+      </ul>
+      {/* Thèmes (2026-12-06) : les skills et les dépôts GitHub, quel que soit l'agent qui les publie. */}
+      <ul className="cg-entreprises">
+        {themes.map((x) => (
+          <li key={x.cle}>
+            <button type="button" aria-pressed={g.themes.includes(x.cle)} onClick={() => changerGouts((y) => suivre(y, 'themes', x.cle))}>{x.nom}</button>
           </li>
         ))}
       </ul>

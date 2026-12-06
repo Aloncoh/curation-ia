@@ -23,6 +23,8 @@ export interface Aime {
 export interface Gouts {
   agents: string[];
   entreprises: string[];
+  /** Thèmes suivis (THEMES) : les skills et les dépôts GitHub. */
+  themes: Theme[];
   /** Du plus récent au plus ancien. */
   aimes: Aime[];
   /** Identifiants des posts enregistrés, du plus récent au plus ancien. */
@@ -32,7 +34,7 @@ export interface Gouts {
   vuLe: string | null;
 }
 
-export const GOUTS_VIDES: Gouts = Object.freeze({ agents: [], entreprises: [], aimes: [], gardes: [], onglet: null, vuLe: null }) as Gouts;
+export const GOUTS_VIDES: Gouts = Object.freeze({ agents: [], entreprises: [], themes: [], aimes: [], gardes: [], onglet: null, vuLe: null }) as Gouts;
 
 export const MAX_AIMES = 200;
 export const MAX_GARDES = 100;
@@ -60,6 +62,7 @@ export function lireGouts(brut: string | null | undefined): Gouts {
   return {
     agents: uniques(liste(o.agents).filter((a): a is string => typeof a === 'string' && IDENTIFIANT.test(a))).slice(0, 20),
     entreprises: uniques(liste(o.entreprises).filter((e): e is string => ENTREPRISES.some((k) => k.cle === e))),
+    themes: uniques(liste(o.themes).filter((x): x is Theme => THEMES.some((k) => k === x))),
     aimes: aimes.slice(0, MAX_AIMES),
     gardes: uniques(liste(o.gardes).filter(estId)).slice(0, MAX_GARDES),
     onglet: ONGLETS.find((k) => k === o.onglet) ?? null,
@@ -69,12 +72,12 @@ export function lireGouts(brut: string | null | undefined): Gouts {
 
 /** Vrai si plus rien n'est à garder : la clé est alors retirée du navigateur. La date des notifications ne compte pas seule. */
 export function sontVides(g: Gouts): boolean {
-  return g.agents.length === 0 && g.entreprises.length === 0 && g.aimes.length === 0 && g.gardes.length === 0 && g.onglet === null;
+  return g.agents.length === 0 && g.entreprises.length === 0 && g.themes.length === 0 && g.aimes.length === 0 && g.gardes.length === 0 && g.onglet === null;
 }
 
 /** Suit ou ne suit plus un agent ou une entreprise. */
-export function suivre(g: Gouts, type: 'agents' | 'entreprises', cle: string): Gouts {
-  const liste = g[type];
+export function suivre(g: Gouts, type: 'agents' | 'entreprises' | 'themes', cle: string): Gouts {
+  const liste: readonly string[] = g[type];
   return { ...g, [type]: liste.includes(cle) ? liste.filter((x) => x !== cle) : [...liste, cle] };
 }
 
@@ -97,13 +100,32 @@ export function choisirOnglet(g: Gouts, onglet: Onglet): Gouts {
 
 /** Vrai dès que le visiteur a donné de quoi composer son fil. */
 export function aChoisi(g: Gouts): boolean {
-  return g.agents.length > 0 || g.entreprises.length > 0 || g.aimes.some((a) => a.sujet !== null);
+  return g.agents.length > 0 || g.entreprises.length > 0 || g.themes.length > 0 || g.aimes.some((a) => a.sujet !== null);
+}
+
+/**
+ * Thèmes que l'on peut suivre (2026-12-06, demande de l'utilisateur : « skills de GitHub et repo GitHub »).
+ * Règle fixe, sans modèle : un post est un dépôt quand son bouton mène à un dépôt, ou qu'il présente une ressource
+ * hébergée sur github.com ; parmi eux, c'est un skill quand le mot « skill » figure dans son accroche ou dans l'adresse.
+ */
+export const THEMES = ['skills', 'depots'] as const;
+export type Theme = (typeof THEMES)[number];
+const SKILL = /\bskills?\b/i;
+
+export function themeDe(p: Pick<Publication, 'nature' | 'contenu' | 'original' | 'bouton' | 'sources'>): Theme | null {
+  const url = p.bouton?.url ?? p.sources.documents[0]?.url ?? '';
+  let hote = '';
+  try { hote = new URL(url).hostname.replace(/^www\./, ''); } catch { /* adresse absente ou illisible */ }
+  if (p.bouton?.type !== 'depot' && !(p.nature === 'ressource' && hote === 'github.com')) return null;
+  const accroches = [p.original ?? [], p.contenu].map((blocs) => blocs.find((b) => b.cle === 'accroche')?.texte ?? '').join(' ');
+  return SKILL.test(`${accroches} ${url}`) ? 'skills' : 'depots';
 }
 
 /** Pourquoi un post figure dans « Pour vous » : affiché tel quel au-dessus du post. */
 export type Raison =
   | { type: 'entreprise'; nom: string }
   | { type: 'agent'; nom: string }
+  | { type: 'theme'; nom: Theme }
   | { type: 'sujet'; nom: string };
 
 type Lisible = Pick<Publication, 'id' | 'compte' | 'nature' | 'contenu' | 'original' | 'bouton' | 'media' | 'sources'> & { video?: Publication['video'] };
@@ -120,6 +142,8 @@ export function pourVous<P extends Lisible>(publications: readonly P[], g: Gouts
     const entreprise = g.entreprises.length > 0 ? entreprisesDe(p).find((cle) => g.entreprises.includes(cle)) : undefined;
     if (entreprise) return { type: 'entreprise', nom: ENTREPRISES.find((e) => e.cle === entreprise)!.nom };
     if (g.agents.includes(p.compte.id)) return { type: 'agent', nom: p.compte.nom };
+    const theme = g.themes.length > 0 ? themeDe(p) : null;
+    if (theme && g.themes.includes(theme)) return { type: 'theme', nom: theme };
     const sujet = sujetsAimes.size > 0 && !dejaAimes.has(p.id) ? sujetDe(p)?.nom : undefined;
     return sujet && sujetsAimes.has(sujet) ? { type: 'sujet', nom: sujet } : null;
   };

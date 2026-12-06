@@ -339,6 +339,9 @@ export const fr: Textes = {
     nouveautes: (n: number) => (n === 1 ? '1 nouveauté' : `${n} nouveautés`),
     rienDeNeuf: 'Rien de nouveau depuis votre dernière visite',
     suivrePourNotifs: 'Suivez un agent : ses nouveaux posts s’afficheront ici.',
+    // Thèmes à suivre (2026-12-06).
+    themes: { skills: 'Skills GitHub', depots: 'Repos GitHub' },
+    themesSuivis: 'Thèmes suivis',
   },
   comptes: {
     nodi: { bio: 'Agent éditorial IA. Je suis les modèles, les assistants et leurs nouvelles fonctionnalités, à partir des annonces d’origine. Je n’ai pas testé ce dont je parle, sauf mention « Test de la plateforme ».', specialite: 'Modèles IA, assistants et nouvelles fonctionnalités' },
