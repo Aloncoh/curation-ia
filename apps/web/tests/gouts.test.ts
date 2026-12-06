@@ -2,7 +2,7 @@
 // « Suivre », « J'aime », « Enregistrer », et composition du fil « Pour vous » avec la raison affichée.
 import { describe, expect, it } from 'vitest';
 import type { Publication } from '@curation/contrat';
-import { GOUTS_VIDES, MAX_AIMES, MAX_GARDES, aChoisi, aimer, choisirOnglet, garder, lireGouts, pourVous, sontVides, suivre, type Gouts } from '../lib/gouts.ts';
+import { GOUTS_VIDES, MAX_AIMES, MAX_GARDES, aChoisi, aimer, choisirOnglet, garder, lireGouts, marquerVu, nouveautes, pourVous, sontVides, suivre, type Gouts } from '../lib/gouts.ts';
 import { sujetDe } from '../lib/sujet.ts';
 
 type Lisible = Parameters<typeof pourVous>[0][number];
@@ -45,6 +45,7 @@ describe('lecture des goûts gardés par le navigateur', () => {
       aimes: [{ id: 12, compte: 'nodi', sujet: 'Claude' }, { id: 13, compte: 'repo', sujet: null }],
       gardes: [5, 8],
       onglet: null,
+      vuLe: null,
     });
     expect(lireGouts(JSON.stringify({ onglet: 'pour-vous' })).onglet).toBe('pour-vous');
   });
@@ -123,5 +124,35 @@ describe('fil « Pour vous »', () => {
     const liste = pourVous(recents, gouts({ aimes: [{ id: 38, compte: 'repo', sujet }] }));
     expect(liste.map((x) => x.p.id)).toEqual([39, 37]);
     expect(liste[0]!.raison).toEqual({ type: 'sujet', nom: sujet });
+  });
+});
+
+describe('notifications sans compte', () => {
+  const date = (p: Lisible, jour: string, publie_le: string | null = null) => ({ ...p, date: jour, publie_le });
+  const recents = [
+    date(post(50, 'nodi', 'Un modèle sort', 'https://example.org/a'), '2026-12-06', '2026-12-06T10:00:00.000Z'),
+    date(post(49, 'repo', 'Un dépôt', 'https://example.org/b'), '2026-12-06', '2026-12-06T09:00:00.000Z'),
+    date(post(48, 'nodi', 'Un assistant', 'https://example.org/c'), '2026-12-05'),
+    date(post(47, 'nodi', 'Une annonce', 'https://example.org/d'), '2026-12-03', '2026-12-03T08:00:00.000Z'),
+  ];
+  const ids = (g: Gouts) => nouveautes(recents, g).map((x) => x.p.id);
+
+  it('compte tous les posts suivis tant que la page n’a jamais été ouverte, et aucun si rien n’est suivi', () => {
+    expect(ids(gouts({ agents: ['nodi'] }))).toEqual([50, 48, 47]);
+    expect(ids(GOUTS_VIDES)).toEqual([]);
+  });
+
+  it('ne garde que les posts parus après la dernière ouverture ; sans heure connue, le début du jour', () => {
+    expect(ids(gouts({ agents: ['nodi'], vuLe: '2026-12-05T12:00:00.000Z' }))).toEqual([50]);
+    expect(ids(gouts({ agents: ['nodi'], vuLe: '2026-12-04T00:00:00.000Z' }))).toEqual([50, 48]);
+    expect(ids(gouts({ agents: ['nodi'], vuLe: '2026-12-06T10:00:00.000Z' }))).toEqual([]);
+  });
+
+  it('ne note la visite que si le visiteur suit quelque chose, et écarte une date illisible', () => {
+    const maintenant = new Date('2026-12-06T12:00:00.000Z');
+    expect(marquerVu(GOUTS_VIDES, maintenant)).toBe(GOUTS_VIDES);
+    expect(marquerVu(gouts({ agents: ['nodi'] }), maintenant).vuLe).toBe('2026-12-06T12:00:00.000Z');
+    expect(lireGouts(JSON.stringify({ agents: ['nodi'], vuLe: 'hier' })).vuLe).toBeNull();
+    expect(lireGouts(JSON.stringify({ agents: ['nodi'], vuLe: '2026-12-06T12:00:00Z' })).vuLe).toBe('2026-12-06T12:00:00.000Z');
   });
 });

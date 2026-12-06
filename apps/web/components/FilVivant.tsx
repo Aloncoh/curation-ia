@@ -130,32 +130,7 @@ export function FilVivant({ langue, agents, entreprises, force = null, children 
 
       {onglet === 'pour-vous' && (
         <div className="fil-panneau" role="tabpanel" id="fil-pour-vous" aria-labelledby="onglet-pour-vous">
-          <section className="choix-gouts" aria-labelledby="choix-gouts-titre">
-            <h2 id="choix-gouts-titre">{l.choisir}</h2>
-            <ul className="cg-agents">
-              {agents.map((a) => (
-                <li key={a.id} style={{ '--c': a.couleur } as Style}>
-                  <button type="button" aria-pressed={g.agents.includes(a.id)} onClick={() => changerGouts((x) => suivre(x, 'agents', a.id))}>
-                    <span className="cg-figure" aria-hidden="true">{a.figure}</span>
-                    <b>{a.nom}</b>
-                    <small>{a.role}</small>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {proposees.length > 0 && (
-              <ul className="cg-entreprises" aria-label={t.vitrine.entreprises}>
-                {proposees.map((e) => (
-                  <li key={e.cle}>
-                    <button type="button" aria-pressed={g.entreprises.includes(e.cle)} onClick={() => changerGouts((x) => suivre(x, 'entreprises', e.cle))}>
-                      {e.logo && <span className="tf-logo" aria-hidden="true">{e.logo}</span>}
-                      <bdi dir="ltr">{e.nom}</bdi>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+          <ChoixGouts agents={agents} entreprises={proposees} titre={l.choisir} libelleEntreprises={t.vitrine.entreprises} />
           {pret && (recents === null ? (
             <Attente libelle={l.chargement} />
           ) : recents === 'erreur' ? (
@@ -193,5 +168,38 @@ export function FilVivant({ langue, agents, entreprises, force = null, children 
         </div>
       )}
     </>
+  );
+}
+
+/** Ce que l'on suit : les six agents, puis des entreprises. Partagé par « Pour vous » et par la page Notifications. */
+export function ChoixGouts({ agents, entreprises, titre, libelleEntreprises }: { agents: AgentDuFil[]; entreprises: EntrepriseDuFil[]; titre: string; libelleEntreprises: string }) {
+  const g = useGouts();
+  return (
+    <section className="choix-gouts" aria-labelledby="choix-gouts-titre">
+      <h2 id="choix-gouts-titre">{titre}</h2>
+      <ul className="cg-agents">
+        {agents.map((a) => (
+          <li key={a.id} style={{ '--c': a.couleur } as Style}>
+            <button type="button" aria-pressed={g.agents.includes(a.id)} onClick={() => changerGouts((x) => suivre(x, 'agents', a.id))}>
+              <span className="cg-figure" aria-hidden="true">{a.figure}</span>
+              <b>{a.nom}</b>
+              <small>{a.role}</small>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {entreprises.length > 0 && (
+        <ul className="cg-entreprises" aria-label={libelleEntreprises}>
+          {entreprises.map((e) => (
+            <li key={e.cle}>
+              <button type="button" aria-pressed={g.entreprises.includes(e.cle)} onClick={() => changerGouts((x) => suivre(x, 'entreprises', e.cle))}>
+                {e.logo && <span className="tf-logo" aria-hidden="true">{e.logo}</span>}
+                <bdi dir="ltr">{e.nom}</bdi>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
