@@ -190,3 +190,48 @@ describe('état et coûts', () => {
     expect(couts.par_jour).toEqual([{ jour: '2026-11-03', micro_usd: 500 }, { jour: '2026-11-02', micro_usd: 700 }]);
   });
 });
+
+describe('plafond du mois (2026-12-06)', () => {
+  // Le plafond total n'est plus fourni : le cycle le calcule. Plafond du mois : 1 $.
+  const { CURATION_PLAFOND_TOTAL_USD: _total, ...sansTotal } = PLAFONDS;
+  const ENV = { ...sansTotal, CURATION_PLAFOND_MOIS_USD: '1.00' };
+  const depenseLe = (quand: string, microUsd: number, essai: number) =>
+    t.database.client.execute(`insert into llm_call (run_id, news_item_id, stage, attempt, model, prompt_version, status, reserved_micro_usd, actual_micro_usd, started_at) values ('r', 1, 'redaction', ${essai}, 'deepseek-flash', 't1', 'reussi', ${microUsd}, ${microUsd}, '${quand}')`);
+  const recu = (appels: { nom: string; env: Record<string, string> }[], nom: string, cle: string) => appels.find((a) => a.nom === nom)?.env[cle];
+
+  it('remplace le plafond cumulé : les étapes payantes tournent sans lui et reçoivent un total calculé', async () => {
+    await ajouterActualite(t.database.client, 1);
+    await depenseLe('2026-10-15T10:00:00.000Z', 3_000_000, 1);
+    await depenseLe('2026-11-01T10:00:00.000Z', 100_000, 2);
+    const f = faux();
+    await lancerCycle({ database: t.database, executer: f.executer, env: ENV, confirme: true, maintenant: () => '2026-11-03T09:00:00.000Z' });
+    // Dépense de toujours 3,10 $ ; la rédaction peut encore dépenser 0,15 $ aujourd'hui, la traduction 0,20 $.
+    expect(recu(f.appels, 'brouillons', 'CURATION_PLAFOND_TOTAL_USD')).toBe('3.250000');
+    expect(recu(f.appels, 'traduction', 'CURATION_PLAFOND_TOTAL_USD')).toBe('3.300000');
+    // Sans plafond du mois ni plafond total, rien de payant ne tourne.
+    const g = faux();
+    await lancerCycle({ database: t.database, executer: g.executer, env: sansTotal, confirme: true, maintenant: () => '2026-11-03T10:00:00.000Z' });
+    expect(g.appels.map((a) => a.nom)).not.toContain('brouillons');
+  });
+
+  it('arrête les étapes payantes quand le mois est dépensé, et repart le 1er du mois suivant', async () => {
+    await ajouterActualite(t.database.client, 1);
+    await depenseLe('2026-11-01T10:00:00.000Z', 1_000_000, 1);
+    const f = faux();
+    const bilan = await lancerCycle({ database: t.database, executer: f.executer, env: ENV, confirme: true, maintenant: () => '2026-11-03T09:00:00.000Z' });
+    expect(f.appels.map((a) => a.nom)).not.toContain('brouillons');
+    expect(bilan.etapes.find((e) => e.nom === 'traduction')!.motif).toContain('plafond du mois atteint');
+    const g = faux();
+    await lancerCycle({ database: t.database, executer: g.executer, env: ENV, confirme: true, maintenant: () => '2026-12-01T09:00:00.000Z' });
+    expect(g.appels.map((a) => a.nom)).toContain('brouillons');
+  });
+
+  it('ne donne à une étape que ce qu’il reste du mois', async () => {
+    await ajouterActualite(t.database.client, 1);
+    await depenseLe('2026-11-01T10:00:00.000Z', 980_000, 1);
+    const f = faux();
+    await lancerCycle({ database: t.database, executer: f.executer, env: ENV, confirme: true, maintenant: () => '2026-11-03T09:00:00.000Z' });
+    expect(recu(f.appels, 'brouillons', 'CURATION_PLAFOND_EXECUTION_USD')).toBe('0.020000');
+    expect(recu(f.appels, 'brouillons', 'CURATION_PLAFOND_TOTAL_USD')).toBe('1.000000');
+  });
+});

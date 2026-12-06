@@ -56,3 +56,13 @@ Deux défauts du contrôle existant :
 2. [x] Envoi sur `main`, avec l'accord de l'utilisateur (« Oui, envoie », 2026-12-06).
 3. [ ] Par l'utilisateur : recharge du compte, puis relèvement du plafond total.
 4. [ ] Après une semaine de service : relever la dépense réelle par jour et le nombre de posts restés sans traduction.
+
+## Révision du 2026-12-06 (soir) : plafond par mois à la place du plafond cumulé
+
+**Demande de l'utilisateur** : « 5 dollars par mois max total », puis « fais-toi un auto plafond sans modifier, on doit avancer ».
+
+**Décision** : la chaîne planifiée n'utilise plus la variable de dépôt `CURATION_PLAFOND_TOTAL_USD` (plafond cumulé, à relever à la main). Elle applique `CURATION_PLAFOND_MOIS_USD` = 5,00 $ par mois civil (Europe/Paris), tenu par le cycle (`src/pilotage/pilotage.ts`, `depenseDuMois`) : une étape payante est sautée quand le mois est dépensé, ne reçoit jamais plus que ce qu'il reste du mois, et se voit passer comme plafond total « la dépense de toujours + ce reste ». Le compteur repart de zéro le 1er, sans geste de personne. Le plafond du jour (0,16 $) et la part réservée à la traduction restent en place.
+
+**Compromis** : le garde-fou de dernier recours n'est plus un montant cumulé choisi par l'utilisateur, mais une limite mensuelle écrite dans le dépôt ; la changer demande un commit. Les commandes lancées à la main hors de la chaîne gardent leur plafond total explicite.
+
+**Ce que cela ne règle pas** : le solde du compte DeepSeek. S'il est vide, chaque appel est refusé (402, enregistré à 0 $) et rien n'est rédigé tant que l'utilisateur n'a pas rechargé.

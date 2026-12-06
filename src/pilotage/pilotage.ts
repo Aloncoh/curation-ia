@@ -89,6 +89,19 @@ export async function depenseDuJour(client: Pick<Client, 'execute'>, maintenant:
   return r.rows.filter((x) => jourParis(String(x.started_at)) === jour).reduce((n, x) => n + Number(x.cout), 0);
 }
 
+/**
+ * Plafond par mois (2026-12-06, demande de l'utilisateur : « 5 dollars par mois max total », « fais-toi un auto plafond
+ * sans modifier »). Il remplace le plafond cumulé, qu'il fallait relever à la main chaque mois : la dépense du mois civil
+ * (Europe/Paris) repart de zéro le 1er, sans geste de personne. Rend aussi la dépense de toujours, dont le cycle tire
+ * le plafond total passé à chaque commande payante.
+ */
+export async function depenseDuMois(client: Pick<Client, 'execute'>, maintenant: string): Promise<{ mois: number; total: number }> {
+  const r = await client.execute({ sql: 'select started_at, coalesce(actual_micro_usd, reserved_micro_usd) as cout from llm_call where started_at >= ?', args: [new Date(Date.parse(maintenant) - 33 * 86_400_000).toISOString()] });
+  const mois = jourParis(maintenant).slice(0, 7);
+  const t = await client.execute('select coalesce(sum(coalesce(actual_micro_usd, reserved_micro_usd)), 0) as total from llm_call');
+  return { mois: r.rows.filter((x) => jourParis(String(x.started_at)).slice(0, 7) === mois).reduce((n, x) => n + Number(x.cout), 0), total: Number(t.rows[0]!.total) };
+}
+
 /** Sources à collecter maintenant : jamais réussies, ou dont le dernier succès dépasse leur intervalle. */
 export async function sourcesDues(client: Pick<Client, 'execute'>, maintenant: string): Promise<string[]> {
   const r = await client.execute('select id, last_success_at, reessai_apres from source');
@@ -152,12 +165,16 @@ export async function lancerCycle(o: OptionsCycle): Promise<BilanCycle> {
       bilan.statut = 'pause';
       break;
     }
-    const manquantes = (etape.exige ?? []).map((v) => variableExigee(v, o.env)).filter((v) => !o.env[v]?.trim());
+    // Avec un plafond par mois, le plafond total n'est plus une variable à fournir : le cycle le calcule pour chaque étape.
+    const parMois = Boolean(o.env.CURATION_PLAFOND_MOIS_USD?.trim());
+    const manquantes = (etape.exige ?? []).map((v) => variableExigee(v, o.env)).filter((v) => !o.env[v]?.trim() && !(parMois && v === 'CURATION_PLAFOND_TOTAL_USD'));
     if (manquantes.length) { resultat('sautee', `variables absentes : ${manquantes.join(', ')}`); continue; }
     if (etape.nom === 'collecte' && bilan.sources_dues.length === 0) { resultat('sautee', 'aucune source due'); continue; }
     if (etape.payante && soldeEpuise) { resultat('sautee', `${MOTIF_SOLDE_EPUISE} (constaté plus tôt dans ce cycle)`); continue; }
     // Ce que l'étape peut encore dépenser aujourd'hui, en µ$ ; null pour une étape gratuite.
     let reste: number | null = null;
+    // Plafond total passé à la commande quand le plafond par mois est en service : la dépense de toujours, plus ce reste.
+    let totalAutorise: number | null = null;
     if (etape.payante) {
       const plafond = Math.floor(Number(o.env.CURATION_PLAFOND_JOUR_USD) * 1_000_000);
       const depense = await depenseDuJour(o.database.client, debut);
@@ -166,6 +183,14 @@ export async function lancerCycle(o: OptionsCycle): Promise<BilanCycle> {
       const plafondEtape = etape.nom === 'traduction' ? plafond : Math.floor(plafond * (1 - PART_RESERVEE_TRADUCTION));
       if (depense >= plafondEtape) { resultat('sautee', `part du jour réservée à la traduction (${depense} µ$ sur ${plafondEtape} hors traduction)`); continue; }
       reste = plafondEtape - depense;
+      if (parMois) {
+        const plafondMois = Math.floor(Number(o.env.CURATION_PLAFOND_MOIS_USD) * 1_000_000);
+        if (!Number.isFinite(plafondMois) || plafondMois <= 0) { resultat('sautee', 'plafond du mois invalide'); continue; }
+        const d = await depenseDuMois(o.database.client, debut);
+        if (d.mois >= plafondMois) { resultat('sautee', `plafond du mois atteint (${d.mois} µ$ sur ${plafondMois})`); continue; }
+        reste = Math.min(reste, plafondMois - d.mois);
+        totalAutorise = d.total + reste;
+      }
     }
     const derniere = precedent?.dernieres?.[etape.nom] ?? null;
     if (etape.cadenceMinutes && derniere && Date.parse(debut) - Date.parse(derniere) < etape.cadenceMinutes * 60_000) { resultat('sautee', `déjà faite à ${derniere}`); continue; }
@@ -178,6 +203,7 @@ export async function lancerCycle(o: OptionsCycle): Promise<BilanCycle> {
       const parExecution = Math.floor(Number(o.env.CURATION_PLAFOND_EXECUTION_USD) * 1_000_000);
       if (parExecution > 0 && reste < parExecution) env.CURATION_PLAFOND_EXECUTION_USD = (reste / 1_000_000).toFixed(6);
     }
+    if (totalAutorise !== null) env.CURATION_PLAFOND_TOTAL_USD = (totalAutorise / 1_000_000).toFixed(6);
     try {
       const { code } = await o.executer(etape, env);
       // Solde du fournisseur épuisé (2026-11-12) : le bilan le dit au lieu de « code de sortie 1 », et les étapes payantes
