@@ -33,3 +33,155 @@
   & .membre-suppression summary { cursor: pointer; color: var(--alerte); font: 600 .95rem/1.3 var(--v-texte); }
   & .membre-suppression form { display: grid; gap: 10px; margin-top: 10px; }
 }
+
+/* Écran d'inscription (2026-12-06). Demandes de l'utilisateur, dans l'ordre : « trop basique », « des couleurs »,
+   « montrer que c'est complet » ; puis « le fond doit être immergé, des mascottes agents autour doivent apparaître ».
+   Le fond est la scène : nuit aubergine sur tout l'écran, une lueur aux six couleurs des agents qui tourne lentement,
+   des ondes qui partent du centre. Le formulaire est au milieu, sur une carte claire. Les six agents apparaissent l'un
+   après l'autre autour de lui — trois de chaque côté sur ordinateur, trois au-dessus et trois dessous sur téléphone —
+   chacun dans le halo de sa couleur (--c), avec son nom et sa spécialité. Le fond et les agents restent en place
+   pendant que le formulaire défile. Sans mouvement (réglage de l'appareil ou du site) : tout est là, immobile. */
+/* Un sixième du cycle par agent : entrée de profil, pause, un tour complet, pause, sortie de profil. */
+@keyframes insc-tour {
+  0% { opacity: 0; transform: rotateY(-90deg) scale(.82); }
+  2.4% { opacity: 1; transform: rotateY(0deg) scale(1); }
+  6% { opacity: 1; transform: rotateY(0deg) scale(1); }
+  12.5% { opacity: 1; transform: rotateY(360deg) scale(1); }
+  14.4% { opacity: 1; transform: rotateY(360deg) scale(1); }
+  16.6%, 100% { opacity: 0; transform: rotateY(450deg) scale(.82); }
+}
+@keyframes insc-apparait {
+  from { opacity: 0; transform: translateY(46px) scale(.5); filter: blur(8px); }
+  60% { opacity: 1; filter: blur(0); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+@keyframes insc-tourne { to { rotate: 1turn; } }
+@keyframes insc-onde { from { transform: scale(.4); opacity: 0; } 20% { opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
+@keyframes insc-halo { from { opacity: .6; scale: .92; } to { opacity: 1; scale: 1.08; } }
+
+/* Le fond de la page elle-même, pour que rien de clair n'apparaisse quand on tire au-delà du bord. */
+html:has(.inscription-ecran) { background: #140e22; }
+
+.vitrine.inscription-ecran {
+  --nuit: #140e22;
+  position: relative; isolation: isolate; display: grid; justify-items: center; min-height: 100dvh; background: var(--nuit);
+
+  /* Le fond. La lueur est petite et agrandie : le flou n'est calculé qu'une fois, puis elle ne fait que tourner. */
+  & .insc-fond { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+  & .insc-fond::after { content: ""; position: absolute; inset: 0; background: radial-gradient(74% 66% at 50% 50%, rgba(20, 14, 34, .78) 0%, rgba(20, 14, 34, .26) 60%, rgba(20, 14, 34, .86) 100%); }
+  & .insc-lueur {
+    position: absolute; left: 50%; top: 50%; width: 62vmax; aspect-ratio: 1; margin: -31vmax 0 0 -31vmax; border-radius: 50%;
+    background: conic-gradient(from 20deg, #1fa77a, #e8732f, #2f8fd8, #9a5cf0, #d99a12, #12a6a0, #1fa77a);
+    filter: blur(56px); opacity: .8; scale: 2.3; animation: insc-tourne 80s linear infinite;
+  }
+  & .insc-onde {
+    position: absolute; left: 50%; top: 50%; z-index: 1; width: 120vmin; aspect-ratio: 1; margin: -60vmin 0 0 -60vmin; border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, .15); animation: insc-onde 12s linear infinite; animation-delay: calc(var(--i) * -4s);
+  }
+
+  /* Le formulaire, au centre : il ne couvre que sa colonne, pour laisser les agents cliquables de chaque côté. */
+  & .insc-form { position: relative; z-index: 2; display: grid; align-content: center; justify-items: center; gap: 18px; width: min(100%, 508px); min-height: 100dvh; padding: 24px; }
+  & .insc-form:focus { outline: none; }
+  & .insc-marque { display: inline-flex; align-items: center; gap: 10px; color: #fff; font: 800 1.3rem/1 var(--v-texte); letter-spacing: -.02em; text-decoration: none; }
+  & .insc-marque .bonhomme { width: 38px; height: 38px; flex: none; }
+  & .membre-carte {
+    position: relative; width: 100%; margin: 0; gap: 11px; padding: 28px 26px 22px; overflow: hidden; border-color: transparent;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, .1), 0 44px 90px -36px rgba(0, 0, 0, .8), 0 0 130px -30px rgba(154, 92, 240, .6);
+  }
+  & .membre-carte h1 { font-size: clamp(1.7rem, 2.5vw, 2.15rem); }
+  & .membre-form { gap: 9px; margin-top: 0; }
+  & .membre-fournisseur { height: 46px; }
+  /* Les six couleurs des agents, en bandeau : le même ordre que l'anneau du logo. */
+  & .insc-couleurs { position: absolute; inset: 0 0 auto; display: flex; height: 8px; }
+  & .insc-couleurs i { flex: 1; }
+
+  /* Manège (« un agent qui tourne, puis changement avec une autre mascotte ») : les six agents sont empilés ; chacun a
+     son tour — il arrive, fait un tour complet sur lui-même, puis s'efface devant le suivant, dans sa couleur. */
+  & .insc-manege { position: relative; height: 106px; perspective: 800px; }
+  & .manege-tour { position: absolute; inset: 0; display: grid; justify-items: center; align-content: center; gap: 4px; opacity: 0; animation: insc-tour 21s cubic-bezier(.45, 0, .2, 1) infinite; animation-delay: calc(var(--i) * 3.5s); }
+  & .manege-tour::before { content: ""; position: absolute; inset: -4% 20%; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 44%, transparent), transparent); }
+  & .manege-tour .perso { height: 78px; cursor: default; }
+  & .manege-tour .nom-perso { display: none; }
+  & .manege-tour b { color: color-mix(in srgb, var(--c) 78%, #15131b); font: 800 .95rem/1 var(--v-texte); letter-spacing: -.01em; }
+
+  /* E-mail et mot de passe. */
+  & .membre-champ { display: grid; gap: 5px; color: var(--f-texte); font: 600 .86rem/1.2 var(--v-texte); }
+  & .membre-champ input { height: 44px; padding: 0 14px; border: 1px solid var(--f-trait); border-radius: 14px; background: #fff; color: #15131b; font: 400 1rem/1 var(--v-texte); }
+  & .membre-champ input:focus-visible { outline: 2px solid var(--f-accent); outline-offset: 1px; border-color: transparent; }
+  & .membre-champ input:disabled { background: color-mix(in srgb, var(--f-trait) 45%, #fff); cursor: not-allowed; }
+  & .membre-champ small { color: var(--f-pied); font: 400 .8rem/1.3 var(--v-texte); }
+  & .membre-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  & .membre-actions .membre-bouton { justify-self: stretch; height: 46px; padding: 0 12px; }
+  & .membre-bouton.plein { border-color: transparent; background: var(--f-accent); color: #fff; }
+  & .membre-bouton.plein:hover:not(:disabled) { background: #4535ad; }
+  & .membre-bouton:disabled { cursor: not-allowed; opacity: .5; }
+  & .insc-ou { display: flex; align-items: center; gap: 12px; margin: 2px 0; color: var(--f-pied); font-size: .86rem; }
+  & .insc-ou::before, & .insc-ou::after { content: ""; flex: 1; height: 1px; background: var(--f-trait); }
+
+  /* Sous la carte : les rubriques du réseau, chacune avec la pastille d'un agent. */
+  & .insc-rubriques { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  & .insc-rubriques a { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px; border-radius: 999px; background: rgba(255, 255, 255, .1); color: #fff; font: 600 .86rem/1 var(--v-texte); text-decoration: none; transition: background-color .2s; }
+  & .insc-rubriques a::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+  & .insc-rubriques a:hover { background: rgba(255, 255, 255, .2); }
+  & .insc-marque:focus-visible, & .insc-rubriques a:focus-visible, & .autour-agent:focus-visible { outline-color: #fff; }
+
+  /* Les agents autour du formulaire. Trois colonnes : marge, formulaire, marge ; trois agents par marge, un par tiers
+     de hauteur. --h : hauteur du personnage (selon l'écran, bornée) ; --l : largeur de sa place ; --p le pousse dans la
+     marge sans jamais le faire passer sous le formulaire. */
+  & .insc-autour { position: fixed; inset: 0; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) min(100%, 508px) minmax(0, 1fr); pointer-events: none; }
+  & .insc-autour ul { display: grid; grid-template-rows: repeat(3, minmax(0, 1fr)); align-items: center; margin: 0; padding: 4vh 0; list-style: none; }
+  & .insc-autour .gauche { grid-column: 1; }
+  & .insc-autour .droite { grid-column: 3; }
+  & .insc-autour li {
+    --h: calc(clamp(92px, min(12.5vw, 19vh), 186px) * var(--t, 1)); --l: calc(var(--h) * 1.32);
+    position: relative; isolation: isolate; width: var(--l); margin-inline-start: calc((100% - var(--l)) * var(--p, .5)); translate: 0 var(--dy, 0);
+    animation: insc-apparait .95s cubic-bezier(.2, .9, .3, 1.2) both; animation-delay: calc(.3s + var(--o) * .3s);
+  }
+  & .insc-autour li::before {
+    content: ""; position: absolute; inset: -24% -16% 10%; z-index: -1; border-radius: 50%;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 66%, transparent), transparent);
+    animation: insc-halo 4.6s ease-in-out infinite alternate; animation-delay: calc(var(--o) * -.9s);
+  }
+  & .autour-agent { display: grid; justify-items: center; gap: 6px; color: #fff; text-align: center; text-decoration: none; pointer-events: auto; border-radius: 18px; }
+  & .autour-agent .perso { height: var(--h); }
+  & .autour-agent .nom-perso { display: none; }
+  & .autour-agent .corps-img { filter: drop-shadow(0 18px 22px rgba(0, 0, 0, .5)); }
+  & .autour-agent:hover .perso, & .autour-agent:focus-visible .perso { --saut: -10px; --taille: 1.08; }
+  & .autour-agent b { font: 800 1.02rem/1 var(--v-texte); letter-spacing: -.01em; }
+  & .autour-agent small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: color-mix(in srgb, var(--c) 36%, #fff); font: 500 .8rem/1.3 var(--v-texte); }
+
+  /* Téléphone : pas de marge sur les côtés. Trois agents au-dessus de la carte, trois sous les rubriques. */
+  @media (max-width: 900px) {
+    & .insc-form { align-content: start; min-height: 0; padding: 18px 14px 22px; }
+    & .membre-carte { margin-top: 116px; }
+    & .insc-manege { height: 92px; }
+    & .manege-tour .perso { height: 66px; }
+    & .insc-autour { position: static; display: block; width: 100%; padding: 4px 0 34px; }
+    & .insc-autour ul { grid-template-rows: none; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; justify-items: center; padding: 0 8px; }
+    & .insc-autour .gauche { position: absolute; top: 66px; inset-inline: 0; z-index: 2; height: 112px; }
+    & .insc-autour li { --h: calc(76px * var(--t, 1)); width: auto; margin: 0; translate: none; }
+    & .autour-agent { gap: 5px; }
+    & .autour-agent b { font-size: .86rem; }
+    & .autour-agent small { display: none; }
+  }
+}
+
+/* Moins de mouvement (réglage de l'appareil, puis réglage du site) : le fond ne tourne plus, les ondes disparaissent,
+   les agents sont déjà là, et le manège devient une rangée fixe des six. */
+@media (prefers-reduced-motion: reduce) {
+  .vitrine.inscription-ecran {
+    & .insc-lueur, & .insc-autour li, & .insc-autour li::before { animation: none; }
+    & .insc-onde { display: none; }
+    & .insc-manege { display: flex; justify-content: center; gap: 8px; height: auto; }
+    & .manege-tour { position: static; opacity: 1; animation: none; }
+    & .manege-tour::before, & .manege-tour b { display: none; }
+    & .manege-tour .perso { height: 46px; animation: none; }
+  }
+}
+html.mouvement-reduit .vitrine.inscription-ecran {
+  & .insc-onde { display: none; }
+  & .insc-manege { display: flex; justify-content: center; gap: 8px; height: auto; }
+  & .manege-tour { position: static; opacity: 1; }
+  & .manege-tour::before, & .manege-tour b { display: none; }
+  & .manege-tour .perso { height: 46px; }
+}

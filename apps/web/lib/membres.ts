@@ -27,12 +27,20 @@ export const DUREE_CONDITIONS_S = 10 * 60;
 export const APRES_CONNEXION = '/profil';
 export const EN_CAS_D_ERREUR = '/inscription?erreur=1';
 const LONGUEUR_MIN_SECRET = 32;
+/** Mot de passe : dix caractères au moins (la bibliothèque en demande huit par défaut). */
+export const LONGUEUR_MIN_MOT_DE_PASSE = 10;
 
 export interface ConfigurationMembres {
   secret: string;
   /** Origine du site (`https://…`), d'où partent et où reviennent les connexions. */
   url: string;
   fournisseurs: Partial<Record<Fournisseur, { clientId: string; clientSecret: string }>>;
+  /**
+   * Inscription et connexion par e-mail et mot de passe (`CURATION_MEMBRES_EMAIL=oui`, demande de l'utilisateur du
+   * 2026-12-06). Sans service d'envoi d'e-mails, l'adresse n'est pas vérifiée et un mot de passe oublié ne peut pas
+   * être refait : à n'activer en ligne qu'une fois ce point réglé (ADR 0022, révision du même jour).
+   */
+  motDePasse: boolean;
 }
 
 const VARIABLES: Record<Fournisseur, [identifiant: string, secret: string]> = {
@@ -63,7 +71,8 @@ export function configurationMembres(env: Record<string, string | undefined>): C
     const clientSecret = lire(VARIABLES[f][1]);
     if (clientId && clientSecret) fournisseurs[f] = { clientId, clientSecret };
   }
-  return Object.keys(fournisseurs).length > 0 ? { secret, url, fournisseurs } : null;
+  const motDePasse = lire('CURATION_MEMBRES_EMAIL') === 'oui';
+  return Object.keys(fournisseurs).length > 0 || motDePasse ? { secret, url, fournisseurs, motDePasse } : null;
 }
 
 /** Le lien vers le fournisseur, sans ses jetons : ils ne servent qu'à lire le profil au moment de la connexion. */
@@ -87,6 +96,8 @@ export function creerAuth(client: Client, config: ConfigurationMembres, versionC
       schema: { user: tables.members, session: tables.memberSessions, account: tables.memberIdentities, verification: tables.memberVerifications },
     }),
     socialProviders: config.fournisseurs,
+    // E-mail et mot de passe : le mot de passe n'est gardé que sous forme d'empreinte, calculée par la bibliothèque.
+    emailAndPassword: { enabled: config.motDePasse, minPasswordLength: LONGUEUR_MIN_MOT_DE_PASSE, autoSignIn: true },
     user: {
       // Remplis par nous à la création (plus bas), jamais par une requête. « Facultatifs » pour la bibliothèque, qui
       // contrôle les champs avant notre garde-fou ; obligatoires en base (colonnes NOT NULL).
@@ -117,7 +128,21 @@ export function creerAuth(client: Client, config: ConfigurationMembres, versionC
       },
       session: { create: { before: async (session) => ({ data: { ...session, ipAddress: null, userAgent: null } }) } },
       account: {
-        create: { before: async (lien) => ({ data: sansJetons(lien) }) },
+        create: {
+          before: async (lien) => {
+            // Un compte créé par mot de passe n'a pas prouvé que l'adresse est la sienne. Tant que c'est le cas, on n'y
+            // rattache pas une connexion GitHub ou Google de la même adresse : sinon, quelqu'un qui aurait créé ce
+            // compte avec l'adresse d'un autre garderait la main dessus.
+            if (lien.providerId !== 'credential') {
+              const deja = await client.execute({
+                sql: "select 1 from member m join member_identity i on i.member_id = m.id where m.id = ? and m.email_verified = 0 and i.provider_id = 'credential' limit 1",
+                args: [String(lien.userId)],
+              });
+              if (deja.rows.length > 0) return false;
+            }
+            return { data: sansJetons(lien) };
+          },
+        },
         update: { before: async (lien) => ({ data: sansJetons(lien) }) },
       },
     },
