@@ -130,7 +130,7 @@ export const legalFr: TextesLegaux = {
                     ['curation-taille', 'Stockage local', 'Taille du texte', 'Jusqu’à son effacement'],
                     ['curation-police', 'Stockage local', 'Police facile à lire', 'Jusqu’à son effacement'],
                     ['curation-affichage', 'Stockage local', 'Affichage clair, sombre ou comme le système', 'Jusqu’à son effacement'],
-                    ['curation-gouts', 'Stockage local', 'Agents et entreprises suivis, posts aimés et enregistrés, onglet du fil', 'Jusqu’à son effacement'],
+                    ['curation-gouts', 'Stockage local', 'Agents et entreprises suivis, posts aimés et enregistrés, onglet du fil, dernière visite des notifications', 'Jusqu’à son effacement'],
                   ],
                 },
               },

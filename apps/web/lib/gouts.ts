@@ -28,9 +28,11 @@ export interface Gouts {
   /** Identifiants des posts enregistrés, du plus récent au plus ancien. */
   gardes: number[];
   onglet: Onglet | null;
+  /** Dernière ouverture de la page Notifications (ISO 8601, UTC) ; null tant qu'elle n'a pas été ouverte en suivant quelque chose. */
+  vuLe: string | null;
 }
 
-export const GOUTS_VIDES: Gouts = Object.freeze({ agents: [], entreprises: [], aimes: [], gardes: [], onglet: null }) as Gouts;
+export const GOUTS_VIDES: Gouts = Object.freeze({ agents: [], entreprises: [], aimes: [], gardes: [], onglet: null, vuLe: null }) as Gouts;
 
 export const MAX_AIMES = 200;
 export const MAX_GARDES = 100;
@@ -61,10 +63,11 @@ export function lireGouts(brut: string | null | undefined): Gouts {
     aimes: aimes.slice(0, MAX_AIMES),
     gardes: uniques(liste(o.gardes).filter(estId)).slice(0, MAX_GARDES),
     onglet: ONGLETS.find((k) => k === o.onglet) ?? null,
+    vuLe: typeof o.vuLe === 'string' && !Number.isNaN(Date.parse(o.vuLe)) ? new Date(o.vuLe).toISOString() : null,
   };
 }
 
-/** Vrai si plus rien n'est à garder : la clé est alors retirée du navigateur. */
+/** Vrai si plus rien n'est à garder : la clé est alors retirée du navigateur. La date des notifications ne compte pas seule. */
 export function sontVides(g: Gouts): boolean {
   return g.agents.length === 0 && g.entreprises.length === 0 && g.aimes.length === 0 && g.gardes.length === 0 && g.onglet === null;
 }
@@ -124,4 +127,38 @@ export function pourVous<P extends Lisible>(publications: readonly P[], g: Gouts
     const raison = raisonDe(p);
     return raison ? [{ p, raison }] : [];
   });
+}
+
+// ——— Notifications sans compte (2026-12-06) : les posts de « Pour vous » parus depuis la dernière ouverture de la page. ———
+
+/** Au-delà, la pastille affiche « 20+ » et la page s'arrête là. */
+export const MAX_NOUVEAUTES = 20;
+
+type Date_ = Pick<Publication, 'date'> & { publie_le?: Publication['publie_le'] };
+
+/** Instant de mise en ligne ; à défaut, le début du jour publié ou prévu. */
+const instantDe = (p: Date_): number | null => {
+  const iso = p.publie_le ?? (p.date ? `${p.date}T00:00:00.000Z` : null);
+  const t = iso ? Date.parse(iso) : Number.NaN;
+  return Number.isNaN(t) ? null : t;
+};
+
+/**
+ * Les nouveautés : les posts de « Pour vous » parus après la dernière ouverture de la page Notifications, dans l'ordre
+ * du fil. Tant que la page n'a jamais été ouverte, tous comptent. Ce sont de vrais posts : rien n'est fabriqué.
+ */
+export function nouveautes<P extends Lisible & Date_>(publications: readonly P[], g: Gouts): { p: P; raison: Raison }[] {
+  const depuis = g.vuLe ? Date.parse(g.vuLe) : null;
+  return pourVous(publications, g)
+    .filter(({ p }) => {
+      if (depuis === null) return true;
+      const t = instantDe(p);
+      return t !== null && t > depuis;
+    })
+    .slice(0, MAX_NOUVEAUTES);
+}
+
+/** Note l'ouverture de la page Notifications. Rien n'est noté tant que le visiteur ne suit rien. */
+export function marquerVu(g: Gouts, maintenant: Date): Gouts {
+  return aChoisi(g) ? { ...g, vuLe: maintenant.toISOString() } : g;
 }

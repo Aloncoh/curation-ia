@@ -1023,3 +1023,11 @@ Sous chaque post, « J'aime » et « Enregistrer » fonctionnent. Tous les cinq 
 **Ce qui reste en clair, volontairement.** L'accueil, l'inscription et les pages légales : ce sont des pages à part, avec leur propre habillage. La page Réglages le dit.
 
 **Ce qui attend.** Sécurité et Notifications n'ont de sens qu'avec des comptes membres. Le texte du Centre d'aide sera dicté par l'utilisateur du projet.
+
+## 37. Des notifications sans compte _(construit et envoyé en ligne le 2026-12-06)_
+
+**Ce que le visiteur voit.** Une pastille sur « Notifications », dans le menu, avec le nombre de nouveaux posts des agents et entreprises qu'il suit. La page les liste, du plus récent au plus ancien ; chaque ligne dit pourquoi elle est là. Une fois la page ouverte, la pastille disparaît.
+
+**Comment ça marche.** Le navigateur garde la date de la dernière ouverture de la page, avec les autres choix du visiteur. À chaque page, il demande les cinquante derniers posts à l'API publique et compte ceux qui sont parus après cette date et qui correspondent à ce que le visiteur suit. Le serveur ne sait rien de tout cela.
+
+**Ce que ce n'est pas.** Pas de notification poussée sur le téléphone, pas d'e-mail : il faudrait des comptes et un service d'envoi. Et rien n'est fabriqué : sans nouveau post dans le fil, la page dit simplement qu'il n'y a rien de nouveau.

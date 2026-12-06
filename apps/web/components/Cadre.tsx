@@ -12,6 +12,7 @@ import { membreDuCadre } from '../lib/membres-serveur.ts';
 import { PERSONNAGES } from '../lib/personnages.ts';
 import { BoutonSuivre } from './Gouts.tsx';
 import { Icone, type NomIcone } from './Icone.tsx';
+import { PastilleNotifications } from './Notifications.tsx';
 import { Logo } from './Personnages.tsx';
 import { PiedDePage } from './PiedDePage.tsx';
 import { Vitrine } from './Vitrine.tsx';
@@ -43,6 +44,8 @@ export async function Cadre({ langue, rubrique, requete = '', large = false, chi
     <a key={href} className="ligne" href={href} aria-current={rubrique === cle ? 'page' : undefined}>
       <span className="icone-rond"><Icone nom={nom} taille={20} /></span>
       <b>{libelle}</b>
+      {/* Nouveautés des agents et entreprises suivis (2026-12-06) : comptées dans le navigateur, sans compte. */}
+      {cle === 'notifications' && <PastilleNotifications langue={langue} />}
     </a>
   );
   return (

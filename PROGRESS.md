@@ -879,3 +879,18 @@ Constat avant de coder : le réglage « Affichage » était inactif et montrait 
 **Vérifié** : types ; 1 011 tests au vert (61 fichiers), dont 6 nouveaux (`apps/web/tests/reglages.test.tsx` : chaque variable du réseau est redéfinie en sombre, plus de blanc ni de noir en dur sur ses surfaces, l'inscription est épargnée, même règle avant l'affichage et dans le réglage). Dans le navigateur en local, à 1 360 px et 375 px : Réglages, fil (« Tout » et « Pour vous »), page d'un post, recherche, page d'un agent, Vidéos et Notifications en sombre ; le choix tient au rechargement ; « Système » suit l'appareil ; retour à « Clair » sans trace dans le navigateur ; « Tout effacer » avec annulation puis confirmation ; inscription et accueil inchangés avec le thème sombre choisi ; fil en clair identique à avant ; pas de débordement horizontal.
 
 **Non vérifié** : en ligne ; l'anglais et l'hébreu ; Safari et Firefox ; les contrastes mesurés un à un (choisis par calcul sur les couleurs principales, pas audités) ; la page d'un membre connecté et le face à face en sombre. `next build` réussit au second lancement (le premier s'arrête sur l'avis de sécurité connu de Next.js 16.4.4).
+
+## 2026-12-06 — Notifications sans compte (« continue », plan proposé puis : « En ligne directement. Ok. Et au pire, on modifie. »)
+
+La page Notifications n'affichait qu'un état vide. Construite et envoyée sur `main` le même jour, sans passage par une validation en local, à la demande de l'utilisateur.
+
+- **La page** (`Notifications.tsx`) liste les posts parus depuis la dernière ouverture, parmi ceux des agents et entreprises suivis ; chaque ligne dit pourquoi elle est là et mène au post. Qui ne suit rien se voit proposer les six agents. Vingt lignes au plus.
+- **Une pastille** sur « Notifications » dans le menu donne le nombre de nouveautés ; elle disparaît quand la page est ouverte.
+- **Comment** : règle fixe (`lib/gouts.ts`, `nouveautes`), composée dans le navigateur à partir des 50 derniers posts de l'API v1 ; la pastille et la page partagent une seule lecture par page affichée, et seulement si le visiteur suit quelque chose. La date de la dernière ouverture s'ajoute à la clé `curation-gouts` du navigateur (page Cookies mise à jour dans les trois langues) ; elle n'est notée que si le visiteur suit quelque chose. Ce sont de vrais posts : rien n'est fabriqué, rien n'est poussé vers le téléphone ni envoyé par e-mail.
+- Le choix des agents de « Pour vous » est devenu un composant partagé (`ChoixGouts`).
+
+**Vérifié en local** : types ; 1 014 tests au vert, dont 3 nouveaux ; `next build` ; dans le navigateur à 1 360 px, sur la base du poste : invitation à suivre quand rien n'est suivi (rien n'est alors gardé) ; Repo suivi → 20 nouveautés ; date de visite reculée à la main → pastille « 14 » sur le fil, 14 lignes sur la page, pastille effacée ; page rouverte → « Rien de nouveau depuis votre dernière visite » ; aucune erreur de console.
+
+**Non vérifié** : la largeur d'un téléphone ; l'anglais et l'hébreu ; le thème sombre sur cette page ; Safari et Firefox.
+
+**Limite** : tant que le plafond total de la chaîne reste à 3,95 $, aucun post nouveau n'arrive ; après la première ouverture, la page restera donc vide en ligne.
