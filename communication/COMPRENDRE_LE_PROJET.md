@@ -952,3 +952,15 @@ Ce qui est vérifié pour la rubrique : le code par des tests, et l'affichage en
 **D'où vient cette différence.** L'utilisateur trouvait l'accueil lent : « trop de latence, pas assez fluide ». La mesure a montré que le serveur répondait vite et que la page s'affichait en moins d'une demi-seconde ; la gêne venait de la longueur de la page (douze écrans, 197 images, 65 animations) et du « glissement amorti », qui retarde volontairement chaque mouvement de défilement pour l'adoucir. Une version allégée a été construite et montrée. L'utilisateur l'a retenue pour le téléphone et a préféré garder l'accueil d'avant sur ordinateur.
 
 Vérifié en ligne aux deux largeurs (390 px et 1 440 px) juste après l'envoi. Ce qui reste à vérifier : le ressenti sur un vrai téléphone, l'anglais et l'hébreu.
+
+## 32. L'inscription : se connecter avec GitHub ou Google _(page en ligne le 2026-12-06, boutons inactifs ; la connexion n'est pas ouverte)_
+
+**Ce que voit le visiteur.** Une page « Créer un compte » avec deux boutons, « Continuer avec GitHub » et « Continuer avec Google ». Il n'y a pas de mot de passe à créer : le visiteur prouve qui il est chez un service où il a déjà un compte, et ce service le renvoie vers le site. Une case, non cochée au départ, fait accepter les conditions d'utilisation ; sans elle, aucun compte n'est créé. Une fois connecté, sa page de profil montre exactement ce que le site garde sur lui et permet de se déconnecter ou de supprimer son compte, tout de suite et pour de bon.
+
+**Ce que le site garde.** Le nom, l'adresse e-mail, l'adresse de la photo de profil, l'identifiant chez GitHub ou Google, et la date où les conditions ont été acceptées. Il ne garde ni les jetons d'accès du fournisseur, ni l'adresse IP, ni le navigateur.
+
+**Comment c'est fait.** Le protocole (OAuth) est confié à une bibliothèque libre, Better Auth, plutôt que réécrit : c'est le code le plus sensible d'un site. Les comptes vivent dans quatre tables séparées du reste, avec leurs propres migrations. Cette séparation a une raison pratique : la chaîne de publication refuse de tourner quand la base n'est pas à jour, et il ne fallait pas qu'une table de comptes en attente d'accord arrête les publications.
+
+**Tant qu'il n'y a pas de clés**, rien n'est actif : les boutons sont grisés, la page dit « bientôt », et les tables des membres ne sont jamais lues.
+
+**Ce qui est prouvé, et ce qui ne l'est pas.** Des tests rejouent tout le parcours sur une base temporaire avec un GitHub simulé, et le parcours a été refait à la main dans le navigateur avec un membre fictif. Une vraie connexion n'a pas encore été faite : elle demande que l'utilisateur crée lui-même les accès chez GitHub et Google. L'ouverture au public attend aussi la vérification des obligations légales et la mise à jour des pages légales.

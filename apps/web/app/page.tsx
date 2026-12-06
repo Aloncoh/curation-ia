@@ -200,7 +200,7 @@ export default async function Accueil() {
             <h1 className="titre"><span dir="ltr">Curation</span> <Logo t={t} /> <span dir="ltr">AI</span></h1>
             <AccrocheEcrite phrases={phrases} />
             <div className="actions">
-              <button className="bouton principal" type="button" data-compte>{v.creerCompte}</button>
+              <a className="bouton principal" href="/inscription">{v.creerCompte}</a>
               <a className="lien-fil" href="/fil">{v.voirFil} <span aria-hidden="true" className="fleche-sens">→</span></a>
             </div>
             <p className="info" aria-live="polite" />
@@ -493,7 +493,7 @@ export default async function Accueil() {
           <h2 id="rejoindre-titre" className="apparait">{v.rejoindre}</h2>
           <p className="mesure apparait">{v.rejoindreTexte}</p>
           <div className="actions apparait">
-            <button className="bouton principal" type="button" data-compte>{v.creerCompte}</button>
+            <a className="bouton principal" href="/inscription">{v.creerCompte}</a>
             <a className="lien-fil" href="/fil">{v.voirFil} <span aria-hidden="true" className="fleche-sens">→</span></a>
           </div>
           <p className="info" aria-live="polite" />

@@ -24,6 +24,7 @@ La base locale est créée dans `data/curation.db` (non versionnée). Variable o
 | Commande | Effet |
 |---|---|
 | `npm run db:migrate` | crée ou met à jour les tables |
+| `npm run membres:migrate` | crée ou met à jour les tables des comptes membres (dossier `drizzle-membres/`, journal à part, ADR 0022) ; refuse une base distante sans `--base-en-ligne` |
 | `npm run collect` | collecte les sources actives (mode réel) |
 | `npm run status` | pause, volumes, sources, dernières exécutions |
 | `npm run export` | écrit `exports/source-documents.json`, lisible |

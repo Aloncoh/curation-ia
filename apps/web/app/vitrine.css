@@ -345,7 +345,7 @@ html.curseur-actif .vitrine .curseur.visible { opacity: 1; }
   & .cadre-entete .champ { flex: 1; max-width: 560px; margin: 0; }
   & .champ input { flex: 1; min-width: 0; border: 0; background: none; color: var(--f-texte); font: inherit; outline: none; }
   & .champ:focus-within { border-color: var(--f-accent); background: #fff; }
-  & .cadre-compte { margin-inline-start: auto; height: 42px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--f-accent); color: #fff; font: 600 .95rem/1 var(--v-texte); cursor: pointer; transition: background-color .15s, transform .1s; }
+  & .cadre-compte { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; margin-inline-start: auto; height: 42px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--f-accent); color: #fff; font: 600 .95rem/1 var(--v-texte); cursor: pointer; transition: background-color .15s, transform .1s; }
   & .cadre-compte:hover { background: #4535ad; }
   & .cadre-compte:active, & .suivre-x:active, & .bouton-contour:active { transform: scale(.97); }
   & .cadre-entete .info { flex-basis: 100%; margin: 0; color: var(--f-pied); font-size: .85rem; min-height: 0; }
