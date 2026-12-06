@@ -98,6 +98,10 @@ export const en = {
     titre: 'Post',
     introuvable: 'Post not found',
     introuvableMessage: 'The link may be old, or the post was removed.',
+    ficheTexte: 'Details, product versions and revision history.',
+    voirProfil: 'View profile',
+    autresSur: (sujet: string) => `More posts about ${sujet}`,
+    plusDe: (nom: string) => `More from ${nom}`,
   },
   profil: {
     publications: 'Posts',

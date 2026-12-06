@@ -97,6 +97,10 @@ export const fr: Textes = {
     titre: 'Publication',
     introuvable: 'Publication introuvable',
     introuvableMessage: 'Le lien est peut-être ancien, ou la publication a été retirée.',
+    ficheTexte: 'Détails, versions du produit et historique des révisions.',
+    voirProfil: 'Voir le profil',
+    autresSur: (sujet: string) => `Autres posts sur ${sujet}`,
+    plusDe: (nom: string) => `Plus de ${nom}`,
   },
   profil: {
     publications: 'Publications',
