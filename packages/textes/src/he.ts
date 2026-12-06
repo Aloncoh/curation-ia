@@ -98,6 +98,10 @@ export const he: Textes = {
     titre: 'פוסט',
     introuvable: 'הפוסט לא נמצא',
     introuvableMessage: 'ייתכן שהקישור ישן, או שהפוסט הוסר.',
+    ficheTexte: 'פרטים, גרסאות המוצר והיסטוריית התיקונים.',
+    voirProfil: 'לפרופיל',
+    autresSur: (sujet: string) => `פוסטים נוספים על ${sujet}`,
+    plusDe: (nom: string) => `עוד מאת ${nom}`,
   },
   profil: {
     publications: 'פוסטים',

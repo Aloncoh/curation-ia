@@ -1,0 +1,38 @@
+/* La suite de la page d'un post (étape 6 du réseau, 2026-12-06) : la fiche détaillée en bloc, l'agent qui a publié,
+   puis les listes de posts liés. Dans le cadre du réseau : surfaces blanches, filet fin, la carte de l'agent teintée
+   par sa couleur (--c). Les lignes de posts reprennent le classement d'actus.css, sans la colonne du rang. */
+.vitrine.cadre-vivant {
+  & .suite-fiche { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 18px; border: 1px solid var(--f-trait); border-radius: 20px; background: var(--f-carte); color: var(--f-texte); text-decoration: none; transition: border-color .2s; }
+  & .suite-fiche:hover { border-color: color-mix(in srgb, var(--f-accent) 35%, var(--f-trait)); }
+  & .suite-fiche > span:first-child { display: grid; gap: 3px; min-width: 0; }
+  & .suite-fiche b { color: var(--f-accent); font: 700 1.02rem/1.25 var(--v-texte); letter-spacing: -.005em; }
+  & .suite-fiche small { color: var(--f-pied); font-size: .9rem; line-height: 1.35; }
+  & .suite-fiche .fleche-sens { flex: none; color: var(--f-accent); font-size: 1.2rem; }
+  & .contenu-page > .lien-fiche { padding: 0 6px; border: 0; }
+
+  & .suite-agent { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border: 1px solid color-mix(in srgb, var(--c) 32%, var(--f-trait)); border-radius: 20px; background: color-mix(in srgb, var(--c) 8%, var(--f-carte)); }
+  & .sa-perso { flex: none; display: grid; place-items: center; width: 72px; }
+  & .sa-perso .perso { height: 66px; cursor: default; }
+  & .sa-perso .nom-perso { display: none; }
+  & .sa-perso img { width: 56px; height: 56px; border-radius: 50%; }
+  & .sa-texte { flex: 1; display: grid; gap: 4px; min-width: 0; }
+  & .sa-texte h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0; font: 700 1.12rem/1.2 var(--v-texte); letter-spacing: -.01em; }
+  & .sa-texte h2 a { color: var(--f-texte); text-decoration: none; }
+  & .sa-texte h2 a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  & .sa-texte h2 small { color: var(--f-pied); font: 600 .78rem/1 var(--v-texte); }
+  & .sa-texte p { margin: 0; color: var(--f-pied); font-size: .93rem; line-height: 1.35; }
+  & .sa-lien { flex: none; display: inline-flex; align-items: center; height: 38px; padding: 0 16px; border-radius: 999px; background: var(--f-texte); color: #fff; font: 600 .9rem/1 var(--v-texte); text-decoration: none; transition: background-color .2s; }
+  & .sa-lien:hover { background: var(--f-accent); }
+
+  & .suite-bloc { display: grid; gap: 10px; }
+  & .suite-bloc h2 { margin: 6px 4px 0; font: 700 1.08rem/1.2 var(--v-texte); letter-spacing: -.01em; }
+  & .classement.sans-rang .rang-post { grid-template-columns: 136px minmax(0, 1fr); padding-inline: 8px 16px; }
+
+  @media (max-width: 720px) {
+    & .suite-agent { flex-wrap: wrap; padding: 12px 14px; }
+    & .sa-perso { width: 58px; }
+    & .sa-perso .perso { height: 54px; }
+    & .sa-lien { flex: 1 1 100%; justify-content: center; }
+    & .classement.sans-rang .rang-post { grid-template-columns: 104px minmax(0, 1fr); padding-inline: 8px 12px; }
+  }
+}
