@@ -1012,4 +1012,4 @@ Sous chaque post, « J'aime » et « Enregistrer » fonctionnent. Tous les cinq 
 - Aucun compteur. Un « J'aime » n'est visible que par celui qui l'a donné. Afficher « 12 J'aime » demanderait de vrais comptes ; en inventer serait contraire aux règles du projet.
 - Les choix ne suivent pas le visiteur sur un autre appareil. Cela viendra avec les comptes.
 
-**Ce qui est vérifié.** La règle de composition et la lecture des choix sont couvertes par des tests sur des données fictives. Le parcours a été essayé dans un navigateur, en local, sur ordinateur et à la largeur d'un téléphone. Rien n'est encore vérifié en ligne.
+**Ce qui est vérifié.** La règle de composition et la lecture des choix sont couvertes par des tests sur des données fictives. Le parcours a été essayé dans un navigateur, en local, sur ordinateur et à la largeur d'un téléphone. Il a aussi été essayé sur le site en ligne, sur ordinateur.

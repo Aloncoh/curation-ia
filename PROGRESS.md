@@ -859,3 +859,5 @@ Budget d'abord : l'utilisateur précise « 5 dollars par mois max total », puis
 **Non vérifié** : l'anglais et l'hébreu (textes écrits, hébreu à faire relire) ; Safari et Firefox ; lecteur d'écran.
 
 **Limites** : les choix ne suivent pas le visiteur d'un appareil à l'autre (ils attendent les comptes) ; « Pour vous » ne lit que les 50 derniers posts. Le plan n'a pas été soumis avant de coder, la demande étant « continue, ajoute » ; le résultat a été montré en local avant l'envoi.
+
+**Vérifié en ligne le 2026-12-06** (commit `004e1d2`), dans Chrome à 1 654 px, en anglais : les trois onglets ; Nodi suivi → 8 posts sur 50, chacun avec sa raison, et « Suivi » dans la colonne de droite ; « J'aime » et « Enregistrer » gardés, le post retrouvé dans « Enregistrés », l'onglet retenu après rechargement ; quatre cartes d'agents dans le fil ; les deux boutons sur la page d'un post ; la clé `curation-gouts` sur la page Cookies. Le navigateur d'essai a été remis dans son état d'avant. Non vérifié en ligne : la largeur d'un téléphone, le français et l'hébreu.
