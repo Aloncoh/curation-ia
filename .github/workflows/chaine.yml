@@ -61,7 +61,10 @@ jobs:
       # × 0,16 $ = 4,96 $. Un quart de ce plafond est réservé à la traduction (src/pilotage/pilotage.ts).
       CURATION_PLAFOND_EXECUTION_USD: '0.10'
       CURATION_PLAFOND_JOUR_USD: '0.16'
-      CURATION_PLAFOND_TOTAL_USD: ${{ vars.CURATION_PLAFOND_TOTAL_USD }}
+      # Plafond par mois civil (Europe/Paris), tenu par le code depuis le 2026-12-06 (« 5 dollars par mois max total »,
+      # « fais-toi un auto plafond sans modifier ») : il remplace le plafond cumulé de la variable de dépôt
+      # CURATION_PLAFOND_TOTAL_USD, qu'il fallait relever à la main et qui n'est plus lue. Le compteur repart de zéro le 1er.
+      CURATION_PLAFOND_MOIS_USD: '5.00'
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

@@ -900,3 +900,13 @@ La page Notifications n'affichait qu'un état vide. Construite et envoyée sur `
 ## 2026-12-06 — Relecture des ajouts du jour (« ok avançons »)
 
 Relecture en local (même code que `main`) de ce qui n'avait pas été vu : fil (« Pour vous », « Tout », carte d'agent), Notifications et Réglages en hébreu à 375 px en thème sombre, puis Réglages et Notifications en anglais à 1 360 px. Sens de lecture, textes et pastilles corrects, aucun débordement horizontal. Un défaut corrigé et envoyé sur `main` : dans les notifications, le nom de l'agent était écrit deux fois (« Nodi · Vous suivez Nodi »). Non vérifié : Safari et Firefox ; l'hébreu reste à faire relire par un locuteur natif.
+
+## 2026-12-06 — Plafond par mois automatique (« fais-toi un auto plafond sans modifier, on doit avancer »)
+
+L'utilisateur constate le retard du fil (« tu ne parles pas de Gemini 4 Hydrogen, Fable 5.2, les derniers ») : la chaîne ne rédige plus rien depuis 00:25 UTC, plafond cumulé atteint. Il demande un plafond automatique, sans geste de sa part.
+
+- `chaine.yml` : `CURATION_PLAFOND_MOIS_USD` = 5,00 $ remplace la variable de dépôt du plafond cumulé, qui n'est plus lue.
+- `lancerCycle` : dépense du mois civil (Europe/Paris) contrôlée avant chaque étape payante ; reste du mois passé comme plafond d'exécution et plafond total à la commande. Révision de l'ADR 0023.
+- 1 017 tests au vert, dont 3 nouveaux (mois dépensé, reprise le 1er, reste du mois).
+
+**Non vérifié** : un passage réel de la chaîne ; le solde du compte DeepSeek (s'il est vide, les appels seront refusés et rien ne sera rédigé).
