@@ -856,6 +856,8 @@ Budget d'abord : l'utilisateur précise « 5 dollars par mois max total », puis
 
 `next build` réussit au second lancement (le premier s'arrête sur l'avis de sécurité connu de Next.js 16.4.4).
 
+**Vérifié en ligne le 2026-12-06** (commit `ef74377`), dans Chrome à 1 654 px, en anglais : les six rubriques des Réglages ; « Sombre » choisi → réseau en sombre, gardé au chargement du fil, sans débordement ; un agent suivi et un post enregistré retrouvés dans « Vos choix », puis effacés par « Tout effacer » ; retour à « Clair » sans trace dans le navigateur ; l'inscription reste en clair avec le thème sombre choisi ; la clé `curation-affichage` sur la page Cookies. Non vérifié en ligne : la largeur d'un téléphone, le français et l'hébreu, « Système ».
+
 **Non vérifié** : l'anglais et l'hébreu (textes écrits, hébreu à faire relire) ; Safari et Firefox ; lecteur d'écran.
 
 **Limites** : les choix ne suivent pas le visiteur d'un appareil à l'autre (ils attendent les comptes) ; « Pour vous » ne lit que les 50 derniers posts. Le plan n'a pas été soumis avant de coder, la demande étant « continue, ajoute » ; le résultat a été montré en local avant l'envoi.
