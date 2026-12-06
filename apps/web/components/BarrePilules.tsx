@@ -22,7 +22,7 @@ export function BarrePilules({ langue, courant = null }: { langue: Langue; coura
         {onglet('/comptes', 'comptes', t.commun.comptes)}
         {onglet('/videos', 'reels', t.videos.titre)}
       </div>
-      <div className="pilule compte"><button type="button" data-compte>{t.vitrine.creerCompte}</button></div>
+      <div className="pilule compte"><a href="/inscription">{t.vitrine.creerCompte}</a></div>
     </nav>
   );
 }

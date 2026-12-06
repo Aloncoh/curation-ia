@@ -8,6 +8,7 @@ import '@fontsource-variable/recursive/full.css';
 import '@fontsource-variable/google-sans-flex/index.css';
 import { LANGUES, NOMS_LANGUES, sensDe, textesDe, type Langue } from '@curation/textes';
 import { choisirLangue } from '../app/actions.ts';
+import { membreDuCadre } from '../lib/membres-serveur.ts';
 import { PERSONNAGES } from '../lib/personnages.ts';
 import { Icone, type NomIcone } from './Icone.tsx';
 import { Logo } from './Personnages.tsx';
@@ -33,6 +34,8 @@ export function ChoixLangue({ langue }: { langue: Langue }) {
 
 export async function Cadre({ langue, rubrique, requete = '', large = false, children }: { langue: Langue; rubrique: Rubrique; requete?: string; large?: boolean; children: ReactNode }) {
   const t = textesDe(langue);
+  // Membre connecté (ADR 0022) : `null` tant que la connexion n'est pas configurée ou sans cookie de session.
+  const membre = await membreDuCadre();
   const lien = (href: string, nom: NomIcone, libelle: string, cle: Rubrique) => (
     <a key={href} className="ligne" href={href} aria-current={rubrique === cle ? 'page' : undefined}>
       <span className="icone-rond"><Icone nom={nom} taille={20} /></span>
@@ -63,9 +66,19 @@ export async function Cadre({ langue, rubrique, requete = '', large = false, chi
         </div>
         <aside className="colonne-droite" aria-label={t.commun.comptesASuivre}>
           <section className="encart-rejoindre">
-            <h2>{t.vitrine.rejoindre}</h2>
-            <p>{t.vitrine.rejoindreTexte}</p>
-            <button className="cadre-compte" type="button" data-compte>{t.vitrine.creerCompte}</button>
+            {membre ? (
+              <>
+                <h2 dir="auto">{membre.nom}</h2>
+                <p>{t.membre.aVenir}</p>
+                <a className="cadre-compte" href="/profil">{t.membre.titre}</a>
+              </>
+            ) : (
+              <>
+                <h2>{t.vitrine.rejoindre}</h2>
+                <p>{t.vitrine.rejoindreTexte}</p>
+                <a className="cadre-compte" href="/inscription">{t.vitrine.creerCompte}</a>
+              </>
+            )}
             <p className="info" aria-live="polite" />
           </section>
           <section className="encart-agents">

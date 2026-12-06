@@ -26,6 +26,8 @@
     "resume": "node src/cli/resume.ts",
     "db:migrate": "node src/cli/migrate.ts",
     "db:generate": "drizzle-kit generate",
+    "membres:generate": "drizzle-kit generate --config drizzle.membres.config.ts",
+    "membres:migrate": "node src/cli/membres-migrer.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "sonde": "node src/cli/sonde.ts",

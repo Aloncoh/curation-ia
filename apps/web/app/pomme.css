@@ -163,6 +163,9 @@ html.js:not(.mouvement-reduit) .vitrine.pomme .accroche:not(.ecrit-pret) .ecrit 
    2026-12-04 — le top des 24 heures sous le titre, les vidéos, les six agents en grille ; la bande, les rubans, la scène
    fixe et le fond animé ne sont pas affichés (Defilement.tsx et Vitrine.tsx n'y lancent ni glissement amorti ni dessin). */
 .vitrine.pomme {
+  /* « Créer un compte » de la barre : un lien vers /inscription depuis le 2026-12-06, au même aspect que l'ancien bouton. */
+  & .pilule.compte a { height: 28px; padding: 0 14px; background: var(--v-violet-fonce); color: #fff; font-weight: 500; }
+  & .pilule.compte a:hover { background: #4a22c4; color: #fff; }
   & .actus, & .videos-accueil { --f-carte: #fff; --f-trait: #e7e5ee; --f-texte: #15131b; --f-pied: #5f5b6e; --f-accent: #5243c2; gap: 10px; min-width: 0; text-align: start; }
   & .actus { display: none; }
   & .videos-accueil { display: grid; gap: 14px; padding: 4px 0 30px; }
