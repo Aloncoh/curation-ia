@@ -1,0 +1,31 @@
+/* Thème sombre du réseau (2026-12-06, étape 7 « Réglages », plan validé par l'utilisateur : « Oui, lance »).
+   Réglages → Affichage : Système, Clair ou Sombre (Preferences.tsx). Le choix vit dans le navigateur ; la classe
+   `reseau-sombre` est posée sur <html> avant l'affichage par app/layout.tsx, qui suit aussi le système quand il change.
+   Clair reste le défaut : sans choix, rien ne change.
+   Ne sont redéfinies ici que les variables du réseau (vitrine.css) : la nuit aubergine de la page d'inscription, des
+   cartes un ton au-dessus, le violet éclairci pour rester lisible. Les teintes des six agents ne changent pas.
+   Hors périmètre, donc toujours en clair : l'accueil, l'inscription et les pages légales. */
+html.reseau-sombre:has(.vitrine.cadre-vivant:not(.inscription-ecran)) { background: #140e22; color-scheme: dark; }
+
+html.reseau-sombre .vitrine.cadre-vivant:not(.inscription-ecran) {
+  --f-fond: #140e22; --f-cote: #18112a; --f-carte: #1e1632; --f-trait: #33284a; --f-texte: #f3eefb; --f-pied: #b3a9c8;
+  --f-accent: #a993ff; --f-voile: #2a2042; --f-appui: #241b38; --f-coton: #241b38;
+  --f-blanc: #261c3a; --f-inverse: #15102a; --f-vitre: rgba(255, 255, 255, .07); --f-survol: rgba(255, 255, 255, .08); --f-coeur: #ff7aa8;
+  --fond: #140e22; --feutre: #18112a; --coton: #1e1632; --champ: #241b38; --encre: #f3eefb; --pied: #b3a9c8; --trait: #33284a;
+  --survol: rgba(255, 255, 255, .06); --lavande: #a993ff; --lavande-encre: #c7b8ff; --lavande-voile: #2a2042; --violet: #a993ff;
+  --violet-encre: #c7b8ff; --violet-voile: #2a2042; --alerte: #f0a493; --alerte-voile: #3a2420; --focus: #a993ff;
+  --actif-fond: #a993ff; --actif-texte: #15102a; --reel: #6cc58d; --miel: #382f1a; --miel-encre: #f1d58c; --miel-trait: #6b5a2c;
+  --visage: #0e0a18; --flotte: 0 24px 48px -24px rgba(0, 0, 0, .7);
+  color-scheme: dark;
+
+  /* Les cartes se détachent de la nuit : la teinte de l'agent est posée sur la couleur des cartes, pas sur le fond. */
+  & .carte-post { background: color-mix(in srgb, var(--c) 13%, var(--f-carte)); border-color: color-mix(in srgb, var(--c) 38%, transparent); }
+  /* La carte d'un agent, déjà sombre : plus profonde que la page, cernée de sa couleur. */
+  & .annonce-agent { background: #0c0817; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 45%, transparent); }
+  /* Les logos des entreprises sont souvent noirs : ils gardent une pastille claire. */
+  & .tf-logo { background: #efeaf8; color: #15102a; }
+  /* Textes posés sur le violet ou sur l'encre, qui deviennent clairs. */
+  & .membre-bouton.plein, & .yt-pastille { color: var(--f-inverse); }
+  /* Ombres : sur fond sombre, une lueur violette ne se voit plus ; un simple filet suffit. */
+  & .onglets-fil { box-shadow: 0 12px 26px -18px rgba(0, 0, 0, .8); }
+}

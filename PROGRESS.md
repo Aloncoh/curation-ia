@@ -861,3 +861,19 @@ Budget d'abord : l'utilisateur précise « 5 dollars par mois max total », puis
 **Limites** : les choix ne suivent pas le visiteur d'un appareil à l'autre (ils attendent les comptes) ; « Pour vous » ne lit que les 50 derniers posts. Le plan n'a pas été soumis avant de coder, la demande étant « continue, ajoute » ; le résultat a été montré en local avant l'envoi.
 
 **Vérifié en ligne le 2026-12-06** (commit `004e1d2`), dans Chrome à 1 654 px, en anglais : les trois onglets ; Nodi suivi → 8 posts sur 50, chacun avec sa raison, et « Suivi » dans la colonne de droite ; « J'aime » et « Enregistrer » gardés, le post retrouvé dans « Enregistrés », l'onglet retenu après rechargement ; quatre cartes d'agents dans le fil ; les deux boutons sur la page d'un post ; la clé `curation-gouts` sur la page Cookies. Le navigateur d'essai a été remis dans son état d'avant. Non vérifié en ligne : la largeur d'un téléphone, le français et l'hébreu.
+
+## 2026-12-06 — Réglages : affichage clair, sombre ou système, et « Vos choix » (étape 7 du réseau, plan validé : « Oui, lance »)
+
+Constat avant de coder : le réglage « Affichage » était inactif et montrait « Sombre » coché alors que le réseau n'existait qu'en clair ; rien ne montrait ce que le navigateur garde depuis les fils personnalisés.
+
+**Construit en local, puis envoyé sur `main` le même jour (« Oui, envoie »).** Aucun appel payant, aucune migration, aucune dépendance ajoutée.
+
+- **Affichage : Système / Clair / Sombre**, en service sur tout le réseau (`Preferences.tsx`, `app/sombre.css`). Clair reste le défaut et ne garde rien ; les deux autres choix sont gardés dans le navigateur (clé `curation-affichage`, citée sur la page Cookies dans les trois langues). Le thème est posé avant l'affichage (`layout.tsx`) et suit le système quand il change. L'accueil, l'inscription et les pages légales restent en clair, et la page le dit.
+- **Comment** : 23 couleurs écrites en dur dans la portée du réseau de `vitrine.css` sont passées en variables, sans changer l'apparence claire (trois survols mis à part) ; le thème sombre ne fait que redéfinir ces variables : nuit aubergine de la page d'inscription, cartes un ton au-dessus, violet éclairci. Les teintes des six agents ne changent pas.
+- **« Vos choix »** (`VosChoix.tsx`) : agents et entreprises suivis avec de quoi ne plus les suivre, nombre de posts aimés et enregistrés, lien vers « Enregistrés », et « Tout effacer » avec confirmation, qui retire la clé du navigateur.
+- **Votre compte** : lien vers le compte quand un membre est connecté ; sinon la mention d'attente reste. **Cookies** : lien vers la page Cookies.
+- Inchangés : Sécurité et Notifications attendent les comptes ; le Centre d'aide attend le texte de l'utilisateur.
+
+**Vérifié** : types ; 1 011 tests au vert (61 fichiers), dont 6 nouveaux (`apps/web/tests/reglages.test.tsx` : chaque variable du réseau est redéfinie en sombre, plus de blanc ni de noir en dur sur ses surfaces, l'inscription est épargnée, même règle avant l'affichage et dans le réglage). Dans le navigateur en local, à 1 360 px et 375 px : Réglages, fil (« Tout » et « Pour vous »), page d'un post, recherche, page d'un agent, Vidéos et Notifications en sombre ; le choix tient au rechargement ; « Système » suit l'appareil ; retour à « Clair » sans trace dans le navigateur ; « Tout effacer » avec annulation puis confirmation ; inscription et accueil inchangés avec le thème sombre choisi ; fil en clair identique à avant ; pas de débordement horizontal.
+
+**Non vérifié** : en ligne ; l'anglais et l'hébreu ; Safari et Firefox ; les contrastes mesurés un à un (choisis par calcul sur les couleurs principales, pas audités) ; la page d'un membre connecté et le face à face en sombre. `next build` réussit au second lancement (le premier s'arrête sur l'avis de sécurité connu de Next.js 16.4.4).
