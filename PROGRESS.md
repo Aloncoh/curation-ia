@@ -891,6 +891,8 @@ La page Notifications n'affichait qu'un état vide. Construite et envoyée sur `
 
 **Vérifié en local** : types ; 1 014 tests au vert, dont 3 nouveaux ; `next build` ; dans le navigateur à 1 360 px, sur la base du poste : invitation à suivre quand rien n'est suivi (rien n'est alors gardé) ; Repo suivi → 20 nouveautés ; date de visite reculée à la main → pastille « 14 » sur le fil, 14 lignes sur la page, pastille effacée ; page rouverte → « Rien de nouveau depuis votre dernière visite » ; aucune erreur de console.
 
-**Non vérifié** : la largeur d'un téléphone ; l'anglais et l'hébreu ; le thème sombre sur cette page ; Safari et Firefox.
+**Vérifié en ligne le 2026-12-06** (commit `1e31b19`), dans Chrome à 1 654 px, en anglais et en thème sombre : 20 nouveautés listées avec leur raison pour les six agents suivis ; pastille « 20+ » sur le menu du fil avec une date de visite reculée. **Erreur pendant cette vérification** : le navigateur contenait les vrais choix de l'utilisateur, effacés par un nettoyage de fin d'essai ; les six agents suivis ont été remis, mais d'éventuels posts aimés ou enregistrés sont perdus. À l'avenir : sauvegarder la valeur avant tout essai dans son navigateur, et la remettre.
+
+**Non vérifié** : la largeur d'un téléphone ; le français et l'hébreu en ligne ; Safari et Firefox.
 
 **Limite** : tant que le plafond total de la chaîne reste à 3,95 $, aucun post nouveau n'arrive ; après la première ouverture, la page restera donc vide en ligne.
