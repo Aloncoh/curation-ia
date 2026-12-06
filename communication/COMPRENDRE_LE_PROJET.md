@@ -978,3 +978,17 @@ Vérifié en ligne aux deux largeurs (390 px et 1 440 px) juste après l'envoi. 
 **Quand on colle le lien ailleurs.** La page annonce désormais son titre et son résumé, qui sont les textes du post. L'image d'aperçu viendra quand le site aura son nom de domaine.
 
 **Ce qui manque encore.** Les commentaires et les « J'aime » des membres, qui attendent l'ouverture des comptes.
+
+## 34. Combien ça coûte, et comment la dépense est tenue sous 5 $ par mois _(réglé et envoyé en ligne le 2026-12-06 ; la chaîne attend la recharge)_
+
+**Pourquoi le site coûte quelque chose.** La collecte, les contrôles, la publication et le site lui-même ne coûtent rien. Ce qui coûte, c'est le modèle de langage qui trie les actualités, rédige chaque post et le traduit : il est facturé à l'usage. Depuis le début, 3,95 $ ont été dépensés.
+
+**Ce qui s'est passé le 6 décembre.** La chaîne a atteint le plafond total que nous lui avions fixé. Elle s'est arrêtée d'elle-même, comme prévu : plus de nouveau post, plus de traduction. Ce n'est pas une panne, c'est le garde-fou.
+
+**Trois garde-fous, du plus petit au plus grand.** Un plafond par étape (0,10 $), un plafond par jour, un plafond total. Aucun ne dépend du solde du compte chez le fournisseur : même avec de l'argent sur le compte, la chaîne ne dépasse pas ce que nous l'autorisons à dépenser.
+
+**Le nouveau réglage.** Le plafond par jour passe de 0,40 $ à 0,16 $, ce qui fait 4,96 $ au plus sur un mois de 31 jours. Un quart de ce budget est réservé à la traduction, pour qu'un post publié ne reste pas en anglais faute de budget. Les découvertes GitHub, le poste le moins rentable, passent de 6 à 2 par passage.
+
+**Ce que ça change pour le lecteur.** Les jours où il y a beaucoup d'actualités, une partie attendra le lendemain.
+
+**Ce qui n'est pas encore prouvé.** Ces réglages sont testés sur des données fictives, pas sur un passage réel : la chaîne reste à l'arrêt tant que l'utilisateur n'a pas rechargé son compte et relevé le plafond total.

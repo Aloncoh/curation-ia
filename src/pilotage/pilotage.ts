@@ -75,6 +75,13 @@ export interface BilanCycle {
   dernieres?: Record<string, string>;
 }
 
+/**
+ * Part du plafond du jour que seule la traduction peut dépenser (2026-12-06, à la demande de l'utilisateur : rester sous
+ * 5 $ par mois sans publier de post non traduit). La rédaction s'arrête aux trois quarts du plafond ; le quart restant
+ * couvre une cinquantaine de traductions au coût moyen relevé ce jour-là (0,5649 $ pour 701 appels, soit 0,0008 $ l'un).
+ */
+export const PART_RESERVEE_TRADUCTION = 0.25;
+
 /** Dépense enregistrée le jour civil (Europe/Paris) de `maintenant`, réservations sans coût connu comprises. */
 export async function depenseDuJour(client: Pick<Client, 'execute'>, maintenant: string): Promise<number> {
   const r = await client.execute({ sql: 'select started_at, coalesce(actual_micro_usd, reserved_micro_usd) as cout from llm_call where started_at >= ?', args: [new Date(Date.parse(maintenant) - 2 * 86_400_000).toISOString()] });
@@ -149,16 +156,28 @@ export async function lancerCycle(o: OptionsCycle): Promise<BilanCycle> {
     if (manquantes.length) { resultat('sautee', `variables absentes : ${manquantes.join(', ')}`); continue; }
     if (etape.nom === 'collecte' && bilan.sources_dues.length === 0) { resultat('sautee', 'aucune source due'); continue; }
     if (etape.payante && soldeEpuise) { resultat('sautee', `${MOTIF_SOLDE_EPUISE} (constaté plus tôt dans ce cycle)`); continue; }
+    // Ce que l'étape peut encore dépenser aujourd'hui, en µ$ ; null pour une étape gratuite.
+    let reste: number | null = null;
     if (etape.payante) {
       const plafond = Math.floor(Number(o.env.CURATION_PLAFOND_JOUR_USD) * 1_000_000);
       const depense = await depenseDuJour(o.database.client, debut);
       if (!Number.isFinite(plafond) || plafond <= 0) { resultat('sautee', 'plafond du jour invalide'); continue; }
       if (depense >= plafond) { resultat('sautee', `plafond du jour atteint (${depense} µ$ sur ${plafond})`); continue; }
+      const plafondEtape = etape.nom === 'traduction' ? plafond : Math.floor(plafond * (1 - PART_RESERVEE_TRADUCTION));
+      if (depense >= plafondEtape) { resultat('sautee', `part du jour réservée à la traduction (${depense} µ$ sur ${plafondEtape} hors traduction)`); continue; }
+      reste = plafondEtape - depense;
     }
     const derniere = precedent?.dernieres?.[etape.nom] ?? null;
     if (etape.cadenceMinutes && derniere && Date.parse(debut) - Date.parse(derniere) < etape.cadenceMinutes * 60_000) { resultat('sautee', `déjà faite à ${derniere}`); continue; }
     const depart = now();
     const env: Record<string, string> = etape.nom === 'collecte' ? { CURATION_ONLY_SOURCES: bilan.sources_dues.join(',') } : {};
+    // Le plafond du jour est tenu, pas seulement contrôlé à l'entrée (2026-12-06) : une étape payante ne reçoit jamais un
+    // plafond d'exécution supérieur à ce qu'il lui reste pour la journée. Avant, une étape lancée juste sous le plafond
+    // pouvait encore dépenser tout son plafond d'exécution.
+    if (reste !== null) {
+      const parExecution = Math.floor(Number(o.env.CURATION_PLAFOND_EXECUTION_USD) * 1_000_000);
+      if (parExecution > 0 && reste < parExecution) env.CURATION_PLAFOND_EXECUTION_USD = (reste / 1_000_000).toFixed(6);
+    }
     try {
       const { code } = await o.executer(etape, env);
       // Solde du fournisseur épuisé (2026-11-12) : le bilan le dit au lieu de « code de sortie 1 », et les étapes payantes

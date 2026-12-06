@@ -52,11 +52,15 @@ jobs:
       # 5 ; lots réels du 2026-11-10 après motif des sorties illisibles et élagage des éléments secondaires : 1 planifié sur
       # 6 rédigés, les autres « à vérifier » (rien de faux publié), pour 0,063 $ les 10 dépôts notés. Porté à 6 par cycle le
       # 2026-11-11 à la demande de l'utilisateur (90 dépôts en attente) ; les plafonds par cycle, jour et total s'appliquent.
-      CURATION_MAX_DECOUVERTES: '6'
+      # Ramené à 2 par cycle le 2026-12-06 (« Oui, règle-la » : rester sous 5 $ par mois) : c'est le poste le moins
+      # rentable, 15 % de la dépense totale relevée ce jour-là.
+      CURATION_MAX_DECOUVERTES: '2'
       # Plafonds relevés le 2026-11-05 avec l'accord de l'utilisateur (« tu peux déplacer le plafond, je t'autorise ») :
-      # 0,10 $ par cycle (30 actualités et 5 relances tiennent), 0,40 $ par jour. Le total autorisé reste 4 $ (variable du dépôt).
+      # 0,10 $ par cycle (30 actualités et 5 relances tiennent), 0,40 $ par jour. Le total autorisé reste une variable du dépôt.
+      # Plafond du jour ramené à 0,16 $ le 2026-12-06, à la demande de l'utilisateur (« pas plus de 5 par mois ») : 31 jours
+      # × 0,16 $ = 4,96 $. Un quart de ce plafond est réservé à la traduction (src/pilotage/pilotage.ts).
       CURATION_PLAFOND_EXECUTION_USD: '0.10'
-      CURATION_PLAFOND_JOUR_USD: '0.40'
+      CURATION_PLAFOND_JOUR_USD: '0.16'
       CURATION_PLAFOND_TOTAL_USD: ${{ vars.CURATION_PLAFOND_TOTAL_USD }}
     steps:
       - uses: actions/checkout@v5
