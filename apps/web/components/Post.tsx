@@ -193,6 +193,7 @@ export function Post({ p, t, langue, complet = false, raison = null }: { p: Publ
             sources: t.post.sources,
             masquerSources: t.post.masquerSources,
           }}
+          gouts={{ id: p.id, compte: p.compte.id, sujet: sujet?.nom ?? null, l: { jaime: t.vitrine.jaime, enregistrer: t.gouts.enregistrer, surCetAppareil: t.gouts.surCetAppareil } }}
           pageSources={complet ? null : `${lien}#${id}-sources`}
         />
         {complet && <div className="panneau" id={`${id}-sources`} hidden><PanneauSources p={p} t={t} langue={langue} /></div>}

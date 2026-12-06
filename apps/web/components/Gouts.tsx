@@ -1,0 +1,70 @@
+'use client';
+// Boutons qui enregistrent un goût du visiteur dans son navigateur (lib/gouts.ts, demande du 2026-12-06) : « Suivre »
+// un agent ou une entreprise, « J'aime » et « Enregistrer » sur un post. Sans compte et sans compteur : l'état n'est
+// visible que sur cet appareil, et le dit.
+import { useState } from 'react';
+import { aimer, garder, suivre } from '../lib/gouts.ts';
+import { changerGouts, useGouts } from './magasin-gouts.ts';
+
+export interface LibellesSuivre {
+  suivre: string;
+  suivi: string;
+}
+
+export function BoutonSuivre({ type, cle, nom, l, className = 'suivre-x' }: { type: 'agents' | 'entreprises'; cle: string; nom: string; l: LibellesSuivre; className?: string }) {
+  const suivi = useGouts()[type].includes(cle);
+  return (
+    <button type="button" className={className} aria-pressed={suivi} onClick={() => changerGouts((g) => suivre(g, type, cle))}>
+      {suivi ? l.suivi : l.suivre}<span className="sr-only"> {nom}</span>
+    </button>
+  );
+}
+
+export interface LibellesGouts {
+  jaime: string;
+  enregistrer: string;
+  surCetAppareil: string;
+}
+
+/** `texte` : le libellé est écrit à côté de l'icône (barre du fil) ; sinon l'icône seule (page d'un post). */
+export function AimerGarder({ id, compte, sujet, l, annoncer, texte = false }: { id: number; compte: string; sujet: string | null; l: LibellesGouts; annoncer?: (message: string) => void; texte?: boolean }) {
+  const g = useGouts();
+  const aime = g.aimes.some((a) => a.id === id);
+  const garde = g.gardes.includes(id);
+  // L'éclat ne joue qu'après un clic, pas au chargement d'un post déjà aimé.
+  const [eclat, setEclat] = useState<'aimer' | 'garder' | null>(null);
+  return (
+    <>
+      <button
+        type="button"
+        className={`act-aimer${eclat === 'aimer' ? ' eclat' : ''}`}
+        aria-pressed={aime}
+        aria-label={l.jaime}
+        title={texte ? undefined : l.jaime}
+        onAnimationEnd={() => setEclat(null)}
+        onClick={() => {
+          changerGouts((x) => aimer(x, { id, compte, sujet }));
+          if (!aime) { setEclat('aimer'); annoncer?.(l.surCetAppareil); }
+        }}
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill={aime ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" aria-hidden="true"><path d="M12 20s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 7.6 4.3 4.3 0 0 1 19.5 10c0 5.6-7.5 10-7.5 10z" /></svg>
+        {texte && <span>{l.jaime}</span>}
+      </button>
+      <button
+        type="button"
+        className={`act-garder${eclat === 'garder' ? ' eclat' : ''}`}
+        aria-pressed={garde}
+        aria-label={l.enregistrer}
+        title={texte ? undefined : l.enregistrer}
+        onAnimationEnd={() => setEclat(null)}
+        onClick={() => {
+          changerGouts((x) => garder(x, id));
+          if (!garde) { setEclat('garder'); annoncer?.(l.surCetAppareil); }
+        }}
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill={garde ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" aria-hidden="true"><path d="M6.5 4h11v16.5L12 16.6l-5.5 3.9z" /></svg>
+        {texte && <span>{l.enregistrer}</span>}
+      </button>
+    </>
+  );
+}

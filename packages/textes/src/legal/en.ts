@@ -128,10 +128,11 @@ export const legalEn: TextesLegaux = {
                     ['curation-animations', 'Local storage', 'Normal or reduced animations', 'Until cleared'],
                     ['curation-taille', 'Local storage', 'Text size', 'Until cleared'],
                     ['curation-police', 'Local storage', 'Easy-to-read font', 'Until cleared'],
+                    ['curation-gouts', 'Local storage', 'Followed agents and companies, liked and saved posts, feed tab', 'Until cleared'],
                   ],
                 },
               },
-              'Nothing is stored until you choose a language or a setting.',
+              'Nothing is stored until you choose a language or a setting, or use “Follow”, “Like”, “Save” or a feed tab. These choices stay in your browser: they are not sent to the site.',
             ],
           },
           {

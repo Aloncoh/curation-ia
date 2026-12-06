@@ -86,9 +86,12 @@ export function CartePost({ p, t, langue, raison = null }: { p: Publication; t: 
         )}
       </div>
       <BarreActions
+        id={p.id}
+        compte={p.compte.id}
+        sujet={sujet?.nom ?? null}
         lien={lien}
         titre={titre?.texte ?? t.post.publicationDe(p.compte.nom)}
-        l={{ actions: t.post.actions, commenter: v.commenter, jaime: v.jaime, partager: t.post.partager, lienCopie: t.post.lienCopie, aucunCommentaire: t.post.aucunCommentaire, avecCompte: v.avecCompte }}
+        l={{ actions: t.post.actions, commenter: v.commenter, jaime: v.jaime, enregistrer: t.gouts.enregistrer, surCetAppareil: t.gouts.surCetAppareil, partager: t.post.partager, lienCopie: t.post.lienCopie, aucunCommentaire: t.post.aucunCommentaire, avecCompte: v.avecCompte }}
       />
       <p className="cp-mention">{t.post.mentionIA}</p>
     </article>

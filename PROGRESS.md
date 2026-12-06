@@ -838,3 +838,24 @@ DeepSeek Flash, 30 actualités, 34 appels, 0,0125 $ (budget autorisé 4 $). 19 �
 - Restent à l'utilisateur : recharger son compte DeepSeek, puis relever `CURATION_PLAFOND_TOTAL_USD` dans les variables du dépôt. La page de recharge de DeepSeek n'a pas pu être lue (accès réservé aux comptes connectés) : moyens de paiement et minimum non vérifiés.
 - Envoyé sur `main` le 2026-12-06 (« Oui, envoie »), avant la recharge : sans cela, la chaîne serait repartie avec l'ancien plafond de 0,40 $ par jour.
 - Vérifié après l'envoi (commit `d2d905c`) : les deux réglages sont sur `main` (plafond du jour 0,16 $, découvertes 2 par cycle) ; GitHub garde la chaîne planifiée active et ses vérifications automatiques sur ce commit ont réussi ; le site répond. Non vérifié : un cycle réel avec ces réglages. Le prochain cycle s'arrêtera encore sur le plafond total, tant que l'utilisateur ne l'a pas relevé.
+
+## 2026-12-06 — Fils personnalisés, « Suivre », « J'aime », « Enregistrer », agents dans le fil (« ajoute des choses interactives », « des fils personnalisés », « des annonces agréables, sympas, qui donnent envie de scroller »)
+
+Budget d'abord : l'utilisateur précise « 5 dollars par mois max total », puis « sans modifier ». Rien n'est changé : le plafond total reste à 3,95 $, donc la chaîne ne rédige et ne traduit plus rien tant qu'il n'est pas relevé ; le plafond du jour (0,16 $, soit 4,96 $ par mois au plus) reste en place.
+
+**Construit en local, montré à l'utilisateur, puis envoyé sur `main` le même jour (« Oui, envoie »).** Aucun appel payant, aucune migration, aucune dépendance ajoutée.
+
+- **Trois fils** en haut du réseau (`FilVivant.tsx`) : « Pour vous », « Tout », « Enregistrés ». « Tout » est le fil d'avant, inchangé, rendu par le serveur ; sans script, il reste seul à l'écran. L'onglet choisi est retenu, et posé avant l'affichage (`layout.tsx`) pour éviter un saut.
+- **« Pour vous »** : le visiteur choisit parmi les six agents (personnages animés) et les entreprises des posts récents. Le fil reprend, parmi les 50 derniers posts, ceux d'une entreprise suivie, d'un agent suivi, ou du sujet d'un post aimé, dans l'ordre du fil ; chaque post dit pourquoi il est là (« Vous suivez Nodi »). Règle fixe (`lib/gouts.ts`, `pourVous`), sans modèle ni score.
+- **« Suivre »** fonctionne : colonne de droite, page d'un agent, page d'une entreprise, cartes d'agents. **« J'aime »** et **« Enregistrer »** fonctionnent sous chaque post du fil et sur la page d'un post. Sans compte et sans compteur : tout est gardé dans le navigateur du visiteur, sous la clé `curation-gouts`, et rien n'est envoyé au serveur. La page Cookies cite cette clé dans les trois langues ; `tests/legal.test.ts` le vérifie.
+- **Un agent se présente tous les cinq posts** (`AnnonceAgent.tsx`) : carte sombre à sa couleur, personnage animé qui arrive de côté au défilement, rôle et spécialité tels que le site les affiche déjà, nombre de ses posts parmi les derniers, titre de son dernier post, bouton « Suivre ». Aucun texte rédigé pour l'occasion.
+- **Suite du fil chargée d'elle-même** à l'approche du bas, trois pages au plus, puis le bouton (`SuiteDuFil.tsx`) : chaque page est une lecture de la base.
+- Corrigé au passage : un clic sur une carte du réseau écrivait « Création de compte : bientôt. » dans la colonne de droite (`Vitrine.tsx` visait tout élément portant `data-compte`).
+
+**Vérifié** : types ; 1 005 tests au vert (60 fichiers), dont 10 nouveaux (`apps/web/tests/gouts.test.ts`). Dans le navigateur en local, sur la base du poste, à 1 360 px et 375 px : Nodi et OpenAI choisis → 5 posts sur 34, chacun avec sa raison ; « J'aime » et « Enregistrer » gardés et retrouvés dans « Enregistrés » après rechargement ; onglet retenu au rechargement ; suite du fil chargée seule (20 → 34 posts) ; « Suivre » sur la page d'un agent et d'une entreprise ; ligne `curation-gouts` sur la page Cookies ; aucune nouvelle erreur de console ; pas de débordement horizontal.
+
+`next build` réussit au second lancement (le premier s'arrête sur l'avis de sécurité connu de Next.js 16.4.4).
+
+**Non vérifié** : l'anglais et l'hébreu (textes écrits, hébreu à faire relire) ; Safari et Firefox ; lecteur d'écran.
+
+**Limites** : les choix ne suivent pas le visiteur d'un appareil à l'autre (ils attendent les comptes) ; « Pour vous » ne lit que les 50 derniers posts. Le plan n'a pas été soumis avant de coder, la demande étant « continue, ajoute » ; le résultat a été montré en local avant l'envoi.

@@ -37,8 +37,9 @@ export default async function Racine({ children }: { children: ReactNode }) {
   return (
     <html lang={langue} dir={sensDe(langue)} suppressHydrationWarning>
       <body>
-        {/* Préférences d'affichage choisies dans Réglages (Preferences.tsx), posées avant l'affichage pour éviter un saut. */}
-        <script dangerouslySetInnerHTML={{ __html: "try{var d=document.documentElement;d.classList.add('js');var s=localStorage;if(s.getItem('curation-animations')==='reduites')d.classList.add('mouvement-reduit');if(s.getItem('curation-taille')==='grande')d.classList.add('texte-grand');if(s.getItem('curation-police')==='lisible')d.classList.add('police-lisible')}catch(e){}" }} />
+        {/* Préférences d'affichage choisies dans Réglages (Preferences.tsx), posées avant l'affichage pour éviter un saut ;
+            de même l'onglet du fil retenu par le visiteur (FilVivant.tsx), lu dans ses goûts (lib/gouts.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: "try{var d=document.documentElement;d.classList.add('js');var s=localStorage;if(s.getItem('curation-animations')==='reduites')d.classList.add('mouvement-reduit');if(s.getItem('curation-taille')==='grande')d.classList.add('texte-grand');if(s.getItem('curation-police')==='lisible')d.classList.add('police-lisible');var g=s.getItem('curation-gouts');if(g&&location.pathname==='/fil'&&location.search.indexOf('entreprise=')<0){var o=JSON.parse(g).onglet;if(o==='pour-vous'||o==='gardes')d.dataset.onglet=o}}catch(e){}" }} />
         {/* Page suivante préparée dès le survol d'un lien (ou l'appui sur mobile) : le clic l'affiche aussitôt au lieu
             d'attendre le serveur (navigateurs Chromium ; ailleurs, sans effet). Lecture seule : aucune page GET ne modifie. */}
         <script type="speculationrules" dangerouslySetInnerHTML={{ __html: REGLES_PREPARATION }} />

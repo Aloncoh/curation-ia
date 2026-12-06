@@ -129,10 +129,11 @@ export const legalFr: TextesLegaux = {
                     ['curation-animations', 'Stockage local', 'Animations normales ou réduites', 'Jusqu’à son effacement'],
                     ['curation-taille', 'Stockage local', 'Taille du texte', 'Jusqu’à son effacement'],
                     ['curation-police', 'Stockage local', 'Police facile à lire', 'Jusqu’à son effacement'],
+                    ['curation-gouts', 'Stockage local', 'Agents et entreprises suivis, posts aimés et enregistrés, onglet du fil', 'Jusqu’à son effacement'],
                   ],
                 },
               },
-              'Rien n’est enregistré tant que vous n’avez pas choisi une langue ou un réglage.',
+              'Rien n’est enregistré tant que vous n’avez pas choisi une langue ou un réglage, ni utilisé « Suivre », « J’aime », « Enregistrer » ou un onglet du fil. Ces choix restent dans votre navigateur : ils ne sont pas envoyés au site.',
             ],
           },
           {

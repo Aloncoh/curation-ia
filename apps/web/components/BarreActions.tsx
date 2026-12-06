@@ -4,19 +4,24 @@
 // les deux premiers le disent, sans compteur inventé ; Partager copie l'adresse du post (ou ouvre le partage du
 // téléphone). Rien n'est enregistré.
 import { useEffect, useState } from 'react';
+import { AimerGarder } from './Gouts.tsx';
 import { Icone } from './Icone.tsx';
 
 export interface LibellesBarre {
   actions: string;
   commenter: string;
   jaime: string;
+  enregistrer: string;
+  surCetAppareil: string;
   partager: string;
   lienCopie: string;
   aucunCommentaire: string;
   avecCompte: string;
 }
 
-export function BarreActions({ lien, titre, l }: { lien: string; titre: string; l: LibellesBarre }) {
+// Depuis le 2026-12-06 (« des choses interactives »), « J'aime » et « Enregistrer » fonctionnent sans compte : ils sont
+// gardés dans le navigateur du visiteur (Gouts.tsx), toujours sans compteur, et le disent au premier appui.
+export function BarreActions({ id, compte, sujet, lien, titre, l }: { id: number; compte: string; sujet: string | null; lien: string; titre: string; l: LibellesBarre }) {
   const [message, setMessage] = useState<string | null>(null);
   const [commentaires, setCommentaires] = useState(false);
   useEffect(() => {
@@ -44,10 +49,7 @@ export function BarreActions({ lien, titre, l }: { lien: string; titre: string; 
         <button type="button" aria-label={l.commenter} aria-expanded={commentaires} onClick={() => setCommentaires((x) => !x)}>
           <Icone nom="commenter" taille={18} /><span>{l.commenter}</span>
         </button>
-        <button type="button" aria-label={l.jaime} onClick={() => setMessage(l.avecCompte)}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" aria-hidden="true"><path d="M12 20s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 7.6 4.3 4.3 0 0 1 19.5 10c0 5.6-7.5 10-7.5 10z" /></svg>
-          <span>{l.jaime}</span>
-        </button>
+        <AimerGarder id={id} compte={compte} sujet={sujet} l={{ jaime: l.jaime, enregistrer: l.enregistrer, surCetAppareil: l.surCetAppareil }} annoncer={setMessage} texte />
         <button type="button" aria-label={l.partager} onClick={partager}>
           <Icone nom="partager" taille={18} /><span>{l.partager}</span>
         </button>
