@@ -114,6 +114,40 @@ describe('plafond du jour', () => {
     await lancerCycle({ database: t.database, executer: g.executer, env: PLAFONDS, confirme: true, maintenant: () => '2026-11-04T09:00:00.000Z' });
     expect(g.appels.map((a) => a.nom)).toContain('traduction');
   });
+
+  const depenseDuMatin = (microUsd: number) =>
+    t.database.client.execute(`insert into llm_call (run_id, news_item_id, stage, attempt, model, prompt_version, status, reserved_micro_usd, actual_micro_usd, started_at) values ('r', 1, 'redaction', 1, 'deepseek-flash', 't1', 'reussi', ${microUsd}, ${microUsd}, '2026-11-03T06:00:00.000Z')`);
+  const plafondRecu = (appels: { nom: string; env: Record<string, string> }[], nom: string) => appels.find((a) => a.nom === nom)?.env.CURATION_PLAFOND_EXECUTION_USD;
+
+  it('réserve un quart du plafond du jour à la traduction (2026-12-06)', async () => {
+    await ajouterActualite(t.database.client, 1);
+    // 0,16 $ dépensés sur un plafond de 0,20 $ : la rédaction s'arrête à 0,15 $, la traduction garde le reste.
+    await depenseDuMatin(160_000);
+    const f = faux();
+    const bilan = await lancerCycle({ database: t.database, executer: f.executer, env: PLAFONDS, confirme: true, maintenant: () => '2026-11-03T09:00:00.000Z' });
+    const noms = f.appels.map((a) => a.nom);
+    expect(noms).not.toContain('brouillons');
+    expect(noms).not.toContain('redaction_decouvertes');
+    expect(bilan.etapes.find((e) => e.nom === 'brouillons')!.motif).toContain('réservée à la traduction');
+    expect(noms).toContain('traduction');
+    // Elle ne reçoit que ce qu'il reste de la journée : 0,20 − 0,16 = 0,04 $, sous son plafond d'exécution de 0,05 $.
+    expect(plafondRecu(f.appels, 'traduction')).toBe('0.040000');
+  });
+
+  it('ne donne jamais à une étape plus que ce qu’il reste de la journée (2026-12-06)', async () => {
+    await ajouterActualite(t.database.client, 1);
+    // Sans dépense : chaque étape garde son plafond d'exécution habituel.
+    const sans = faux();
+    await lancerCycle({ database: t.database, executer: sans.executer, env: PLAFONDS, confirme: true, maintenant: () => '2026-11-03T05:00:00.000Z' });
+    expect(plafondRecu(sans.appels, 'brouillons')).toBeUndefined();
+    // 0,12 $ dépensés : il reste 0,03 $ à la rédaction (0,15 − 0,12) et 0,08 $ à la traduction, plus que ses 0,05 $.
+    await depenseDuMatin(120_000);
+    const f = faux();
+    await lancerCycle({ database: t.database, executer: f.executer, env: PLAFONDS, confirme: true, maintenant: () => '2026-11-03T09:00:00.000Z' });
+    expect(plafondRecu(f.appels, 'brouillons')).toBe('0.030000');
+    expect(plafondRecu(f.appels, 'redaction_decouvertes')).toBe('0.030000');
+    expect(plafondRecu(f.appels, 'traduction')).toBeUndefined();
+  });
 });
 
 describe('solde du fournisseur épuisé', () => {

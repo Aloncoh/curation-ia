@@ -120,3 +120,18 @@ Le texte pèse très peu : environ 5 $ par mois pour 300 publications, en hypoth
 
 
 **Résultat réel du 2026-11-01** (21 sujets, heures creuses) : dépense réelle 0,083 $ (Haiku 0,061 $, Flash 0,022 $). Valides du premier coup : Haiku 42/42, Flash 40/42. Latence de rédaction p50 : 14,8 s contre 5,8 s. Relecture à l'aveugle par un seul agent, sur 19 sujets : fidélité 4,6/5 contre 3,9/5, clarté 3,2/5 contre 3,7/5, éléments inventés ou erronés 3 contre 13. Recommandation : Haiku par défaut, décision de l'utilisateur attendue. Aucun des deux n'est publiable sans contrôle. Défaut trouvé : schéma `Brouillon` refusé par la grammaire d'Anthropic, désormais donné en consigne et validé par Zod (`imposerSchema`, sans test dédié).
+
+## 8. Rester sous 5 $ par mois (réglage du 2026-12-06)
+
+Demande de l'utilisateur après l'arrêt de la chaîne sur son plafond total. Décision et options : [ADR 0023](decisions/0023-budget-du-jour-et-part-de-la-traduction.md).
+
+**Relevé réel du 2026-12-06** (base en ligne, lecture seule) : 3,9472 $ enregistrés depuis le début, dont DeepSeek Flash 3,7504 $ (3 808 appels) et Claude Haiku 0,1967 $ (63 appels). Par étape : rédaction 0,9758 $, qualification 0,8494 $, révision 0,5669 $, traduction 0,5649 $ (701 appels), rédaction des découvertes 0,4428 $, relances 0,3375 $, grille des découvertes 0,1389 $, tri 0,0710 $. Du 1er au 5 décembre : 0,27 $, 0,07 $, 0,15 $, 0,21 $ et 0,23 $, soit 0,18 $ par jour en moyenne.
+
+| Réglage | Avant | Après |
+|---|---|---|
+| Plafond du jour | 0,40 $ (12 $ par mois au plus) | 0,16 $ (4,96 $ par mois au plus) |
+| Tenue du plafond du jour | contrôlé à l'entrée de chaque étape | tenu : une étape ne reçoit que ce qu'il reste de la journée |
+| Part réservée à la traduction | aucune | un quart du plafond du jour (0,04 $) |
+| Découvertes GitHub par cycle | 6 | 2 |
+
+**Estimations**, à remplacer par des relevés après une semaine de service : 0,04 $ couvrent une cinquantaine de traductions par jour au coût moyen relevé (0,0008 $ l'appel) ; 5 $ de plafond total tiennent un mois.
