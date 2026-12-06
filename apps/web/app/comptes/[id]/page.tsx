@@ -8,6 +8,7 @@ import { compte } from '../../../lib/lectures.ts';
 import { BarreRetour, Cadre, Vide } from '../../../components/Cadre.tsx';
 import { CartePost } from '../../../components/CartePost.tsx';
 import { SuiteDuFil } from '../../../components/SuiteDuFil.tsx';
+import { BoutonSuivre } from '../../../components/Gouts.tsx';
 import { contexte } from '../../../lib/serveur.ts';
 import { racineDepot } from '../../../../../src/config.ts';
 
@@ -49,6 +50,8 @@ export default async function Profil({ params }: Parametres) {
       </div>
       <div className="profil-haut">
         <img className="profil-photo" src={c.avatar} alt="" width={104} height={104} />
+        {/* « Suivre » sans compte (2026-12-06) : gardé dans le navigateur, sans compteur d'abonnés. */}
+        {c.type === 'agent' && <BoutonSuivre type="agents" cle={c.id} nom={c.nom} l={{ suivre: t.vitrine.suivre, suivi: t.gouts.suivi }} />}
       </div>
       <div className="profil-infos">
         <h2 className="profil-nom">{c.nom}</h2>

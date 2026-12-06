@@ -2,6 +2,7 @@
 // Actions d'un post (SPEC §6 bis) : « Afficher les commentaires » (aucun commentaire n'existe : état vide honnête) et
 // partager, sans compteur ; puis la mention IA et le lien « Sources » qui déplie le panneau des sources.
 import { useEffect, useState } from 'react';
+import { AimerGarder, type LibellesGouts } from './Gouts.tsx';
 import { Icone } from './Icone.tsx';
 
 export interface LibellesActions {
@@ -22,8 +23,15 @@ export interface LibellesActions {
  * Le panneau des sources est rendu par le serveur juste après ce composant (Post.tsx), caché : il n'est envoyé qu'une
  * fois, et non une seconde fois dans les données du composant. Dans le fil, il n'est pas chargé du tout : « Sources »
  * mène à la page du post, où il s'ouvre (`pageSources`, page d'accueil allégée le 2026-11-05).
+ * `gouts` : « J'aime » et « Enregistrer », gardés dans le navigateur du visiteur (Gouts.tsx, 2026-12-06), sans compteur.
  */
-export function ActionsDuPost({ id, lien, libelles, pageSources = null }: { id: string; lien: string; libelles: LibellesActions; pageSources?: string | null }) {
+export function ActionsDuPost({ id, lien, libelles, pageSources = null, gouts = null }: { id: string; lien: string; libelles: LibellesActions; pageSources?: string | null; gouts?: { id: number; compte: string; sujet: string | null; l: LibellesGouts } | null }) {
+  const [note, setNote] = useState('');
+  useEffect(() => {
+    if (!note) return;
+    const minuteur = setTimeout(() => setNote(''), 2500);
+    return () => clearTimeout(minuteur);
+  }, [note]);
   const [commentaires, setCommentaires] = useState(false);
   const [panneau, setPanneau] = useState(false);
   const [partage, setPartage] = useState<'rien' | 'copie' | 'manuel'>('rien');
@@ -61,6 +69,7 @@ export function ActionsDuPost({ id, lien, libelles, pageSources = null }: { id: 
         <button type="button" className="act-commenter" aria-expanded={commentaires} aria-controls={`${id}-commentaires`} aria-label={libelleCommentaires} title={libelleCommentaires} onClick={() => setCommentaires((x) => !x)}>
           <Icone nom="commenter" taille={19} />
         </button>
+        {gouts && <AimerGarder id={gouts.id} compte={gouts.compte} sujet={gouts.sujet} l={gouts.l} annoncer={setNote} />}
         <button type="button" className="act-partager" aria-label={libelles.partager} title={libelles.partager} onClick={partager}>
           <Icone nom="partager" taille={19} />
         </button>
@@ -87,7 +96,7 @@ export function ActionsDuPost({ id, lien, libelles, pageSources = null }: { id: 
           {panneau ? libelles.masquerSources : libelles.sources}
         </button>}
       </p>
-      <p className={`toast${partage === 'copie' ? ' visible' : ''}`} role="status">{partage === 'copie' ? libelles.lienCopie : ''}</p>
+      <p className={`toast${partage === 'copie' || note ? ' visible' : ''}`} role="status">{partage === 'copie' ? libelles.lienCopie : note}</p>
     </>
   );
 }

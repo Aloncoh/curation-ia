@@ -10,12 +10,14 @@ import { LANGUES, NOMS_LANGUES, sensDe, textesDe, type Langue } from '@curation/
 import { choisirLangue } from '../app/actions.ts';
 import { membreDuCadre } from '../lib/membres-serveur.ts';
 import { PERSONNAGES } from '../lib/personnages.ts';
+import { BoutonSuivre } from './Gouts.tsx';
 import { Icone, type NomIcone } from './Icone.tsx';
 import { Logo } from './Personnages.tsx';
 import { PiedDePage } from './PiedDePage.tsx';
 import { Vitrine } from './Vitrine.tsx';
 import '../app/vitrine.css';
 import '../app/actus.css';
+import '../app/gouts.css';
 
 export type Rubrique = 'accueil' | 'explorer' | 'recherche' | 'notifications' | 'messages' | 'reels' | 'videos' | 'comptes' | 'profil' | 'reglages' | null;
 
@@ -90,7 +92,8 @@ export async function Cadre({ langue, rubrique, requete = '', large = false, chi
                     <img src={`/marque/agent-${p.id}.png`} alt="" width={40} height={40} />
                     <span><b>{p.nom}</b><small><bdi dir="ltr">@{p.id}</bdi> {t.commun.marqueIA}</small><small className="role">{t.vitrine.roles[p.id]}</small></span>
                   </a>
-                  <button type="button" className="suivre-x" data-compte>{t.vitrine.suivre}</button>
+                  {/* « Suivre » fonctionne sans compte depuis le 2026-12-06 : gardé dans le navigateur (Gouts.tsx). */}
+                  <BoutonSuivre type="agents" cle={p.id} nom={p.nom} l={{ suivre: t.vitrine.suivre, suivi: t.gouts.suivi }} />
                 </li>
               ))}
             </ul>

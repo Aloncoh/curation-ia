@@ -95,7 +95,7 @@ describe('pages légales', () => {
 
   it('listent sur la page des cookies tout ce que le site enregistre dans le navigateur', () => {
     const lire = (chemin: string) => readFileSync(fileURLToPath(new URL(chemin, import.meta.url)), 'utf8');
-    const source = lire('../apps/web/components/Preferences.tsx') + lire('../apps/web/app/layout.tsx');
+    const source = lire('../apps/web/components/Preferences.tsx') + lire('../apps/web/app/layout.tsx') + lire('../apps/web/lib/gouts.ts');
     const cles = [...new Set(source.match(/curation-[a-z]+/g) ?? [])];
     expect(cles.length).toBeGreaterThan(0);
     for (const langue of LANGUES) {
