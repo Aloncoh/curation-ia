@@ -962,3 +962,18 @@ L'utilisateur constate le retard du fil (« tu ne parles pas de Gemini 4 Hydroge
 - 1 017 tests au vert, dont 3 nouveaux (mois dépensé, reprise le 1er, reste du mois).
 
 **Non vérifié** : un passage réel de la chaîne ; le solde du compte DeepSeek (s'il est vide, les appels seront refusés et rien ne sera rédigé).
+
+## 2026-12-06 — Versus de modèles en haut, thèmes Skills et Repos GitHub à suivre (« en haut des versus des modèles IA », « avec les plus récents », « skills de GitHub et repo GitHub »)
+
+Envoyé sur `main` le 2026-12-07 (« Oui, envoie »).
+
+- **Versus en haut du réseau** : les face à face (2026-11-24), trois petites tuiles sous les sujets, deviennent des cartes de nuit au-dessus des onglets — un modèle de chaque côté, son logo, « VS » au centre ; six au plus, à faire défiler. Mêmes données et mêmes liens (`facesAFace`) : ils étaient déjà rangés du modèle le plus récent au plus ancien, au plus un versus par modèle. Rien n'est classé ni testé par le site.
+- **Deux thèmes à suivre** dans « Ce que vous suivez » : « Skills GitHub » et « Repos GitHub », quel que soit l'agent qui publie. Règle fixe (`lib/gouts.ts`, `themeDe`) : un post est un dépôt quand son bouton mène à un dépôt, ou qu'il présente une ressource hébergée sur github.com ; c'est un skill quand le mot « skill » figure dans son accroche ou son adresse. Ils comptent dans « Pour vous », les notifications et « Vos choix » ; page Cookies mise à jour.
+
+**Vérifié en local** : types ; 1 019 tests au vert, dont 2 nouveaux ; dans le navigateur à 1 360 px et 375 px : la carte de versus (une paire sur la base du poste) ; « Skills GitHub » suivi → 14 posts sur 34, puis 21 avec « Repos GitHub », chacun avec sa raison.
+
+**Vérifié en ligne le 2026-12-07** (commit `b78f935`), dans Chrome à 1 654 px, en anglais et en thème sombre : six versus en haut du réseau, à faire défiler ; les deux thèmes proposés dans « Ce que vous suivez ». Les choix de l'utilisateur ont été sauvegardés puis remis à l'identique. Constat : les six versus sont ceux des derniers posts de « nouveau modèle », quels qu'ils soient (Claude Opus 4.5 face à MedGemma 2, par exemple) ; ce ne sont pas forcément les modèles phares.
+
+**Non vérifié** : l'hébreu ; la largeur d'un téléphone en ligne.
+
+**Demandé, pas commencé** : des posts de skills et de dépôts dont la miniature montre, sans texte, à quoi ils servent — plan à soumettre (choix du procédé d'image).
