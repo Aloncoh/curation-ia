@@ -1017,3 +1017,13 @@ Sous chaque post, « J'aime » et « Enregistrer » fonctionnent. Tous les cinq 
 - Les choix ne suivent pas le visiteur sur un autre appareil. Cela viendra avec les comptes.
 
 **Ce qui est vérifié.** La règle de composition et la lecture des choix sont couvertes par des tests sur des données fictives. Le parcours a été essayé dans un navigateur, en local, sur ordinateur et à la largeur d'un téléphone. Il a aussi été essayé sur le site en ligne, sur ordinateur.
+
+## 36. Les Réglages : thème sombre et « Vos choix » _(construit et envoyé en ligne le 2026-12-06)_
+
+**Ce que le visiteur peut régler.** La langue, l'affichage (clair, sombre, ou comme son appareil), les animations, la taille du texte et une police plus lisible. Une rubrique « Vos choix » lui montre ce que son navigateur garde — agents et entreprises suivis, posts aimés et enregistrés — et lui permet de tout effacer d'un geste, après confirmation.
+
+**Comment marche le thème sombre.** Toutes les couleurs du réseau passent par des variables : fond, cartes, texte, traits, violet. Le thème sombre ne réécrit aucune page : il donne d'autres valeurs à ces variables. Un petit script lit le choix du visiteur avant que la page s'affiche, pour éviter un éclair blanc au chargement. Un test vérifie que chaque variable du réseau a bien sa valeur sombre : si on en ajoute une un jour sans penser au thème sombre, le test échoue.
+
+**Ce qui reste en clair, volontairement.** L'accueil, l'inscription et les pages légales : ce sont des pages à part, avec leur propre habillage. La page Réglages le dit.
+
+**Ce qui attend.** Sécurité et Notifications n'ont de sens qu'avec des comptes membres. Le texte du Centre d'aide sera dicté par l'utilisateur du projet.
