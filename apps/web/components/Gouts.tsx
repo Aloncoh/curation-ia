@@ -11,8 +11,9 @@ export interface LibellesSuivre {
   suivi: string;
 }
 
-export function BoutonSuivre({ type, cle, nom, l, className = 'suivre-x' }: { type: 'agents' | 'entreprises'; cle: string; nom: string; l: LibellesSuivre; className?: string }) {
-  const suivi = useGouts()[type].includes(cle);
+export function BoutonSuivre({ type, cle, nom, l, className = 'suivre-x' }: { type: 'agents' | 'entreprises' | 'themes'; cle: string; nom: string; l: LibellesSuivre; className?: string }) {
+  const suivis: readonly string[] = useGouts()[type];
+  const suivi = suivis.includes(cle);
   return (
     <button type="button" className={className} aria-pressed={suivi} onClick={() => changerGouts((g) => suivre(g, type, cle))}>
       {suivi ? l.suivi : l.suivre}<span className="sr-only"> {nom}</span>

@@ -89,6 +89,27 @@ html:not(.js) .vitrine.cadre-vivant .onglets-fil { display: none; }
   & .choix-suivis a:hover { text-decoration: underline; text-underline-offset: 3px; }
   & .choix-deux .effacer-oui { border-color: var(--alerte); color: var(--alerte); }
 
+  /* ——— Versus de modèles, tout en haut du réseau (fil/page.tsx) : cartes de nuit, un modèle de chaque côté ——— */
+  & .versus { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; margin-inline: -16px; padding: 0 16px 4px; scroll-padding-inline: 16px; }
+  & .carte-versus {
+    position: relative; isolation: isolate; overflow: hidden; flex: 0 0 min(86%, 400px); scroll-snap-align: start; display: grid; gap: 12px; padding: 14px 16px 18px;
+    border-radius: 24px; background: #140e22; color: #fff; text-decoration: none; transition: transform .15s;
+  }
+  & .carte-versus::before {
+    content: ""; position: absolute; z-index: -1; inset: 0;
+    background: radial-gradient(62% 130% at 0% 50%, rgba(122, 77, 255, .6), transparent 70%), radial-gradient(62% 130% at 100% 50%, rgba(18, 166, 160, .52), transparent 70%);
+  }
+  & .carte-versus:only-child { flex-basis: 100%; }
+  & .carte-versus:hover { transform: translateY(-2px); }
+  & .carte-versus:active { transform: scale(.985); }
+  & .carte-versus small { color: rgba(255, 255, 255, .72); font: 700 .72rem/1 var(--v-texte); letter-spacing: .08em; text-transform: uppercase; }
+  & .cv-duel { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; }
+  & .cv-cote { display: grid; justify-items: center; gap: 8px; min-width: 0; text-align: center; }
+  & .cv-cote .tf-logo { width: 52px; height: 52px; border-radius: 16px; background: #fff; color: #15102a; }
+  & .cv-cote .tf-logo svg, & .cv-cote .tf-logo img { width: 30px; height: 30px; }
+  & .cv-cote b { font: 700 1rem/1.2 var(--v-texte); overflow-wrap: anywhere; text-wrap: balance; }
+  & .cv-vs { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #fff; color: #140e22; font: 900 .82rem/1 var(--v-texte); box-shadow: 0 0 0 5px rgba(255, 255, 255, .14); }
+
   /* ——— Posts attendus ——— */
   & .carte-attente {
     height: 220px; border-radius: 24px; border: 1px solid var(--f-trait);
