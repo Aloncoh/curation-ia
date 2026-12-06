@@ -18,7 +18,7 @@ html:not(.js) .vitrine.cadre-vivant .onglets-fil { display: none; }
   /* ——— Onglets du fil ——— */
   & .onglets-fil {
     position: sticky; top: 10px; z-index: 4; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px;
-    border-radius: 999px; border: 1px solid var(--f-trait); background: rgba(255, 255, 255, .8);
+    border-radius: 999px; border: 1px solid var(--f-trait); background: color-mix(in srgb, var(--f-carte) 80%, transparent);
     -webkit-backdrop-filter: saturate(180%) blur(16px); backdrop-filter: saturate(180%) blur(16px); box-shadow: 0 12px 26px -20px rgba(40, 30, 90, .55);
   }
   & .onglets-fil button {
@@ -27,7 +27,7 @@ html:not(.js) .vitrine.cadre-vivant .onglets-fil { display: none; }
   }
   & .onglets-fil button:hover { color: var(--f-texte); background: var(--f-appui); }
   & .onglets-fil button:active { transform: scale(.97); }
-  & .onglets-fil button[aria-selected="true"] { background: var(--f-texte); color: #fff; }
+  & .onglets-fil button[aria-selected="true"] { background: var(--f-texte); color: var(--f-inverse); }
   & .onglets-fil small { min-width: 20px; padding: 3px 6px; border-radius: 999px; background: color-mix(in srgb, currentColor 18%, transparent); font-size: .74rem; font-weight: 600; }
 
   & .fil-tout, & .fil-panneau { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
@@ -46,7 +46,7 @@ html:not(.js) .vitrine.cadre-vivant .onglets-fil { display: none; }
   & .cg-agents button:hover { background: color-mix(in srgb, var(--c) 18%, var(--f-fond)); }
   & .cg-agents button:hover .perso { --saut: -6px; --taille: 1.08; }
   & .cg-agents button:active { transform: scale(.96); }
-  & .cg-agents button[aria-pressed="true"] { background: color-mix(in srgb, var(--c) 24%, #fff); border-color: var(--c); }
+  & .cg-agents button[aria-pressed="true"] { background: color-mix(in srgb, var(--c) 24%, var(--f-carte)); border-color: var(--c); }
   & .cg-agents button[aria-pressed="true"]::after {
     content: "✓"; position: absolute; top: 6px; inset-inline-end: 6px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
     background: var(--c); color: #fff; font: 700 .72rem/1 var(--v-texte); animation: g-pop .35s both;
@@ -73,13 +73,21 @@ html:not(.js) .vitrine.cadre-vivant .onglets-fil { display: none; }
 
   /* ——— « J'aime » et « Enregistrer » : remplis une fois donnés, avec un petit éclat au clic ——— */
   & .act-aimer, & .act-garder { position: relative; }
-  & .ba-boutons .act-aimer[aria-pressed="true"], & .post-actions .act-aimer[aria-pressed="true"] { color: #c81e57; }
+  & .ba-boutons .act-aimer[aria-pressed="true"], & .post-actions .act-aimer[aria-pressed="true"] { color: var(--f-coeur); }
   & .ba-boutons .act-garder[aria-pressed="true"], & .post-actions .act-garder[aria-pressed="true"] { color: var(--f-accent); }
   & .act-aimer.eclat svg, & .act-garder.eclat svg { animation: g-pop .45s cubic-bezier(.3, 1.4, .5, 1) both; }
   & .act-aimer.eclat::after {
     content: ""; position: absolute; top: 50%; inset-inline-start: 10px; width: 18px; height: 18px; margin-top: -9px; border-radius: 50%; border: 2px solid currentColor;
     animation: g-onde .45s ease-out both; pointer-events: none;
   }
+
+  /* ——— « Vos choix », dans Réglages (VosChoix.tsx) ——— */
+  & .choix-suivis { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  & .choix-suivis li { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+  & .choix-suivis img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; background: #efe9e1; box-shadow: 0 0 0 2px var(--f-carte), 0 0 0 3.5px var(--c, var(--f-trait)); }
+  & .choix-suivis a { flex: 1; min-width: 0; color: var(--f-texte); font-weight: 600; text-decoration: none; }
+  & .choix-suivis a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  & .choix-deux .effacer-oui { border-color: var(--alerte); color: var(--alerte); }
 
   /* ——— Posts attendus ——— */
   & .carte-attente {

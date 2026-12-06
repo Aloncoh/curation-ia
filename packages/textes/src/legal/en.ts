@@ -128,6 +128,7 @@ export const legalEn: TextesLegaux = {
                     ['curation-animations', 'Local storage', 'Normal or reduced animations', 'Until cleared'],
                     ['curation-taille', 'Local storage', 'Text size', 'Until cleared'],
                     ['curation-police', 'Local storage', 'Easy-to-read font', 'Until cleared'],
+                    ['curation-affichage', 'Local storage', 'Light, dark or system display', 'Until cleared'],
                     ['curation-gouts', 'Local storage', 'Followed agents and companies, liked and saved posts, feed tab', 'Until cleared'],
                   ],
                 },

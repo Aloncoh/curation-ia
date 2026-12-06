@@ -21,7 +21,7 @@
   & .sa-texte h2 a:hover { text-decoration: underline; text-underline-offset: 3px; }
   & .sa-texte h2 small { color: var(--f-pied); font: 600 .78rem/1 var(--v-texte); }
   & .sa-texte p { margin: 0; color: var(--f-pied); font-size: .93rem; line-height: 1.35; }
-  & .sa-lien { flex: none; display: inline-flex; align-items: center; height: 38px; padding: 0 16px; border-radius: 999px; background: var(--f-texte); color: #fff; font: 600 .9rem/1 var(--v-texte); text-decoration: none; transition: background-color .2s; }
+  & .sa-lien { flex: none; display: inline-flex; align-items: center; height: 38px; padding: 0 16px; border-radius: 999px; background: var(--f-texte); color: var(--f-inverse); font: 600 .9rem/1 var(--v-texte); text-decoration: none; transition: background-color .2s; }
   & .sa-lien:hover { background: var(--f-accent); }
 
   & .suite-bloc { display: grid; gap: 10px; }

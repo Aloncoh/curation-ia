@@ -18,6 +18,7 @@ import { Vitrine } from './Vitrine.tsx';
 import '../app/vitrine.css';
 import '../app/actus.css';
 import '../app/gouts.css';
+import '../app/sombre.css';
 
 export type Rubrique = 'accueil' | 'explorer' | 'recherche' | 'notifications' | 'messages' | 'reels' | 'videos' | 'comptes' | 'profil' | 'reglages' | null;
 

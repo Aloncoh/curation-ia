@@ -8,7 +8,7 @@ _Construit le 2026-12-03 (plan validé le 2026-11-06, étape 3). Textes provisoi
 |---|---|
 | `/legal/mentions-legales` | éditeur, hébergeur, nature des contenus, signalement et droit de réponse |
 | `/legal/confidentialite` | responsable, ce que le site ne fait pas, données traitées, destinataires, vidéos externes, droits |
-| `/legal/cookies` | le cookie de langue, les trois préférences du navigateur et les goûts du visiteur (suivis, « J'aime », enregistrés, onglet du fil ; 2026-12-06), pourquoi il n'y a pas de bandeau |
+| `/legal/cookies` | le cookie de langue, les quatre préférences du navigateur (dont l'affichage clair, sombre ou système ; 2026-12-06) et les goûts du visiteur (suivis, « J'aime », enregistrés, onglet du fil ; 2026-12-06), pourquoi il n'y a pas de bandeau |
 | `/legal/cgu` | objet, nature des contenus, propriété intellectuelle, usages interdits, responsabilité, droit applicable |
 
 - Textes : `packages/textes/src/legal/` (français de référence, anglais, hébreu ; même structure, vérifiée par `tests/legal.test.ts`).
