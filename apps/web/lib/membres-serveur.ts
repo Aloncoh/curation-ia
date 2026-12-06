@@ -24,6 +24,11 @@ export function fournisseursOuverts(): Fournisseur[] {
   return config ? FOURNISSEURS.filter((f) => config.fournisseurs[f]) : [];
 }
 
+/** Vrai si l'inscription par e-mail et mot de passe est ouverte (`CURATION_MEMBRES_EMAIL=oui`). */
+export function motDePasseOuvert(): boolean {
+  return configurationMembres(process.env)?.motDePasse ?? false;
+}
+
 export interface Membre {
   id: string;
   nom: string;

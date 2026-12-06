@@ -20,6 +20,9 @@ const ENV = {
   CURATION_GITHUB_SECRET: 'cle-de-test',
 };
 const JETON_GITHUB = 'jeton-github-de-test';
+/** Parcours : GitHub et, en plus, l'e-mail avec mot de passe. */
+const ENV_AVEC_EMAIL = { ...ENV, CURATION_MEMBRES_EMAIL: 'oui' };
+const MOT_DE_PASSE = 'mot-de-passe-d-essai-42';
 
 describe('configuration de la connexion', () => {
   it('est absente sans secret, sans adresse ou sans fournisseur', () => {
@@ -34,6 +37,15 @@ describe('configuration de la connexion', () => {
     expect(c?.url).toBe(SITE);
     expect(Object.keys(c?.fournisseurs ?? {})).toEqual(['github']);
     expect(configurationMembres({ ...ENV, CURATION_MEMBRES_URL: 'https://exemple.org/chemin' })?.url).toBe('https://exemple.org');
+  });
+
+  it('n’ouvre l’e-mail avec mot de passe que sur demande explicite', () => {
+    expect(configurationMembres(ENV)?.motDePasse).toBe(false);
+    expect(configurationMembres(ENV_AVEC_EMAIL)?.motDePasse).toBe(true);
+    // L'e-mail seul suffit à ouvrir la connexion, sans aucun fournisseur.
+    const seul = configurationMembres({ CURATION_MEMBRES_SECRET: ENV.CURATION_MEMBRES_SECRET, CURATION_MEMBRES_URL: SITE, CURATION_MEMBRES_EMAIL: 'oui' });
+    expect(seul?.motDePasse).toBe(true);
+    expect(Object.keys(seul?.fournisseurs ?? {})).toEqual([]);
   });
 
   it('ne reconnaît que GitHub et Google', () => {
@@ -54,7 +66,7 @@ describe('parcours de connexion (GitHub simulé)', () => {
     dossier = mkdtempSync(join(tmpdir(), 'curation-membres-'));
     client = createClient({ url: `file:${join(dossier, 'essai.db')}` });
     await migrate(drizzle(client), { migrationsFolder: DOSSIER_MIGRATIONS_MEMBRES, migrationsTable: TABLE_MIGRATIONS_MEMBRES });
-    auth = creerAuth(client, configurationMembres(ENV)!, VERSION);
+    auth = creerAuth(client, configurationMembres(ENV_AVEC_EMAIL)!, VERSION);
     appels = [];
     vi.stubGlobal('fetch', async (entree: string | URL | Request) => {
       const url = String(entree instanceof Request ? entree.url : entree);
@@ -161,6 +173,57 @@ describe('parcours de connexion (GitHub simulé)', () => {
     expect((await v.envoyer('/delete-user', { method: 'POST', body: '{}' })).status).toBe(200);
     for (const table of ['member', 'member_identity', 'member_session']) expect(await lignes(table)).toHaveLength(0);
     expect(await (await v.envoyer('/get-session')).json()).toBeNull();
+  });
+
+  /** Inscription par e-mail et mot de passe ; `conditions` : la case a été cochée juste avant. */
+  function inscrire(v: ReturnType<typeof visiteur>, conditions: boolean, email = 'bob@example.org', motDePasse = MOT_DE_PASSE) {
+    if (conditions) v.pot.set(COOKIE_CONDITIONS, VERSION);
+    return v.envoyer('/sign-up/email', { method: 'POST', body: JSON.stringify({ name: 'Bob Test', email, password: motDePasse }) });
+  }
+  const connecter = (v: ReturnType<typeof visiteur>, motDePasse: string) =>
+    v.envoyer('/sign-in/email', { method: 'POST', body: JSON.stringify({ email: 'bob@example.org', password: motDePasse }) });
+
+  it('crée un compte par e-mail et mot de passe sans garder le mot de passe en clair', async () => {
+    const v = visiteur();
+    expect((await inscrire(v, true)).status).toBe(200);
+    const [membre] = await lignes('member');
+    // L'adresse n'est pas prouvée : aucun e-mail de vérification n'est envoyé.
+    expect(membre).toMatchObject({ name: 'Bob Test', email: 'bob@example.org', email_verified: 0, terms_version: VERSION });
+    const [lien] = await lignes('member_identity');
+    expect(lien).toMatchObject({ provider_id: 'credential', member_id: membre?.id });
+    expect(String(lien?.password).length).toBeGreaterThan(40);
+    expect(JSON.stringify([await lignes('member'), await lignes('member_identity'), await lignes('member_session')])).not.toContain(MOT_DE_PASSE);
+    const lue = (await (await v.envoyer('/get-session')).json()) as { user: { email: string } } | null;
+    expect(lue?.user.email).toBe('bob@example.org');
+  });
+
+  it('refuse l’inscription sans conditions, avec un mot de passe trop court ou une adresse déjà prise', async () => {
+    expect((await inscrire(visiteur(), false)).status).not.toBe(200);
+    expect((await inscrire(visiteur(), true, 'bob@example.org', 'court')).status).not.toBe(200);
+    expect(await lignes('member')).toHaveLength(0);
+    expect((await inscrire(visiteur(), true)).status).toBe(200);
+    expect((await inscrire(visiteur(), true, 'bob@example.org', 'un-autre-mot-de-passe-7')).status).not.toBe(200);
+    expect(await lignes('member')).toHaveLength(1);
+  });
+
+  it('connecte avec le bon mot de passe et refuse le mauvais', async () => {
+    await inscrire(visiteur(), true);
+    const mauvais = visiteur();
+    expect((await connecter(mauvais, 'pas-le-bon-mot-de-passe')).status).not.toBe(200);
+    expect(await (await mauvais.envoyer('/get-session')).json()).toBeNull();
+    const bon = visiteur();
+    expect((await connecter(bon, MOT_DE_PASSE)).status).toBe(200);
+    expect(await (await bon.envoyer('/get-session')).json()).not.toBeNull();
+  });
+
+  it('ne rattache pas GitHub à un compte créé par mot de passe avec la même adresse', async () => {
+    // Quelqu'un crée un compte avec l'adresse d'Ada, sans pouvoir prouver qu'elle est à lui.
+    expect((await inscrire(visiteur(), true, 'ada@example.org')).status).toBe(200);
+    // Ada arrive ensuite par GitHub : sa connexion n'est pas greffée sur ce compte.
+    const ada = visiteur();
+    expect((await seConnecter(ada, true)).startsWith('/inscription?erreur=1')).toBe(true);
+    expect((await lignes('member_identity')).map((l) => l.provider_id)).toEqual(['credential']);
+    expect(await (await ada.envoyer('/get-session')).json()).toBeNull();
   });
 
   it('n’appelle que GitHub', async () => {

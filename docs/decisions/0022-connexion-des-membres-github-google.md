@@ -57,6 +57,15 @@ Plus simple, mais lie la chaîne de publication à une migration qui attend un a
 - Plus difficile : une mise à jour de Better Auth peut changer ses tables ; les tests du parcours (`apps/web/tests/membres.test.ts`) servent d'alerte.
 - À revoir : le lien entre un membre et un compte public du site (table `account`, type `human`) quand les profils publics ouvriront ; la connexion dans l'application mobile ; les pages légales, qui disent encore que les comptes ne sont pas ouverts.
 
+## Révision du 2026-12-06 : e-mail avec mot de passe
+
+Demande de l'utilisateur, le jour même : « tu dois ajouter inscription par mail avec mot de passe ». Construit le 2026-12-06, code en ligne le même jour ; cette voie reste fermée en ligne.
+
+- **Décision** : `emailAndPassword` de la même bibliothèque, ouvert seulement si `CURATION_MEMBRES_EMAIL=oui` ; dix caractères au moins ; le mot de passe n'est gardé que sous forme d'empreinte, dans `member_identity.password`.
+- **Risque traité** : sans vérification de l'adresse, quelqu'un peut créer un compte avec l'adresse d'un autre. La bibliothèque rattache une connexion GitHub ou Google à un membre existant de même adresse ; nous refusons ce rattachement quand le membre a été créé par mot de passe et que son adresse n'est pas prouvée (`apps/web/lib/membres.ts`, testé).
+- **Risques non traités, à régler avant l'ouverture en ligne** : (1) pas de vérification de l'adresse ni de « mot de passe oublié » sans service d'envoi d'e-mails — compte à créer par l'utilisateur, tarif à vérifier ; (2) la limite de tentatives de la bibliothèque est en mémoire, donc sans effet sur des fonctions sans état comme celles de Vercel : il faudra la compter en base ; (3) le message « un compte utilise déjà cette adresse » révèle qu'une adresse est inscrite.
+- **Conséquence** : les « données gardées » du point 5 incluent désormais l'empreinte d'un mot de passe ; la page d'inscription le dit (« Votre mot de passe n'est jamais gardé en clair »).
+
 ## Actions
 
 1. [x] Bibliothèque installée, tables et migration locale, pages, textes en trois langues, tests (2026-12-06).
