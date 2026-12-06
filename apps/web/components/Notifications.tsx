@@ -111,7 +111,8 @@ export function ListeNotifications({ langue, agents }: { langue: Langue; agents:
               <a href={`/p/${p.id}`}>
                 <img src={p.compte.avatar} alt="" width={40} height={40} />
                 <span>
-                  <small>{p.compte.nom} · {raison.type === 'sujet' ? l.raisonSujet(raison.nom) : l.raisonSuivi(raison.nom)}{date && <> · <time dateTime={p.date ?? undefined}>{date}</time></>}</small>
+                  {/* « Vous suivez Nodi » nomme déjà l'agent : son nom n'est répété que pour une autre raison. */}
+                  <small>{raison.type !== 'agent' && <>{p.compte.nom} · </>}{raison.type === 'sujet' ? l.raisonSujet(raison.nom) : l.raisonSuivi(raison.nom)}{date && <> · <time dateTime={p.date ?? undefined}>{date}</time></>}</small>
                   <b lang={p.langue}>{titre}</b>
                 </span>
               </a>

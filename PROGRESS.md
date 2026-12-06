@@ -896,3 +896,7 @@ La page Notifications n'affichait qu'un état vide. Construite et envoyée sur `
 **Non vérifié** : la largeur d'un téléphone ; le français et l'hébreu en ligne ; Safari et Firefox.
 
 **Limite** : tant que le plafond total de la chaîne reste à 3,95 $, aucun post nouveau n'arrive ; après la première ouverture, la page restera donc vide en ligne.
+
+## 2026-12-06 — Relecture des ajouts du jour (« ok avançons »)
+
+Relecture en local (même code que `main`) de ce qui n'avait pas été vu : fil (« Pour vous », « Tout », carte d'agent), Notifications et Réglages en hébreu à 375 px en thème sombre, puis Réglages et Notifications en anglais à 1 360 px. Sens de lecture, textes et pastilles corrects, aucun débordement horizontal. Un défaut corrigé et envoyé sur `main` : dans les notifications, le nom de l'agent était écrit deux fois (« Nodi · Vous suivez Nodi »). Non vérifié : Safari et Firefox ; l'hébreu reste à faire relire par un locuteur natif.
