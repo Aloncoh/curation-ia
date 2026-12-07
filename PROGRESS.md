@@ -992,3 +992,18 @@ Envoyé sur `main` à la demande de l'utilisateur.
 **Vérifié** : 1 023 tests au vert (4 nouveaux), types au vert. Calcul sur la base en ligne, en lecture seule : les versus du haut deviennent « Gemini 4 Hydrogen | Claude Fable 5.2 », « Gemini 4 Carbon | Claude Fable 5.2 », « Claude Fable 5.2 | Mistral Large 4 », « Gemini Omni 1.2 Flash | Palette », « Mistral Large 4 | Gemini 4 Carbon », « Tinsel Alpha | MedGemma 2 ».
 
 **Limites** : la page d'un versus direct entre deux anciens modèles reste accessible par son adresse ; le post n° 456 « Claude Opus 4.5 » reste dans le fil (le retirer est une écriture dans la base en ligne, à décider par l'utilisateur) ; la collecte par plan de site prend toujours une page sans date pour une annonce ; aucun post n'existe sur Claude Opus 5.5.
+
+## 2026-12-07 — Post n° 456 « Claude Opus 4.5 » retiré du site (« Oui, retire-le »)
+
+- Écriture dans la base en ligne, avec l'accord de l'utilisateur : `post.status` du n° 456 passé de `publie` à `retire` (une ligne). Le post reste en base ; pour le remettre : repasser le statut à `publie`.
+- Motif : ancienne page de modèle sans date d'annonce, collectée le 2026-12-03 et présentée comme une nouveauté.
+- Non corrigé : la collecte par plan de site prend toujours une page sans date pour une annonce ; les posts n° 481, 458 et 457 (non publiés) viennent de la même erreur.
+
+## 2026-12-07 — Collecte : une ancienne page n'est plus prise pour une annonce (« Oui, corrige »)
+
+Envoyé sur `main` avec l'accord de l'utilisateur.
+
+- Constat sur les pages réelles (lecture simple, 2026-12-07) : « Claude Opus 4.5 » déclare une publication le 2025-11-24, « FLUX 3 » le 2026-07-23, « Grok Voice Transcribe 2.0 » le 2026-09-18. Le plan de site ne donne que la date de dernière modification ; la collecte laissait la date d'annonce vide et la date où la page avait été vue en tenait lieu.
+- Corrigé : à la capture d'une page (`src/collect/approfondir.ts`), une actualité sans date d'annonce prend la date que la page déclare (`src/collect/date-page.ts` : balise `article:published_time`, sinon `datePublished` des données structurées ; rien n'est déduit du texte). La règle d'âge existante (14 jours) écarte alors l'ancienne page sans appel au modèle. Une page de plan de site qui ne déclare aucune date est écartée (motif `date_annonce_inconnue`, `src/selection/consignes.ts`).
+- Vérifié : 1 028 tests au vert (5 nouveaux), types au vert, sur données de test. Pas vérifié : un passage réel de la chaîne ; le branchement dans la rédaction (`pipeline.ts`) n'a pas de test propre.
+- Limites : les pages de ByteDance Seed ne déclarent aucune date dans leur HTML, elles ne donneront plus de post ; les actualités déjà en base ne sont pas reprises (posts n° 481, 458, 457 non publiés ; posts FLUX, Seed et Grok Voice Transcribe 2.0 déjà publiés, toujours dans le fil).
