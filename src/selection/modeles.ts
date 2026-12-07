@@ -20,8 +20,22 @@ export function annonceModele(titre: string): boolean {
   return EN_TETE.test(titre) || (VERSIONNE.test(titre) && VERBE.test(titre)) || ANNONCE.test(titre);
 }
 
+// Produits phares (demande du 2026-12-07, « parle de chatgpt avec post de chat gpt dot aussi ») : un lancement dans
+// ChatGPT, Codex, Claude ou Gemini (Dots dans ChatGPT Plus) compte autant qu'une sortie de modèle.
+const PRODUITS = '(?:chatgpt|codex|dots|sora|claude|gemini|notebooklm|copilot|grok|meta ai)';
+const VERBE_PRODUIT = new RegExp(`\\b(?:${VERBE.source.slice(5, -3)}|rolls? out|rolling out|bringing|brings?|arrives?|comes to|coming to|expands?|dropped)\\b`, 'i');
+/** Le verbe précède le produit (« OpenAI rolls out Dots agent to ChatGPT Plus ») ou le produit ouvre le titre. */
+const LANCE_PRODUIT = new RegExp(`${VERBE_PRODUIT.source}.*\\b${PRODUITS}\\b`, 'i');
+const PRODUIT_LANCE = new RegExp(`^(?:[\\w.'’-]+\\s)?${PRODUITS}\\b.*${VERBE_PRODUIT.source}`, 'i');
+
+/** Lancement dans un produit phare : « Bringing dots to more people in ChatGPT ». */
+export function annonceProduit(titre: string): boolean {
+  if (EXCLU.test(titre)) return false;
+  return LANCE_PRODUIT.test(titre) || PRODUIT_LANCE.test(titre);
+}
+
 /**
- * Tri stable : les lignes déjà engagées (`deja`) gardent la tête, puis les annonces de modèles encore admissibles par
+ * Tri stable : les lignes déjà engagées (`deja`) gardent la tête, puis les annonces de modèles et de produits phares encore admissibles par
  * leur âge, puis le reste, chaque groupe dans l'ordre reçu.
  */
 export function prioriserModeles<T>(lignes: readonly T[], o: { titre: (l: T) => string; deja: (l: T) => boolean; admissible: (l: T) => boolean }): T[] {
@@ -30,7 +44,7 @@ export function prioriserModeles<T>(lignes: readonly T[], o: { titre: (l: T) => 
   const reste: T[] = [];
   for (const l of lignes) {
     if (o.deja(l)) deja.push(l);
-    else if (o.admissible(l) && annonceModele(o.titre(l))) modeles.push(l);
+    else if (o.admissible(l) && (annonceModele(o.titre(l)) || annonceProduit(o.titre(l)))) modeles.push(l);
     else reste.push(l);
   }
   return [...deja, ...modeles, ...reste];
