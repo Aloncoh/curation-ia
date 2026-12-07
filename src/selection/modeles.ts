@@ -1,0 +1,37 @@
+// Annonces de modèles en tête de file (demande du 2026-12-07, « Oui, priorise »). Les sorties de modèles attendaient
+// derrière les versions d'outils (Claude Code, ollama, SDK) : la file ne connaissait que la date et le nombre de sources,
+// et le plafond de chaque passage l'arrêtait avant elles. Ce n'est qu'un ordre d'examen : la sélection, la règle d'âge,
+// le contrôle mot pour mot et le plafond de dépense restent les mêmes ; rien n'est publié pour autant.
+
+const FAMILLES = '(?:claude\\s+)?(?:opus|sonnet|haiku|fable|mythos|gemini|gemma|medgemma|gpt|grok|llama|mistral|magistral|devstral|deepseek|qwen|kimi|glm|minimax|nemotron|phi|olmo|molmo|ergo|seedance|seedream|flux|magi)[\\s-]*v?\\d';
+/** Famille de modèle suivie d'un numéro de version : « Gemini 4 Neon », « GPT-6.2 Astra », « Qwen4-35B »… */
+const VERSIONNE = new RegExp(`\\b${FAMILLES}`, 'i');
+/** Le titre commence par le modèle, au plus après un mot (« NVIDIA Nemotron 4 », « Qwen/Qwen4-35B-A3B »). */
+const EN_TETE = new RegExp(`^(?:[\\w.-]+[\\s/])?${FAMILLES}`, 'i');
+const VERBE = /\b(?:introducing|announcing|announces|meet|welcome|releases?|released|launch(?:es|ed)?|unveils?|debuts?|now available|is (?:here|live|out))\b/i;
+/** Annonce d'un modèle sans famille connue : « Introducing Arcus, a new frontier model ». */
+const ANNONCE = new RegExp(`${VERBE.source}.*\\bmodels?\\b`, 'i');
+/** Ni incidents, ni tutoriels, ni comparatifs, ni opinions, ni usages d'un modèle : ce ne sont pas des sorties. */
+const EXCLU = /\b(?:elevated errors?|errors? (?:for|with|on|in)|degraded|outage|incident|how to|how we|guide|tutorial|vs\.?|versus|builders|tips|things you didn|best ways|should|solves|demonstrat\w*|distill\w*|(?:pricing|business|maturity) model)\b/i;
+
+/** Sortie d'un modèle : un modèle versionné en tête du titre ou annoncé par un verbe de lancement. */
+export function annonceModele(titre: string): boolean {
+  if (EXCLU.test(titre)) return false;
+  return EN_TETE.test(titre) || (VERSIONNE.test(titre) && VERBE.test(titre)) || ANNONCE.test(titre);
+}
+
+/**
+ * Tri stable : les lignes déjà engagées (`deja`) gardent la tête, puis les annonces de modèles encore admissibles par
+ * leur âge, puis le reste, chaque groupe dans l'ordre reçu.
+ */
+export function prioriserModeles<T>(lignes: readonly T[], o: { titre: (l: T) => string; deja: (l: T) => boolean; admissible: (l: T) => boolean }): T[] {
+  const deja: T[] = [];
+  const modeles: T[] = [];
+  const reste: T[] = [];
+  for (const l of lignes) {
+    if (o.deja(l)) deja.push(l);
+    else if (o.admissible(l) && annonceModele(o.titre(l))) modeles.push(l);
+    else reste.push(l);
+  }
+  return [...deja, ...modeles, ...reste];
+}

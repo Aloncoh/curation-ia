@@ -15,6 +15,7 @@ import { estReprenable, schemaSortie, type Modele, type RequeteModele } from './
 import { elaguer, revisionElaguee } from './elagage.ts';
 import { documentUtilisateur, messageRevision, PROMPT_VERSION, SYSTEME_QUALIFICATION, systemeRedaction } from './prompts.ts';
 import { consignesActuelles, deciderSelection, passagesRetrouves, preselection, type Selection } from '../selection/consignes.ts';
+import { prioriserModeles } from '../selection/modeles.ts';
 import { creerPublication, NIVEAU_PREUVE_V1, synchroniserComptes } from './publication.ts';
 import { Brouillon, DIAPOSITIVES, Qualification } from './schemas.ts';
 import { FENETRE_TRI_JOURS, listeTitres, MAX_TITRES_TRI, ordonner, retenus, systemeTri, Tri, TRI_VERSION, type TitreATrier } from './tri.ts';
@@ -460,6 +461,14 @@ export async function genererBrouillons(o: OptionsBrouillons) {
         } else bilan.tri_echec ??= tri.statut;
       }
     }
+    // Annonces de modèles d'abord (2026-12-07), après les sujets déjà qualifiés : seulement celles que la règle d'âge
+    // laisse passer, pour ne pas remplir le lot de sorties anciennes.
+    file = prioriserModeles(file, {
+      titre: (row) => String(row.title),
+      deja: (row) => row.etat !== null,
+      admissible: (row) => o.ageMaxJours === undefined
+        || !preselection({ annonceLe: row.announced_at === null ? null : String(row.announced_at), vuLe: String(row.first_seen_at) }, o.ageMaxJours),
+    });
     const { lignes, sansTexte, tropLongues } = await chargerLot(client, file.map((row) => Number(row.id)), o.maxItems);
     bilan.sans_texte = sansTexte;
     bilan.trop_longues = tropLongues;
