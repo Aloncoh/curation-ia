@@ -1017,3 +1017,13 @@ Envoyé sur `main` avec l'accord de l'utilisateur (« Oui, envoie »).
 - Vérifié : 1 057 tests au vert (29 nouveaux, sur des titres réels), types au vert. La règle a été appliquée en lecture seule à la file réelle : 5 sujets remontent (Qwen 4, MedGemma 2, Arcus, NVIDIA Nemotron 4, et l'API Trusted Access d'Amazon Bedrock pour les modèles Claude, cas limite).
 - Pas vérifié : un passage réel de la chaîne avec ce nouvel ordre.
 - Pas traité : les 67 brouillons « à vérifier » qui attendent une relecture humaine, et les sorties de novembre écartées par la règle d'âge (décision de cadrage, à soumettre).
+
+## 2026-12-07 — Collecte et rédaction : Dots dans ChatGPT et les lancements de produits phares
+
+Envoyé sur `main` avec l'accord de l'utilisateur (« Oui, envoie »).
+
+- Constat (lecture seule de la base en ligne, 2026-12-07) : l'annonce « Bringing dots to more people in ChatGPT » a été collectée cinq fois sans donner de post. Les pages d'article d'openai.com répondent par une redirection 308 vers la même adresse avec une barre finale (`/index/…/`) ; la collecte refuse toute redirection, le flux RSS ne donne qu'une phrase, et le sujet restait « à approfondir » (`preuve_partielle`). Même blocage pour le partenariat Salesforce dans ChatGPT et Dots, et pour Shirudo avec Cisco. La priorité de la file ne visait que les modèles, pas les produits.
+- Fait : `approfondir` (`src/collect/approfondir.ts`) relit la page une seule fois quand la redirection n'ajoute qu'une barre finale, sur la même origine et avec la même requête (`barreFinale`) ; la seconde lecture repasse par `safeGet` (liste blanche, adresses IP validées, aucune redirection). Toute autre redirection reste refusée. L'adresse avec la barre répond 200 et robots.txt d'OpenAI l'autorise (vérifié le 2026-12-07). `src/selection/modeles.ts` ajoute `annonceProduit` : les lancements dans ChatGPT, Codex, Dots, Sora, Claude, Gemini, NotebookLM, Copilot, Grok ou Meta AI passent en tête de file, comme les sorties de modèles ; les incidents, tutoriels et simples mentions restent exclus.
+- Vérifié : 1 076 tests au vert (19 nouveaux), types au vert, sur données de test. Appliquée en lecture seule à la file réelle, la règle fait remonter 5 sujets.
+- Pas vérifié : un passage réel de la chaîne qui lit la page Dots et en tire un post.
+- Pas traité : la page Figma trop lourde (plus de 2 Mio), et les sujets « à approfondir » qui ont assez de texte mais ne sont réexaminés que lorsque leur capture change (TechCrunch, The Verge).
