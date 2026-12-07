@@ -94,6 +94,10 @@ describe('présélection par le code', () => {
     expect(preselection({ annonceLe: '2026-10-16T00:00:00.000Z', vuLe: '2026-10-30T00:00:00.000Z' })).toBeNull();
     expect(preselection({ annonceLe: null, vuLe: '2026-10-30T00:00:00.000Z' })).toBeNull();
   });
+  it('écarte une page de plan de site dont la date d’annonce reste inconnue (2026-12-07)', () => {
+    expect(preselection({ annonceLe: null, vuLe: '2026-10-30T00:00:00.000Z', dateRequise: true })).toEqual({ decision: 'ecarter', motif: 'date_annonce_inconnue' });
+    expect(preselection({ annonceLe: '2026-10-29T00:00:00.000Z', vuLe: '2026-10-30T00:00:00.000Z', dateRequise: true })).toBeNull();
+  });
 });
 
 describe('consignes versionnées', () => {

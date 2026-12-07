@@ -9,6 +9,7 @@ import { extrairePage, MOTS_MIN_PAGE } from '../ressources/selection/html.ts';
 import { AGE_MAX_JOURS } from '../selection/consignes.ts';
 import { SOURCES } from '../sources.ts';
 import { lireArticleExterne } from './article-externe.ts';
+import { datePublieeDe } from './date-page.ts';
 import { contentHash } from './normalize.ts';
 import { safeGet, SafeFetchError, type Resolver, type Transport } from './safe-fetch.ts';
 
@@ -54,7 +55,7 @@ export async function approfondir(
   // Le brouillon est lu juste après l'actualité : le tri sur l'état et la date précède ainsi la lecture des documents.
   const r = await client.execute({
     sql: `
-    select n.id, doc.id as document_id, doc.url, doc.source_id, c.title, c.content, c.seq
+    select n.id, n.announced_at, doc.id as document_id, doc.url, doc.source_id, c.title, c.content, c.seq
     from news_item n
     left join post_draft d on d.news_item_id = n.id
     cross join news_item_document nd on nd.news_item_id = n.id and nd.role = 'primary'
@@ -108,6 +109,10 @@ export async function approfondir(
         continue;
       }
     }
+    // Une actualité sans date d'annonce (plan de site) prend celle que sa page déclare (date-page.ts) : une ancienne
+    // page est alors écartée pour son âge, comme une entrée ancienne d'un flux. Notée même si le texte est trop court.
+    const publiee = row.announced_at === null ? datePublieeDe(html, o.now()) : null;
+    if (publiee) await client.execute({ sql: 'update news_item set announced_at = ? where id = ? and announced_at is null', args: [publiee, newsItemId] });
     const page = extrairePage(html);
     if (page.mots < MOTS_MIN_PAGE) {
       await tracer('failed', { kind: 'page_trop_courte', message: `${page.mots} mots : la page ne livre presque rien sans son script` });

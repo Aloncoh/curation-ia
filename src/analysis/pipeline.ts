@@ -528,7 +528,7 @@ export async function genererBrouillons(o: OptionsBrouillons) {
       if (q) {
         bilan.qualifications_reprises++;
       } else {
-        const ancienne = o.ageMaxJours === undefined ? null : preselection({ annonceLe: annonce, vuLe: String(row.first_seen_at) }, o.ageMaxJours);
+        const ancienne = o.ageMaxJours === undefined ? null : preselection({ annonceLe: annonce, vuLe: String(row.first_seen_at), dateRequise: def?.kind === 'feed' && Boolean(def.config.plan) }, o.ageMaxJours);
         if (ancienne) { await enregistrer('ecartee', null, null, null, ancienne.motif, undefined, ancienne); bilan.anciennes++; continue; }
         const qualification = await appeler(id, 'qualification', SYSTEME_QUALIFICATION, doc, Qualification);
         if (!qualification.ok) {

@@ -2,6 +2,7 @@
 // transport et résolveur injectés.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { approfondir } from '../src/collect/approfondir.ts';
+import { datePublieeDe } from '../src/collect/date-page.ts';
 import type { Resolver, Transport } from '../src/collect/safe-fetch.ts';
 import type { FeedSource } from '../src/sources.ts';
 import { runCollect } from '../src/worker/collect.ts';
@@ -127,5 +128,35 @@ describe('collecte après la capture d’une page', () => {
     expect(await captures()).toBe(3);
     // La même accroche corrigée, revue ensuite, ne crée plus rien.
     expect(await collecte('Accroche corrigée par Intel.')).toMatchObject({ unchangedDocuments: 1, changedDocuments: 0 });
+  });
+});
+
+describe('date de publication déclarée par la page (2026-12-07)', () => {
+  const dateDe = async (id: number) => (await t.database.client.execute({ sql: 'select announced_at from news_item where id = ?', args: [id] })).rows[0]!.announced_at;
+
+  it('lit la balise de l’article, sinon les données structurées, et rien d’autre', () => {
+    expect(datePublieeDe('<meta property="article:published_time" content="2025-11-24T00:00:00.000Z"/><meta property="article:modified_time" content="2026-12-02T03:00:59.133Z"/>', MAINTENANT)).toBe('2025-11-24T00:00:00.000Z');
+    expect(datePublieeDe('<script type="application/ld+json">{"dateModified":"2026-09-20T00:00:00Z","datePublished":"2026-09-18T00:00:00Z"}</script>', MAINTENANT)).toBe('2026-09-18T00:00:00.000Z');
+    expect(datePublieeDe('<p>Published on November 24, 2025</p><meta property="article:modified_time" content="2026-11-02T00:00:00Z">', MAINTENANT)).toBeNull();
+  });
+
+  it('ignore une date illisible, future ou d’avant 2000', () => {
+    for (const d of ['bientôt', '2027-01-01T00:00:00Z', '1999-12-31T00:00:00Z']) expect(datePublieeDe(`<meta property="article:published_time" content="${d}">`, MAINTENANT)).toBeNull();
+  });
+
+  it('une actualité sans date d’annonce prend celle de sa page ; une date déjà connue n’est pas remplacée', async () => {
+    const tete = '<head><meta property="article:published_time" content="2025-11-24T00:00:00.000Z"/></head>';
+    const [a, b] = [await actualite(1, { contenu: '' }), await actualite(2, { contenu: '' })];
+    await t.database.client.execute('update news_item set announced_at = null where id = 1');
+    await lancer(faux({ [a]: { body: ARTICLE.replace('<head>', tete.slice(0, -7)) }, [b]: { body: ARTICLE.replace('<head>', tete.slice(0, -7)) } }));
+    expect(await dateDe(1)).toBe('2025-11-24T00:00:00.000Z');
+    expect(await dateDe(2)).toBe('2026-11-04T09:00:00.000Z');
+  });
+
+  it('une page qui ne déclare aucune date laisse la date d’annonce inconnue', async () => {
+    const a = await actualite(1, { contenu: '' });
+    await t.database.client.execute('update news_item set announced_at = null where id = 1');
+    expect(await lancer(faux({ [a]: { body: ARTICLE } }))).toMatchObject([{ statut: 'capturee' }]);
+    expect(await dateDe(1)).toBeNull();
   });
 });
