@@ -925,3 +925,18 @@ Envoyé sur `main` le 2026-12-07 (« Oui, envoie »).
 **Non vérifié** : l'hébreu ; la largeur d'un téléphone en ligne.
 
 **Demandé, pas commencé** : des posts de skills et de dépôts dont la miniature montre, sans texte, à quoi ils servent — plan à soumettre (choix du procédé d'image).
+
+## 2026-12-07 — Versus : les modèles phares d'abord, plus de modèle ancien (« garde la rubrique mais enlève ces modèles, on est au Fable 5.2, au Carbon 4 »)
+
+Envoyé sur `main` à la demande de l'utilisateur.
+
+**Constat, dans la base en ligne (lecture seule).** Le 2026-12-03, la collecte du site d'Anthropic par son plan a enregistré d'anciennes pages de modèles comme des actualités : « Claude Opus 4.5 » (post n° 456, **publié**), « Claude Opus 4.6 » (n° 481, à vérifier), « Claude Haiku 4.5 » (n° 458, à vérifier), « Claude Opus 5 » (n° 457, en attente). Ces pages n'ont pas de date d'annonce : la date où nous les avons vues sert de date, et un vieux modèle passe pour le plus récent. Même situation pour les pages de FLUX et de ByteDance Seed vues le 1er décembre (sans date d'annonce). Les modèles phares, eux, sont bien publiés (Claude Fable 5.2 n° 239, Gemini 4 Carbon n° 255, Gemini 4 Hydrogen n° 301) mais de petits modèles plus récents prenaient les six places.
+
+**Corrigé** (`src/api/v1/face-a-face.ts`, `pairesVisibles`), trois règles fixes, sans modèle :
+- un modèle sans date d'annonce n'entre plus dans les versus ;
+- un modèle n'y entre plus quand une version plus haute de la même lignée est connue (`depasse`), même dans un post non visible ;
+- les versus des lignées phares (`phare` : Claude, Gemini, GPT, Grok, Llama, Mistral, DeepSeek, Qwen — liste sur les noms, à tenir à jour) passent en premier, un modèle phare étant rapproché d'un autre modèle phare quand il y en a un ; deux posts sur le même modèle ne donnent qu'un versus.
+
+**Vérifié** : 1 023 tests au vert (4 nouveaux), types au vert. Calcul sur la base en ligne, en lecture seule : les versus du haut deviennent « Gemini 4 Hydrogen | Claude Fable 5.2 », « Gemini 4 Carbon | Claude Fable 5.2 », « Claude Fable 5.2 | Mistral Large 4 », « Gemini Omni 1.2 Flash | Palette », « Mistral Large 4 | Gemini 4 Carbon », « Tinsel Alpha | MedGemma 2 ».
+
+**Limites** : la page d'un versus direct entre deux anciens modèles reste accessible par son adresse ; le post n° 456 « Claude Opus 4.5 » reste dans le fil (le retirer est une écriture dans la base en ligne, à décider par l'utilisateur) ; la collecte par plan de site prend toujours une page sans date pour une annonce ; aucun post n'existe sur Claude Opus 5.5.
