@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { FaceAFace, ReponseFacesAFace } from '../packages/contrat/src/index.ts';
 import { faceAFace, facesAFace, type Contexte } from '../src/api/v1/index.ts';
-import { editeurDe, familleDe } from '../src/api/v1/face-a-face.ts';
+import { depasse, editeurDe, familleDe, phare, versionDe } from '../src/api/v1/face-a-face.ts';
 import { createTestDb, type TestDb } from './helpers/db.ts';
 import { ajouterActualite, ajouterTraduction, contenuActualite, socle } from './helpers/publications.ts';
 
@@ -122,5 +122,41 @@ describe('contenu d’un face à face', () => {
     const [a, b] = (await faceAFace(ctx({ langue: 'fr' }), 1, 2))!.cotes;
     expect([a.langue, a.traduction?.langue, a.lignes.nouveaute![0]!.texte]).toEqual(['fr', 'fr', 'Mistral Large 4 est nouveau.']);
     expect([b.langue, b.traduction, b.lignes.cout![0]!.texte]).toEqual(['en', null, 'Two dollars per million input tokens.']);
+  });
+});
+
+describe('modèles dépassés (2026-12-07)', () => {
+  it('découpe un nom en lignée et version', () => {
+    expect(versionDe('Claude Opus 4.5')).toEqual({ lignee: 'claudeopus', version: [4, 5] });
+    expect(versionDe('Seedream 5.0 Pro')).toEqual({ lignee: 'seedreampro', version: [5, 0] });
+    expect(versionDe('Mellum2.1 Instruct')).toEqual({ lignee: 'melluminstruct', version: [2, 1] });
+    expect(versionDe('SeedRealtime')).toBeNull();
+  });
+
+  it('écarte un modèle dès qu’une version plus haute de la même lignée est connue, et seulement alors', () => {
+    const connus = ['Claude Opus 4.5', 'Claude Opus 4.6', 'Claude Opus 5', 'Claude Haiku 4.5', 'Gemini 4 Carbon', 'Gemini 4 Hydrogen', 'Seedream 5.5', 'Seedream 5.0 Pro'];
+    expect(connus.filter((p) => depasse(p, connus))).toEqual(['Claude Opus 4.5', 'Claude Opus 4.6']);
+  });
+});
+
+describe('modèles phares et pages sans date (2026-12-07)', () => {
+  it('reconnaît les grandes lignées à leur nom', () => {
+    expect(['Claude Fable 5.2', 'Gemini 4 Carbon', 'Mistral Large 4', 'Grok 5'].every(phare)).toBe(true);
+    expect(['MedGemma 2', 'Molmo 3', 'Flint v1.1', 'FLUX 3'].some(phare)).toBe(false);
+  });
+
+  it('place les versus de modèles phares en premier, entre eux, et écarte un modèle sans date d’annonce', async () => {
+    await ajouterModele(1, 'Claude Fable 5.2', 'https://www.anthropic.com/fable-5-2', '2026-11-09T12:00:00.000Z');
+    await ajouterModele(2, 'Gemini 4 Carbon', 'https://blog.google/gemini-4-carbon/', '2026-11-10T12:00:00.000Z');
+    await ajouterModele(3, 'Muse Ember', 'https://muse.example/ember', '2026-11-09T18:00:00.000Z');
+    await ajouterModele(4, 'Molmo 3', 'https://molmo.example/3', '2026-12-03T12:00:00.000Z');
+    await ajouterModele(5, 'Flint v1.1', 'https://flint.example/1-1', '2026-12-02T12:00:00.000Z');
+    // Une ancienne page vue tard : pas de date d'annonce, donc pas de versus. Et un second post sur le même modèle.
+    await ajouterModele(6, 'Orion 1', 'https://orion.example/1', '2026-12-04T12:00:00.000Z');
+    await t.database.client.execute('update news_item set announced_at = null where id = 6');
+    await ajouterModele(7, 'Molmo 3', 'https://hub.example/molmo-3', '2026-12-01T12:00:00.000Z');
+    const r = await facesAFace(ctx({ maintenant: '2026-12-07T12:00:00.000Z' }));
+    // Carbon → Fable (phare, et non Muse Ember pourtant plus proche), puis les autres par date ; Molmo 3 une seule fois.
+    expect(r.paires.map((p) => p.paire)).toEqual(['2-1', '4-5', '5-7', '3-1']);
   });
 });

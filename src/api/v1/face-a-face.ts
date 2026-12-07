@@ -64,6 +64,43 @@ function memeProduit(a: string, b: string): boolean {
   return x.startsWith(y) || y.startsWith(x);
 }
 
+/**
+ * Lignée et version d'un nom de modèle : « Claude Opus 4.5 » → lignée « claudeopus », version 4.5 ; « Seedream 5.0 Pro »
+ * → lignée « seedreampro ». Null sans numéro de version.
+ */
+export function versionDe(produit: string): { lignee: string; version: number[] } | null {
+  const m = /^(.*?)[\s-]*v?(\d+(?:\.\d+)*)(.*)$/i.exec(produit.trim());
+  if (!m || !m[1]!.trim()) return null;
+  return { lignee: nomSimple(`${m[1]} ${m[3]}`), version: m[2]!.split('.').map(Number) };
+}
+
+/**
+ * Un modèle est dépassé quand une version plus haute de la même lignée est connue (2026-12-07, à la demande de
+ * l'utilisateur : « Opus 4.5 c'est fini »). Une ancienne page de modèle collectée tard se présentait comme la plus
+ * récente : elle n'entre plus dans les versus. Règle fixe sur les noms ; elle ne dit rien de la qualité des modèles.
+ */
+export function depasse(produit: string, connus: readonly string[]): boolean {
+  const v = versionDe(produit);
+  if (!v) return false;
+  return connus.some((autre) => {
+    const w = versionDe(autre);
+    if (!w || w.lignee !== v.lignee) return false;
+    for (let i = 0; i < Math.max(v.version.length, w.version.length); i++) {
+      const ecart = (w.version[i] ?? 0) - (v.version[i] ?? 0);
+      if (ecart !== 0) return ecart > 0;
+    }
+    return false;
+  });
+}
+
+/**
+ * Lignées phares (2026-12-07, à la demande de l'utilisateur : « on est déjà bien plus loin, au Fable 5.2, au Carbon 4 ») :
+ * les grandes familles de modèles généralistes. Leurs versus passent en premier, et un modèle phare est rapproché d'un
+ * autre modèle phare quand il y en a un. Liste fixe sur les noms, à tenir à jour ; elle ne classe pas les modèles.
+ */
+const PHARES = /^(claude|gemini|gpt|chatgpt|grok|llama|mistral|deepseek|qwen)\b/i;
+export const phare = (produit: string): boolean => PHARES.test(produit.trim());
+
 interface Candidat {
   id: number;
   produit: string;
@@ -132,13 +169,29 @@ function rapprochables(recent: Candidat, ancien: Candidat): boolean {
 
 /** Les face à face visibles, du modèle le plus récent au plus ancien : au plus un par modèle, avec son plus proche prédécesseur. */
 export async function pairesVisibles(ctx: Contexte): Promise<ResumeFaceAFace[]> {
-  const candidats = (await lireCandidats(ctx.client, ctx.mode, null)).sort((a, b) => (avant(a, b) ? 1 : -1));
-  const paires: ResumeFaceAFace[] = [];
+  // Tous les modèles connus, visibles ou non : un post encore « à vérifier » suffit à dire qu'une version plus haute existe.
+  const connus = (await ctx.client.execute(`select distinct json_extract(rv.content, '$.produit') as produit from post p
+      join post_revision rv on rv.post_id = p.id and rv.seq = (select max(seq) from post_revision x where x.post_id = p.id)
+      where json_extract(rv.content, '$.nature') = 'nouveau_modele'`)).rows.flatMap((r) => (typeof r.produit === 'string' ? [r.produit] : []));
+  // Sans date d'annonce, rien ne dit qu'un modèle est récent (une ancienne page vue tard se présentait comme la plus
+  // récente) : il n'entre pas dans les versus.
+  const candidats = (await lireCandidats(ctx.client, ctx.mode, null))
+    .filter((c) => c.annonceLe !== null && !depasse(c.produit, connus))
+    .sort((a, b) => (avant(a, b) ? 1 : -1));
+  const phares: ResumeFaceAFace[] = [];
+  const autres: ResumeFaceAFace[] = [];
+  const dejaVus: string[] = [];
   candidats.forEach((recent, i) => {
-    const ancien = candidats.slice(i + 1).find((c) => rapprochables(recent, c));
-    if (ancien) paires.push({ paire: `${recent.id}-${ancien.id}`, cotes: [{ id: recent.id, produit: recent.produit, url: recent.url }, { id: ancien.id, produit: ancien.produit, url: ancien.url }] });
+    // Deux posts sur le même modèle, ou sur une variante du même nom : un seul versus, celui du plus récent.
+    if (dejaVus.some((nom) => memeProduit(nom, recent.produit))) return;
+    const suivants = candidats.slice(i + 1).filter((c) => rapprochables(recent, c));
+    const estPhare = phare(recent.produit);
+    const ancien = (estPhare ? suivants.find((c) => phare(c.produit)) : undefined) ?? suivants[0];
+    if (!ancien) return;
+    dejaVus.push(recent.produit);
+    (estPhare ? phares : autres).push({ paire: `${recent.id}-${ancien.id}`, cotes: [{ id: recent.id, produit: recent.produit, url: recent.url }, { id: ancien.id, produit: ancien.produit, url: ancien.url }] });
   });
-  return paires;
+  return [...phares, ...autres];
 }
 
 function cote(langue: Langue, publication: Publication, c: Candidat, contenu: Record<string, unknown>, traduction: TraductionLue | undefined): CoteFaceAFace {
