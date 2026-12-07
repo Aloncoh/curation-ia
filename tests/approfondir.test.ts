@@ -1,7 +1,7 @@
 // Capture de la page des actualités dont le flux ne donne qu'un titre ou une accroche (2026-11-05). Aucun réseau :
 // transport et résolveur injectés.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { approfondir } from '../src/collect/approfondir.ts';
+import { approfondir, barreFinale } from '../src/collect/approfondir.ts';
 import { datePublieeDe } from '../src/collect/date-page.ts';
 import type { Resolver, Transport } from '../src/collect/safe-fetch.ts';
 import type { FeedSource } from '../src/sources.ts';
@@ -158,5 +158,46 @@ describe('date de publication déclarée par la page (2026-12-07)', () => {
     await t.database.client.execute('update news_item set announced_at = null where id = 1');
     expect(await lancer(faux({ [a]: { body: ARTICLE } }))).toMatchObject([{ statut: 'capturee' }]);
     expect(await dateDe(1)).toBeNull();
+  });
+});
+
+// 2026-12-07 : openai.com/index/x répond 308 vers /index/x/ ; les annonces officielles (Dots dans ChatGPT) n'étaient jamais lues.
+describe('approfondir : redirection vers la barre finale', () => {
+  const redirige = (de: string, vers: string, pages: Record<string, string>): Transport & { appels: string[] } => {
+    const appels: string[] = [];
+    const tr: Transport = async (req) => {
+      const u = req.url.toString();
+      appels.push(u);
+      if (u === de) return { status: 308, headers: { location: vers }, body: Buffer.from('') };
+      const p = pages[u];
+      return p ? { status: 200, headers: { 'content-type': 'text/html' }, body: Buffer.from(p) } : { status: 404, headers: {}, body: Buffer.from('') };
+    };
+    return Object.assign(tr, { appels });
+  };
+
+  it('reprend une seule fois l’adresse avec la barre finale, sur le même hôte', async () => {
+    const url = await actualite(1, { contenu: '' });
+    const transport = redirige(url, '/news/1/', { [`${url}/`]: ARTICLE });
+    expect(await lancer(transport)).toMatchObject([{ newsItemId: 1, statut: 'capturee' }]);
+    expect(transport.appels).toEqual([url, `${url}/`]);
+  });
+
+  it('refuse toute autre redirection', async () => {
+    const url = await actualite(1, { contenu: '' });
+    const transport = redirige(url, '/autre-page', { 'https://www.intc.com/autre-page': ARTICLE });
+    expect(await lancer(transport)).toMatchObject([{ newsItemId: 1, statut: 'refusee' }]);
+    expect(transport.appels).toEqual([url]);
+  });
+
+  it('barreFinale : même origine, même requête, seule la barre finale ajoutée', () => {
+    const u = 'https://openai.com/index/bringing-dots-to-more-people-in-chatgpt';
+    expect(barreFinale(u, '/index/bringing-dots-to-more-people-in-chatgpt/')).toBe(`${u}/`);
+    expect(barreFinale(u, `${u}/`)).toBe(`${u}/`);
+    expect(barreFinale(u, 'https://evil.example/index/bringing-dots-to-more-people-in-chatgpt/')).toBeNull();
+    expect(barreFinale(u, 'http://openai.com/index/bringing-dots-to-more-people-in-chatgpt/')).toBeNull();
+    expect(barreFinale(u, '/index/autre/')).toBeNull();
+    expect(barreFinale(u, '/index/bringing-dots-to-more-people-in-chatgpt/?x=1')).toBeNull();
+    expect(barreFinale(`${u}/`, `${u}//`)).toBeNull();
+    expect(barreFinale(u, undefined)).toBeNull();
   });
 });

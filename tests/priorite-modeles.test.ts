@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { annonceModele, prioriserModeles } from '../src/selection/modeles.ts';
+import { annonceModele, annonceProduit, prioriserModeles } from '../src/selection/modeles.ts';
 
 describe('annonceModele', () => {
   it.each([
@@ -54,5 +54,35 @@ describe('prioriserModeles', () => {
   it("ne remonte pas une sortie que la règle d'âge écarterait", () => {
     const file = [l(1, 'Claude Code 2.1.337'), l(2, 'Introducing GPT-6.2 Astra and Sol', null, true)];
     expect(prioriserModeles(file, o).map((x) => x.id)).toEqual([1, 2]);
+  });
+});
+
+// 2026-12-07 : « parle de chatgpt avec post de chat gpt dot aussi ».
+describe('annonceProduit', () => {
+  it.each([
+    'Bringing dots to more people in ChatGPT',
+    'OpenAI rolls out Dots agent to ChatGPT Plus',
+    'OpenAI just dropped the cost of Dots by $80 a month',
+    'Introducing ChatGPT Pulse',
+    'ChatGPT agent is now available to Plus users',
+    'Codex comes to the ChatGPT mobile app',
+    'Google brings Gemini to Chrome on iOS',
+  ])('reconnaît un lancement de produit phare : %s', (titre) => expect(annonceProduit(titre)).toBe(true));
+
+  it.each([
+    'Elevated errors in ChatGPT conversations',
+    'Delayed sign-in verification in ChatGPT',
+    'How to create 3D models with ChatGPT',
+    'Clay helps sales teams win with Codex and ChatGPT',
+    'Proton’s Lumo, a privacy-focused alternative to ChatGPT and Claude, arrives on desktop',
+    'How OpenAI’s Performance Factory keeps ChatGPT fast',
+    'Personal Finance in Claude',
+    'Claude Code 2.1.337',
+  ])("n'y voit pas un lancement : %s", (titre) => expect(annonceProduit(titre)).toBe(false));
+
+  it('remonte un lancement de produit phare comme une sortie de modèle', () => {
+    const l = (id: number, titre: string) => ({ id, titre });
+    const file = [l(1, 'Claude Code 2.1.337'), l(2, 'Bringing dots to more people in ChatGPT')];
+    expect(prioriserModeles(file, { titre: (x) => x.titre, deja: () => false, admissible: () => true }).map((x) => x.id)).toEqual([2, 1]);
   });
 });

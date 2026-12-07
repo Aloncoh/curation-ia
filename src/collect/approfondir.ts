@@ -29,6 +29,25 @@ export const MAX_PAGES_PAR_PASSAGE = 30;
 /** Une page refusée (403, délai…) n'est pas redemandée avant ce délai. */
 export const REESSAI_APRES_HEURES = 24;
 
+/**
+ * Adresse canonique quand une redirection ne fait qu'ajouter la barre finale sur le même hôte (openai.com/index/x →
+ * /index/x/, HTTP 308 relevé le 2026-12-07 : les annonces officielles d'OpenAI n'étaient jamais lues). Seule reprise
+ * permise, une fois, et revalidée par safeGet (liste blanche, IP) ; toute autre redirection reste refusée.
+ */
+export function barreFinale(url: string, location: string | undefined): string | null {
+  if (!location) return null;
+  let depart: URL;
+  let cible: URL;
+  try {
+    depart = new URL(url);
+    cible = new URL(location, url);
+  } catch {
+    return null;
+  }
+  if (cible.origin !== depart.origin || cible.search !== depart.search || depart.pathname.endsWith('/')) return null;
+  return cible.pathname === `${depart.pathname}/` ? cible.toString() : null;
+}
+
 export async function approfondir(
   database: Database,
   o: { now: () => string; timeoutMs: number; maxBytes: number; userAgent: string; ageMaxJours?: number; max?: number; deps?: { resolve?: Resolver; transport?: Transport } },
@@ -100,7 +119,15 @@ export async function approfondir(
       html = article.html;
     } else {
       try {
-        const reponse = await safeGet(url, { allowedHosts: source.allowedHosts, timeoutMs: o.timeoutMs, maxBytes: o.maxBytes }, { 'user-agent': o.userAgent, accept: 'text/html' }, o.deps);
+        const lire = (adresse: string) => safeGet(adresse, { allowedHosts: source.allowedHosts, timeoutMs: o.timeoutMs, maxBytes: o.maxBytes }, { 'user-agent': o.userAgent, accept: 'text/html' }, o.deps);
+        let reponse;
+        try {
+          reponse = await lire(url);
+        } catch (e) {
+          const suite = e instanceof SafeFetchError && e.kind === 'redirect' ? barreFinale(url, e.location) : null;
+          if (!suite) throw e;
+          reponse = await lire(suite);
+        }
         html = reponse.body.toString('utf8');
       } catch (e) {
         const motif = e instanceof Error ? e.message : String(e);
