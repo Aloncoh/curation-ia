@@ -250,7 +250,10 @@ export function deciderSelection(a: AnalyseSelection, capture: string[]): Select
 export const AGE_MAX_JOURS = 14;
 
 /** Décision du code, sans appel au modèle ; null si le sujet doit être analysé. */
-export function preselection(s: { annonceLe: string | null; vuLe: string }, ageMaxJours: number = AGE_MAX_JOURS): Selection | null {
+export function preselection(s: { annonceLe: string | null; vuLe: string; dateRequise?: boolean }, ageMaxJours: number = AGE_MAX_JOURS): Selection | null {
+  // Page d'un plan de site dont ni le plan ni la page ne disent la date (2026-12-07) : rien ne prouve que c'est une
+  // nouveauté, elle n'est pas présentée comme telle.
+  if (s.annonceLe === null && s.dateRequise) return { decision: 'ecarter', motif: 'date_annonce_inconnue' };
   if (s.annonceLe !== null && Date.parse(s.vuLe) - Date.parse(s.annonceLe) > ageMaxJours * 86_400_000) return { decision: 'ecarter', motif: 'ancienne_a_la_detection' };
   return null;
 }
