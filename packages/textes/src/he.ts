@@ -173,6 +173,12 @@ export const he: Textes = {
     actuelle: 'נוכחית',
     introuvable: 'המידע המורחב לא נמצא',
   },
+  flash: {
+    titre: 'פלאש',
+    regle: 'מודלים חדשים וסקילים חדשים שפורסמו ב-72 השעות האחרונות, החדש ביותר קודם.',
+    modele: 'מודל חדש',
+    skill: 'סקיל חדש',
+  },
   faceAFace: {
     titre: 'זה מול זה',
     lien: (autre) => `זה מול זה עם ${autre}`,

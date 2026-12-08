@@ -75,6 +75,15 @@
         "3101"
       ],
       "port": 3101
+    },
+    {
+      "name": "site-3102-base-en-ligne",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /Users/aloncohen/Developer/curation-ai && export $(sed -n \"s/^# *\\(DATABASE_[A-Z_]*=.*\\)$/\\1/p\" .env.local | xargs) && echo base=${DATABASE_URL%%:*} && CURATION_SITE_MODE=public exec npx next dev apps/web --port 3102"
+      ],
+      "port": 3102
     }
   ]
 }

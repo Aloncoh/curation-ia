@@ -39,6 +39,8 @@ import { sujetDe, titreAnnonce } from '../lib/sujet.ts';
 import { TelephoneAnime } from '../components/TelephoneAnime.tsx';
 import { TuileVideo } from '../components/TuileVideo.tsx';
 import { ClassementPosts } from '../components/Classement.tsx';
+import { BandeauFlash } from '../components/BandeauFlash.tsx';
+import { flash } from '../lib/flash.ts';
 import { topRecent } from '../lib/explorer.ts';
 import { videosAMontrer } from '../lib/rubrique-videos.ts';
 import { videosDesChainesSuivies } from '../lib/videos.ts';
@@ -219,6 +221,10 @@ export default async function Accueil() {
               {top.length > 0 && <p className="note-fil">{t.recherche.top24Regle}</p>}
             </section>
           )}
+        </div>
+        {/* Flash (2026-12-08) : nouveaux modèles et skills des 72 dernières heures (lib/flash.ts), sur les posts déjà lus. */}
+        <div className="flash-accueil">
+          <BandeauFlash lignes={flash(recents, instant)} t={t} locale={LOCALE_INTL[ctx.langue]} maintenant={instant} />
         </div>
         {/* Refonte du 2026-12-01 (« les mêmes défilements, squircles, iPhone » que raphaaa.fr ; mécanique reprise, contenu
             et identité du projet) : bande de vrais posts qui défile, rubans croisés des sujets de ces posts, puis les six

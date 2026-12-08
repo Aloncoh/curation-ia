@@ -5,7 +5,9 @@
 // FilVivant.tsx, à côté de « Pour vous » et « Enregistrés », et un agent s'y présente tous les cinq posts.
 import { Fragment } from 'react';
 import type { Metadata } from 'next';
-import { textesDe } from '@curation/textes';
+import { LOCALE_INTL, textesDe } from '@curation/textes';
+import { BandeauFlash } from '../../components/BandeauFlash.tsx';
+import { flash } from '../../lib/flash.ts';
 import { facesAFace, fil } from '../../lib/lectures.ts';
 import { AnnonceAgent } from '../../components/AnnonceAgent.tsx';
 import { CartePost } from '../../components/CartePost.tsx';
@@ -43,6 +45,8 @@ export default async function Fil({ searchParams }: { searchParams: Promise<{ en
   // Les sujets (anciennement la page Explorer, fusionnée ici le 2026-11-06) : un rendu par sujet, avec le nombre de posts.
   const recents = await fil(ctx, { limite: 50 }).catch(() => null);
   const faces = choisie ? null : await facesAFace(ctx).catch(() => null);
+  // eslint-disable-next-line react-hooks/purity -- page rendue à chaque requête : l'heure du rendu est voulue.
+  const maintenant = new Date(Date.now());
   const presentes = decompte(recents?.publications ?? []);
   const retenues = choisie ? (recents?.publications ?? []).filter((p) => entreprisesDe(p).includes(choisie.cle)) : [];
   const sujets = new Map<string, { sujet: Sujet; p: Publication; n: number }>();
@@ -75,6 +79,8 @@ export default async function Fil({ searchParams }: { searchParams: Promise<{ en
   return (
     <Cadre langue={ctx.langue} rubrique="accueil">
       <h1 className="titre-page">{t.vitrine.reseau}</h1>
+      {/* Flash (2026-12-08, « flash c'est les nouveaux modèles », « et nouveaux skills en résumé ») : lib/flash.ts. */}
+      {!choisie && <BandeauFlash lignes={flash(recents?.publications ?? [], maintenant)} t={t} locale={LOCALE_INTL[ctx.langue]} maintenant={maintenant} />}
       {/* Versus de modèles, tout en haut (2026-12-06, « je veux que tu fasses en haut des versus des modèles IA ») : les six
           plus récents rapprochements de deux nouveaux modèles, d'après nos posts (face à face du 2026-11-24). Avant, trois
           petites tuiles sous les sujets. Rien n'est classé ni testé : chaque carte mène à la fiche comparée. */}

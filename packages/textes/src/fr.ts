@@ -172,6 +172,12 @@ export const fr: Textes = {
     actuelle: 'actuelle',
     introuvable: 'Fiche introuvable',
   },
+  flash: {
+    titre: 'Flash',
+    regle: 'Nouveaux modèles et nouveaux skills publiés depuis 72 heures, le plus récent d’abord.',
+    modele: 'Nouveau modèle',
+    skill: 'Nouveau skill',
+  },
   faceAFace: {
     titre: 'Face à face',
     lien: (autre) => `Face à face avec ${autre}`,

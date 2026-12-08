@@ -50,7 +50,7 @@ export function barreFinale(url: string, location: string | undefined): string |
 
 export async function approfondir(
   database: Database,
-  o: { now: () => string; timeoutMs: number; maxBytes: number; userAgent: string; ageMaxJours?: number; max?: number; deps?: { resolve?: Resolver; transport?: Transport } },
+  o: { now: () => string; timeoutMs: number; maxBytes: number; userAgent: string; ageMaxJours?: number; max?: number; ids?: number[]; deps?: { resolve?: Resolver; transport?: Transport } },
 ): Promise<ResultatApprofondir[]> {
   const { client } = database;
   const maintenant = Date.parse(o.now());
@@ -87,7 +87,11 @@ export async function approfondir(
     order by d.id is not null desc, coalesce(n.announced_at, n.first_seen_at) desc, n.id desc`,
     args: [depuis],
   });
-  const aCapturer = r.rows.filter((row) => !refusees.has(String(row.url))).slice(0, o.max ?? MAX_PAGES_PAR_PASSAGE);
+  // `ids` (npm run approfondir -- --id N, à la main) : seulement ces actualités, sans la pause qui suit un refus.
+  const voulues = o.ids?.length ? new Set(o.ids) : null;
+  const aCapturer = r.rows
+    .filter((row) => (voulues ? voulues.has(Number(row.id)) : !refusees.has(String(row.url))))
+    .slice(0, o.max ?? MAX_PAGES_PAR_PASSAGE);
   const resultats: ResultatApprofondir[] = [];
   for (const row of aCapturer) {
     const newsItemId = Number(row.id);
