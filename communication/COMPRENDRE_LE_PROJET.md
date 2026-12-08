@@ -1035,3 +1035,11 @@ Sous chaque post, « J'aime » et « Enregistrer » fonctionnent. Tous les cinq 
 **Comment ça marche.** Le navigateur garde la date de la dernière ouverture de la page, avec les autres choix du visiteur. À chaque page, il demande les cinquante derniers posts à l'API publique et compte ceux qui sont parus après cette date et qui correspondent à ce que le visiteur suit. Le serveur ne sait rien de tout cela.
 
 **Ce que ce n'est pas.** Pas de notification poussée sur le téléphone, pas d'e-mail : il faudrait des comptes et un service d'envoi. Et rien n'est fabriqué : sans nouveau post dans le fil, la page dit simplement qu'il n'y a rien de nouveau.
+
+## 38. Le bandeau « Flash » : nouveaux modèles et nouveaux skills _(construit le 2026-12-08, vérifié en local sur la base en ligne ; pas encore en ligne)_
+
+**Ce que le visiteur voit.** En haut du réseau, et sous le premier écran de l'accueil, une bande « Flash » avec un éclair. Chaque carte montre un nouveau modèle ou un nouveau skill publié depuis 72 heures : le logo, « Nouveau modèle » ou « Nouveau skill », le nom, l'âge, et l'accroche du post en deux lignes au plus, en guise de résumé. Un clic ouvre le post.
+
+**Comment ça marche.** Le site trie les cinquante derniers posts qu'il a déjà lus, sans requête de plus. Un post est un « nouveau modèle » quand c'est une actualité d'un éditeur de modèles et que le titre de sa source annonce une sortie de modèle, avec la règle qui fait déjà passer ces sorties en tête de la rédaction. C'est un « nouveau skill » quand il présente un dépôt GitHub qui parle de skill, comme le thème « skills » d'Explorer. Le résumé est l'accroche du post, déjà contrôlée mot pour mot : rien n'est rédigé pour le bandeau, et aucun appel au modèle n'est fait.
+
+**Ce que ce n'est pas.** Ce n'est pas un classement ni un avis de qualité. Sans sortie dans les 72 dernières heures, le bandeau n'apparaît pas. Au premier essai, sur la base en ligne, il ne montrait qu'une carte (MedGemma 2) : l'annonce Dots, un produit et non un modèle, n'y entre pas.
