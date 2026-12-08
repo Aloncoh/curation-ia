@@ -173,6 +173,13 @@ export const en = {
     actuelle: 'current',
     introuvable: 'In-depth page not found',
   },
+  /** Bandeau Flash (2026-12-08) : nouveaux modèles et nouveaux skills des 72 dernières heures, d'après nos posts. */
+  flash: {
+    titre: 'Flash',
+    regle: 'New models and new skills posted in the last 72 hours, newest first.',
+    modele: 'New model',
+    skill: 'New skill',
+  },
   /** Deux nouveaux modèles lus côte à côte, d'après leurs fiches (2026-11-24). Aucun verdict : ni « contre », ni « gagnant ». */
   faceAFace: {
     titre: 'Side by side',

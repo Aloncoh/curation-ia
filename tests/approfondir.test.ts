@@ -91,6 +91,17 @@ describe('approfondir : capture des pages', () => {
     expect(transport.appels).toEqual([url]);
   });
 
+  it('avec ids, seule l’actualité nommée est capturée, même refusée depuis moins de 24 heures', async () => {
+    const autre = await actualite(1, { contenu: '' });
+    const visee = await actualite(2, { contenu: '' });
+    const refus = faux({ [visee]: { status: 403, body: 'Forbidden' } });
+    expect(await lancer(refus, 1)).toMatchObject([{ url: visee, statut: 'refusee' }]);
+    const transport = faux({ [visee]: { body: ARTICLE }, [autre]: { body: ARTICLE } });
+    const r = await approfondir(t.database, { now: () => MAINTENANT, timeoutMs: 1000, maxBytes: 1_000_000, userAgent: 'test', ids: [2], deps: { transport, resolve: PUBLIQUE } });
+    expect(r).toMatchObject([{ newsItemId: 2, statut: 'capturee' }]);
+    expect(transport.appels).toEqual([visee]);
+  });
+
   it('une page refusée ne prend pas la place d’une autre au passage suivant', async () => {
     // Même date : le plus grand identifiant passe en premier.
     const autre = await actualite(1, { contenu: '' });
