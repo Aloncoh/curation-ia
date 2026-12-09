@@ -44,3 +44,26 @@ export function dureeAffichee(secondes: number): string {
   const deux = (n: number) => String(n).padStart(2, '0');
   return h > 0 ? `${h}:${deux(m)}:${deux(s)}` : `${m}:${deux(s)}`;
 }
+
+/** Vidéos servies par l'API v1 (`/api/v1/videos`) : douze au plus de chaque liste de la rubrique, miniature en 480 pixels. */
+export const VIDEOS_API = 12;
+
+export function reponseVideos(toutes: readonly VideoDeChaine[], maintenant: Date): { recentes: VideoApi[]; plus_vues: VideoApi[] } {
+  const enApi = (v: VideoDeChaine): VideoApi => ({ id: v.id, titre: v.titre, chaine: v.chaine, publie_le: v.publie_le, url: v.url, miniature: adresseMiniature(v, 480), vues: v.vues, duree_s: v.duree_s });
+  return {
+    recentes: videosAMontrer(toutes, 'recentes', null, maintenant).slice(0, VIDEOS_API).map(enApi),
+    plus_vues: videosAMontrer(toutes, 'vues', null, maintenant).slice(0, VIDEOS_API).map(enApi),
+  };
+}
+
+export interface VideoApi {
+  id: string;
+  titre: string;
+  chaine: string;
+  publie_le: string;
+  url: string;
+  miniature: string | null;
+  vues: number | null;
+  duree_s: number | null;
+}
+

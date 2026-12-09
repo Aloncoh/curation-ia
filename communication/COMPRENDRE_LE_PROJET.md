@@ -576,7 +576,7 @@ Aucune de ces fonctions sociales n'est construite : les comptes arrivent en P9, 
 ### Ce qui est construit
 
 - **Le site** (`apps/web`, Next.js 16) : fil, page de publication, profils des six comptes éditoriaux, liste des comptes, Explorer et recherche. Le rendu reprend la maquette façon X : colonne de gauche, recherche collante en haut, post réduit avec « Voir plus », bouton vers la ressource, visuel, « Afficher les commentaires » (vide), partager, mention IA et « Sources ». Sur téléphone, la navigation passe en bas. Le site est installable sur l'écran d'accueil grâce à un manifeste et à ses icônes.
-- **L'API v1** (`/api/v1/fil`, `/publications/:id`, `/comptes`, `/comptes/:id`, `/recherche`) : la même pour le site et pour la future application. Ses réponses sont décrites une seule fois, dans `packages/contrat`, et vérifiées avant chaque envoi. Le fil est paginé par curseur.
+- **L'API v1** (`/api/v1/fil`, `/publications/:id`, `/comptes`, `/comptes/:id`, `/recherche`, `/videos`) : la même pour le site et pour la future application. Ses réponses sont décrites une seule fois, dans `packages/contrat`, et vérifiées avant chaque envoi. Le fil est paginé par curseur.
 - **Ce qui est visible** : en local, le site est en mode aperçu. Il montre les 32 publications planifiées, marquées « Prévue le ». En mode public, il ne montre que les publications publiées : aucune pour l'instant.
 
 ### Les langues
