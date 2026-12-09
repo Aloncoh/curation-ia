@@ -169,8 +169,10 @@ export interface BilanDecouvertes {
 export const MAX_REDACTIONS = 3;
 
 /**
- * Découvertes à traiter, les plus anciennes d'abord : en attente de la grille, ou retenues par la grille mais sans
- * brouillon (rédaction refusée par le schéma), tant qu'elles restent sous MAX_REDACTIONS tentatives.
+ * Découvertes à traiter, les plus récentes d'abord (2026-12-09) : en attente de la grille, ou retenues par la grille mais
+ * sans brouillon (rédaction refusée par le schéma), tant qu'elles restent sous MAX_REDACTIONS tentatives. Servies des plus
+ * anciennes aux plus récentes jusque-là, elles étaient notées 22 à 27 jours après leur détection : il en entre 7 à 36 par
+ * jour pour 1 à 18 notées. Les anciennes restent dans la file et passent quand il reste de la place.
  */
 async function enAttente(client: Client, max: number): Promise<{ newsItemId: number; titre: string; sourceId: string; config: string; grilleFaite: boolean }[]> {
   const retenues = await client.execute({
@@ -182,7 +184,7 @@ async function enAttente(client: Client, max: number): Promise<{ newsItemId: num
           join source s on s.id = d.source_id
           where n.kind = 'decouverte' and not exists (select 1 from post_draft x where x.news_item_id = n.id)
             and (select count(*) from llm_call c where c.news_item_id = n.id and c.stage = 'decouverte_redaction') < ?
-          order by n.id limit ?`,
+          order by n.id desc limit ?`,
     args: [CONSIGNES_D1, MAX_REDACTIONS, max],
   });
   const reprises = retenues.rows.map((x) => ({ newsItemId: Number(x.id), titre: String(x.title), sourceId: String(x.source_id), config: String(x.config), grilleFaite: true }));
@@ -196,7 +198,7 @@ async function enAttente(client: Client, max: number): Promise<{ newsItemId: num
           join source s on s.id = d.source_id
           where n.kind = 'decouverte'
             and not exists (select 1 from selection_decision x where x.news_item_id = n.id and x.consignes_version = ? and x.remplacee_le is null)
-          order by n.id limit ?`,
+          order by n.id desc limit ?`,
     args: [VERSION_DECOUVERTE, CONSIGNES_D1, max - reprises.length],
   });
   return [...reprises, ...r.rows.map((x) => ({ newsItemId: Number(x.id), titre: String(x.title), sourceId: String(x.source_id), config: String(x.config), grilleFaite: false }))];

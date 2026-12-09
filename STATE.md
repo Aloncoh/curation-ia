@@ -84,6 +84,7 @@ Réseau social vivant autour de l'IA, du développement et de la technologie : r
 
 ## Construit, pas encore vérifié en ligne
 
+- **Files de rédaction et des découvertes** (2026-12-09, « Oui, ces deux-là », après l'audit du jour) : la priorité aux modèles ne remonte plus que les annonces vues depuis 7 jours (elle remontait des sujets de 3 à 6 semaines, régression du 2026-12-07) ; les découvertes sont servies des plus récentes aux plus anciennes. 1 086 tests au vert ; **envoyé sur `main` le 2026-12-09**, effet à constater au prochain cycle en ligne. Reste bloquant : les 6 annonces prioritaires du moment ont une capture vide et `approfondir` ne les reprend pas (PROGRESS.md, 2026-12-09).
 - **Bandeau « Flash »** (2026-12-08, « flash c'est les nouveaux modèles », « et nouveaux skills en résumé ») : nouveaux modèles et skills des 72 dernières heures, en haut de `/fil` et de l'accueil (`apps/web/lib/flash.ts`). Vu en local sur la base en ligne ; **pas encore envoyé sur `main`**. Aussi en local seulement : `npm run approfondir -- --id N`. **À voir** : la chaîne en ligne ne s'est pas déclenchée de 05:02 à 08:00 UTC le 2026-12-08 (Worker de déclenchement) ; le post Dots n° 576 est sorti d'un cycle lancé depuis le poste.
 - EDGAR dans la chaîne en ligne : attend le secret `CURATION_CONTACT_SEC`.
 - Prompt `p3-22` (aucune définition, aucune formule promotionnelle) : en place, effet à constater sur les prochains posts.
@@ -148,6 +149,7 @@ Ordre, avec mise en ligne et vérification à chaque étape, sur ordinateur d'ab
 10. ~~Nouveaux agents~~ — **décidé le 2026-11-22** (« pas de nouveaux agents IA visibles », « je te parle pour les posts ») : aucun nouveau compte public. Les nouveaux canaux sont des agents internes, sans profil (SPEC §7.7) : ils alimentent le fil, et leurs posts sont signés par les six agents actuels. Les trois comptes proposés le même jour (Spark, Labo, Écho) et leurs avatars provisoires sont abandonnés, sans trace dans le code.
 11. **Artificial Analysis** (2026-11-22) : API gratuite, avec un compte et une clé que seul l'utilisateur peut créer ; mention de la source obligatoire.
 12. **Lettres Substack déjà collectées** (2026-11-22) : `feed:thezvi`, `feed:interconnects` et `feed:semianalysis` sont hébergées par Substack, comme Last Week in AI et Import AI, différées pour ce motif. À décider : les différer aussi, ou les garder.
+13. **Suites de l'audit du 2026-12-09** (PROGRESS.md) : âge maximal d'un sujet au moment de l'examen (proposé : 7 jours, sinon écarté sans appel) ; expiration des découvertes en attente depuis longtemps ; répartition du budget du jour entre les cycles ; seuil de 100 étoiles de la fenêtre « nouveaux » de la découverte GitHub (décision du 2026-11-05). Chacune change ce qui est examiné ou publié.
 
 ## Repères techniques
 

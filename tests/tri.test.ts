@@ -130,6 +130,51 @@ describe('tri des titres : lot de brouillons', () => {
     expect(requetes.every((r) => r.systeme === SYSTEME_QUALIFICATION)).toBe(true);
   });
 
+  // Régression du 2026-12-07 (audit du 2026-12-09) : la priorité aux modèles remontait des sujets vus il y a des semaines
+  // devant les choix du tri, car seule l'écart annonce / détection était contrôlé, jamais l'âge du sujet aujourd'hui.
+  const MODELE = 'Introducing Gemini 4 Neon';
+  const choisitAutreQueModele = () => {
+    let choisi = '';
+    const espionne = espion(async (r) => {
+      const lignes = r.utilisateur.split('\n').filter((l) => /^\d+ \|/.test(l));
+      const i = lignes.findIndex((l) => l.split(' | ')[3] !== MODELE);
+      choisi = lignes[i]!.split(' | ')[3]!;
+      return reponse(JSON.stringify({ sujets: [{ ligne: i + 1, sujet: 'titre choisi' }] }));
+    });
+    return { ...espionne, choisi: () => choisi };
+  };
+  const idDe = async (titre: string) => Number((await t.database.client.execute({ sql: `select id from news_item where title = ?`, args: [titre] })).rows[0]!.id);
+
+  it('une annonce de modèle vue il y a 30 jours ne passe pas devant le choix du tri', async () => {
+    const client = t.database.client;
+    const ancien = new Date(Date.now() - 30 * 86_400_000).toISOString();
+    const id = Number((await client.execute(`select id from news_item order by id limit 1`)).rows[0]!.id);
+    await client.execute({ sql: `update news_item set title = ?, first_seen_at = ?, announced_at = ? where id = ?`, args: [MODELE, ancien, ancien, id] });
+    const { m, choisi } = choisitAutreQueModele();
+    const bilan = await lancer(m);
+    expect(bilan).toMatchObject({ statut: 'terminee', tri_retenus: 1 });
+    expect(await qualifiee()).toBe(await idDe(choisi()));
+  });
+
+  it('une annonce de modèle vue il y a 5 jours, encore jamais examinée, passe devant le choix du tri', async () => {
+    const client = t.database.client;
+    const ilYa5Jours = new Date(Date.now() - 5 * 86_400_000).toISOString();
+    const id = Number((await client.execute(`select id from news_item order by id limit 1`)).rows[0]!.id);
+    await client.execute({ sql: `update news_item set title = ?, first_seen_at = ?, announced_at = ? where id = ?`, args: [MODELE, ilYa5Jours, ilYa5Jours, id] });
+    const { m } = choisitAutreQueModele();
+    await lancer(m);
+    expect(await qualifiee()).toBe(id);
+  });
+
+  it('une annonce de modèle récente reste en tête, devant le choix du tri', async () => {
+    const client = t.database.client;
+    const id = Number((await client.execute(`select id from news_item order by id desc limit 1`)).rows[0]!.id);
+    await client.execute({ sql: `update news_item set title = ? where id = ?`, args: [MODELE, id] });
+    const { m } = choisitAutreQueModele();
+    await lancer(m);
+    expect(await qualifiee()).toBe(id);
+  });
+
   it('budget trop juste pour le tri : ordre habituel, puis arrêt budget comme avant', async () => {
     const { m, requetes } = espion(async () => reponse('{}'));
     const bilan = await lancer(m, { capRunMicroUsd: 1 });

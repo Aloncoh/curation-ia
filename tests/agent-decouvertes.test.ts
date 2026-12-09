@@ -21,6 +21,9 @@ const ROUTES: Record<string, string> = {
   [`${API}/rate_limit`]: JSON.stringify({ resources: { core: { limit: 60, remaining: 50, reset: 1_793_635_200 } } }),
   [`${API}/repos/exemple-org/demo-skills`]: lire('ressources/depot-demo-skills.json'),
   [`${RAW}/exemple-org/demo-skills/main/README.md`]: lire('ressources/readme-demo-skills.md'),
+  // Second dépôt, trouvé après le premier : sert à vérifier l'ordre de la file.
+  [`${API}/repos/exemple-org/autre-skills`]: lire('ressources/depot-demo-skills.json').replaceAll('demo-skills', 'autre-skills').replace('"id": 1,', '"id": 2,'),
+  [`${RAW}/exemple-org/autre-skills/main/README.md`]: lire('ressources/readme-demo-skills.md'),
 };
 const transport: Transport = async (req) => {
   const body = ROUTES[req.url.toString()];
@@ -82,9 +85,9 @@ afterEach(() => {
   t.cleanup();
 });
 
-const lancer = (modele: Modele) =>
+const lancer = (modele: Modele, maxItems = 3) =>
   traiterDecouvertes({
-    database: t.database, modele, nomModele: 'deepseek-flash', maxItems: 3, capRunMicroUsd: 50_000, capTotalMicroUsd: 3_950_000, userAgent: 'test',
+    database: t.database, modele, nomModele: 'deepseek-flash', maxItems, capRunMicroUsd: 50_000, capTotalMicroUsd: 3_950_000, userAgent: 'test',
     estReprenable: () => false, horloge: HORLOGE, transport, resolve: PUBLIQUE, dossierVisuels: dossier,
     rendre: async (ms: Montage[], d: string) => ms.map((m) => { const fichier = join(d, `${m.id}.jpg`); writeFileSync(fichier, 'jpeg'); return { id: m.id, fichier, defauts: [], duree_ms: 1, octets: 4 }; }),
   });
@@ -168,6 +171,15 @@ describe('agent des découvertes', () => {
     expect(modele.appels).toEqual(['grille']);
     expect(bilan.decisions[0]).toMatchObject({ decision: 'ecarter', motif: 'hors_construire' });
     expect(await ligne(`select count(*) as n from post`)).toMatchObject({ n: 0 });
+  });
+
+  // Audit du 2026-12-09 : la file servait les plus anciennes d'abord ; avec plus d'entrées que de notations, les
+  // découvertes étaient notées 3 semaines après leur détection. Les plus récentes passent désormais en premier.
+  it('la découverte la plus récente est notée en premier', async () => {
+    const autre: EntreeRessource = { ...DECOUVERTE, slug: 'gh-exemple-org-autre-skills', nom: 'autre-skills', depot: 'exemple-org/autre-skills' };
+    await executerCapture({ database: t.database, userAgent: 'test', workerId: 'test', entrees: [autre], transport, resolve: PUBLIQUE, horloge: HORLOGE, mode: 'fixture' });
+    const bilan = await lancer(fauxModele({ ...GRILLE, pour_construire: false }), 1);
+    expect(bilan.decisions.map((d) => d.slug)).toEqual(['gh-exemple-org-autre-skills']);
   });
 
   it('une grille illisible laisse la découverte à approfondir, jamais publiée', async () => {

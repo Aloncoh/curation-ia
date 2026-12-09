@@ -1045,3 +1045,13 @@ Sous chaque post, « J'aime » et « Enregistrer » fonctionnent. Tous les cinq 
 **Comment ça marche.** Le site trie les cinquante derniers posts qu'il a déjà lus, sans requête de plus. Un post est un « nouveau modèle » quand c'est une actualité d'un éditeur de modèles et que le titre de sa source annonce une sortie de modèle, avec la règle qui fait déjà passer ces sorties en tête de la rédaction. C'est un « nouveau skill » quand il présente un dépôt GitHub qui parle de skill, comme le thème « skills » d'Explorer. Le résumé est l'accroche du post, déjà contrôlée mot pour mot : rien n'est rédigé pour le bandeau, et aucun appel au modèle n'est fait.
 
 **Ce que ce n'est pas.** Ce n'est pas un classement ni un avis de qualité. Sans sortie dans les 72 dernières heures, le bandeau n'apparaît pas. Au premier essai, sur la base en ligne, il ne montrait qu'une carte (MedGemma 2) : l'annonce Dots, un produit et non un modèle, n'y entre pas.
+
+## 39. Pourquoi les vraies nouveautés ne remontaient pas _(audit et deux correctifs le 2026-12-09 ; envoyés sur `main` le même jour, effet à constater au prochain cycle)_
+
+**Le constat.** Depuis le 7 décembre, la chaîne fait passer les annonces de modèles avant le reste. Mais elle ne regardait pas leur âge : une annonce vue il y a cinq semaines passait encore devant une sortie de la veille. Le 9 décembre, les sujets examinés avaient en moyenne 25 jours. Les dépôts découverts sur GitHub (skills, MCP, outils) attendaient de leur côté dans l'ordre d'arrivée, du plus ancien au plus récent : ils étaient notés plus de trois semaines après avoir été repérés.
+
+**Ce qui change.** Seules les annonces repérées depuis 7 jours au plus passent en tête. Les découvertes sont servies des plus récentes aux plus anciennes ; les anciennes ne sont pas supprimées, elles passent quand il reste de la place. Ni les règles de sélection, ni le contrôle mot pour mot, ni le plafond de dépense ne changent.
+
+**Ce que montrent les chiffres.** Simulation en lecture seule sur la file réelle : en tête du prochain lot, 6 annonces de 4 jours en moyenne au lieu de 12 de 14 jours et demi ; les deux découvertes servies ont moins d'un jour au lieu de 27.
+
+**Ce qui reste.** Les six annonces récentes mises en tête (Qwen 4, MedGemma 2, Arcus, Nemotron 4…) n'ont pas de texte capturé : elles ont été signalées par une lettre d'information qui ne donne que le titre, et l'étape qui va chercher la page complète ne les a pas encore atteintes. D'autres causes relevées par l'audit restent à traiter : le budget du jour est presque entièrement pris par le premier lot, les cycles en ligne sont espacés de plusieurs heures, la recherche GitHub favorise les dépôts déjà populaires, et des versions de développement entrent comme des actualités.
