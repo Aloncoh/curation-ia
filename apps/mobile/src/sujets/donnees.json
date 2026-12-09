@@ -1,5 +1,5 @@
 {
- "origine": "Relevé des règles du site (apps/web/lib/sujet.ts) le 2026-12-05 : sujet de chaque éditeur et propriétaire de dépôt connus. Logos : fichiers du site (/logos, bibliothèque svgl) ou tracés simple-icons 16.35.0 (CC0). Couleurs hsl converties en hexadécimal. Ne pas modifier à la main : tests/sujet.test.ts compare avec le site. « traces » : tracés des logos du site dont la taille est écrite en « em » (le décodeur natif d'images les réduit à un point) ; l'application les dessine elle-même, en noir sur une grille de 24.",
+ "origine": "Relevé des règles du site (apps/web/lib/sujet.ts) le 2026-12-05 : sujet de chaque éditeur et propriétaire de dépôt connus. Logos : fichiers du site (/logos, bibliothèque svgl) ou tracés simple-icons 16.35.0 (CC0). Couleurs hsl converties en hexadécimal. Ne pas modifier à la main : tests/sujet.test.ts compare avec le site. « traces » : tracés des logos du site dont la taille est écrite en « em » (le décodeur natif d'images les réduit à un point) ; l'application les dessine elle-même, en noir sur une grille de 24. « remplacements » : logos du site que le décodeur natif d'images dessine mal (Google : découpes et filtres, contrôlé sur simulateur le 2026-12-06) ; l'application dessine à la place le tracé simple-icons de la même marque, celui que le site emploie pour Google DeepMind.",
  "editeurs": {
   "anthropic.com": {
    "nom": "Anthropic",
@@ -607,5 +607,11 @@
    "M15.688 2.343a2.588 2.588 0 00-3.61 0l-9.626 9.44a.863.863 0 01-1.203 0 .823.823 0 010-1.18l9.626-9.44a4.313 4.313 0 016.016 0 4.116 4.116 0 011.204 3.54 4.3 4.3 0 013.609 1.18l.05.05a4.115 4.115 0 010 5.9l-8.706 8.537a.274.274 0 000 .393l1.788 1.754a.823.823 0 010 1.18.863.863 0 01-1.203 0l-1.788-1.753a1.92 1.92 0 010-2.754l8.706-8.538a2.47 2.47 0 000-3.54l-.05-.049a2.588 2.588 0 00-3.607-.003l-7.172 7.034-.002.002-.098.097a.863.863 0 01-1.204 0 .823.823 0 010-1.18l7.273-7.133a2.47 2.47 0 00-.003-3.537z",
    "M14.485 4.703a.823.823 0 000-1.18.863.863 0 00-1.204 0l-7.119 6.982a4.115 4.115 0 000 5.9 4.314 4.314 0 006.016 0l7.12-6.982a.823.823 0 000-1.18.863.863 0 00-1.204 0l-7.119 6.982a2.588 2.588 0 01-3.61 0 2.47 2.47 0 010-3.54l7.12-6.982z"
   ]
+ },
+ "remplacements": {
+  "/logos/google.svg": {
+   "chemin": "M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z",
+   "couleur": "#4285F4"
+  }
  }
 }

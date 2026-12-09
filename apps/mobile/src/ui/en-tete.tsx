@@ -12,7 +12,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTextes } from '../textes/contexte';
-import { MARGE, TYPO, useTheme } from './theme';
+import { MARGE, RELIEF, TYPO, useTheme } from './theme';
 
 /** Hauteur de la rangée du haut (icônes de 44 + marge de 6) : la partie qui s'efface au défilement du fil. */
 export const HAUTEUR_LIGNE = 50;
@@ -42,7 +42,7 @@ export function EnTeteOnglets({
   );
 
   return (
-    <View style={[styles.haut, { paddingTop: (margeHaute ? insets.top : 0) + 6, borderBottomColor: couleurs.trait, backgroundColor: couleurs.feutre }]}>
+    <View style={[styles.haut, RELIEF.barreHaut, { paddingTop: (margeHaute ? insets.top : 0) + 6, borderBottomColor: couleurs.trait, backgroundColor: couleurs.feutre }]}>
       <Animated.View style={[styles.ligne, styleLigne]}>
         <Pressable
           onPress={() => router.push('/recherche')}

@@ -23,7 +23,8 @@ import { Avatar, Badge, BadgeExemple, BlocContenu, BoutonRessource } from './ele
 import { BoutonJaime, ZoneAimable } from './jaime';
 import { BoutonApi, TexteApi } from './texte-api';
 import { dateCourte, jourEtMois } from './format';
-import { TYPO, couleurDuCompte, useTheme } from './theme';
+import Animated from 'react-native-reanimated';
+import { RELIEF, TYPO, couleurDuCompte, useTheme } from './theme';
 
 /** La couleur de l'agent mêlée de noir (62 % de couleur), comme la pastille « ✓ Publié » du site. */
 function assombrir(hex: string, part = 0.62): string {
@@ -76,6 +77,7 @@ export function Post({
   sources,
   sourcesAuDepart = false,
   raison,
+  nouveau = false,
 }: {
   element: PublicationAvecAuteur;
   /** Page de publication : tout le texte, sans « Voir plus ». */
@@ -90,6 +92,8 @@ export function Post({
   sourcesAuDepart?: boolean;
   /** Pourquoi ce post est là (Explorer : « 2 sources »), au-dessus de l'en-tête comme sur le site. */
   raison?: string | null;
+  /** Arrivé depuis la dernière visite (src/fil/activite.ts). */
+  nouveau?: boolean;
 }) {
   const { couleurs, estSombre } = useTheme();
   const { t, langue } = useTextes();
@@ -147,13 +151,28 @@ export function Post({
       disabled={complet || !onOuvrir}
       accessibilityLabel={complet ? undefined : p.estExemple ? t.carte.exempleTitre(p.titre) : p.titre}
       accessibilityHint={complet ? undefined : t.commun.ouvreLaPublication}
-      style={({ pressed }) => [
-        styles.post,
-        complet ? styles.postComplet : null,
-        { borderColor: `${teinte}${estSombre ? '66' : '55'}`, backgroundColor: `${teinte}${estSombre ? '24' : '1f'}`, opacity: pressed ? 0.92 : 1 },
-      ]}
+      style={styles.zone}
     >
+      {({ pressed }) => (
+      // La carte est posée sur le papier (ombre courte) et s'enfonce un peu sous le doigt : 120 ms, `transform` seul.
+      <Animated.View
+        style={[
+          styles.post,
+          complet ? styles.postComplet : null,
+          estSombre ? null : RELIEF.carte,
+          // Fond opaque : la teinte de l'agent sur le blanc, pour que l'ombre ne transparaisse pas.
+          { borderColor: `${teinte}${estSombre ? '66' : '55'}`, backgroundColor: estSombre ? couleurs.feutre : '#ffffff' },
+          { transform: [{ scale: pressed ? 0.985 : 1 }], transitionProperty: 'transform', transitionDuration: 120, transitionTimingFunction: 'ease-out' },
+        ]}
+      >
+      <View style={[styles.teinte, { backgroundColor: `${teinte}${estSombre ? '24' : '1f'}` }]} />
       <View style={styles.colonne}>
+        {nouveau ? (
+          <View style={styles.nouveau}>
+            <View style={[styles.nouveauPoint, { backgroundColor: couleurs.actifFond }]} />
+            <Text style={[styles.nouveauTexte, { color: couleurs.lavandeEncre }]}>{t.vie.nouveau}</Text>
+          </View>
+        ) : null}
         {raison ? <Text style={[styles.raison, { color: couleurs.pied }]}>{raison}</Text> : null}
         <View style={styles.tete}>
           <Pressable onPress={onAuteur} disabled={!onAuteur || !auteur} accessibilityRole="link" accessibilityLabel={auteur ? t.commun.profilDe(auteur.nom) : undefined} hitSlop={4}>
@@ -257,13 +276,21 @@ export function Post({
         </Text>
         {sources && sourcesOuvertes ? <View style={[styles.sources, { borderTopColor: couleurs.trait }]}>{sources}</View> : null}
       </View>
+      </Animated.View>
+      )}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   // Carte aérée : marges autour, coins ronds, fond teinté par l'agent.
-  post: { marginHorizontal: 12, marginBottom: 16, padding: 16, borderRadius: 24, borderWidth: 1 },
+  zone: { marginHorizontal: 12, marginBottom: 18 },
+  post: { padding: 16, borderRadius: 24, borderWidth: 1 },
+  // La teinte de l'agent, en voile sur le fond opaque de la carte (elle suit ses coins).
+  teinte: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 23 },
+  nouveau: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  nouveauPoint: { width: 8, height: 8, borderRadius: 4 },
+  nouveauTexte: { ...TYPO.texteGras, fontSize: 12.5 },
   postComplet: { marginTop: 12 },
   colonne: { gap: 12 },
   tete: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },

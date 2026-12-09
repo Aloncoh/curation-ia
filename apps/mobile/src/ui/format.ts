@@ -57,3 +57,46 @@ export function jourEtMois(iso: string | null | undefined, langue: Langue): stri
   }
   return sansAnnee.get(langue)?.format(date) ?? dateCourte(iso, langue);
 }
+
+/** Mots de l'âge d'une publication (catalogue `vie` de src/textes). */
+export interface MotsDeLAge {
+  aLInstant: string;
+  minutes(n: number): string;
+  heures(n: number): string;
+  jours(n: number): string;
+}
+
+/**
+ * « il y a 12 min », « il y a 3 h », « il y a 2 j » : minutes jusqu'à une heure, heures jusqu'à
+ * 48 h, jours ensuite. `null` si la date manque, est illisible ou dans le futur.
+ */
+export function ageRelatif(iso: string | null | undefined, maintenant: Date, mots: MotsDeLAge): string | null {
+  if (!iso) return null;
+  const ecart = maintenant.getTime() - Date.parse(iso);
+  if (Number.isNaN(ecart) || ecart < 0) return null;
+  const minutes = Math.floor(ecart / 60_000);
+  if (minutes < 1) return mots.aLInstant;
+  if (minutes < 60) return mots.minutes(minutes);
+  const heures = Math.floor(minutes / 60);
+  return heures < 48 ? mots.heures(heures) : mots.jours(Math.floor(heures / 24));
+}
+
+const heures = new Map<Langue, Intl.DateTimeFormat | null>();
+
+/**
+ * « 19:28 », à l'heure du téléphone : c'est une heure que la personne compare à son horloge, pas une
+ * date de publication (celles-ci restent à l'heure de Paris). Repli en UTC, signalé, sans moteur de dates.
+ */
+export function heureCourte(date: Date, langue: Langue): string {
+  if (!heures.has(langue)) {
+    let f: Intl.DateTimeFormat | null;
+    try {
+      f = new Intl.DateTimeFormat(LOCALE_INTL[langue], { hour: '2-digit', minute: '2-digit', hour12: false });
+    } catch {
+      f = null;
+    }
+    heures.set(langue, f);
+  }
+  return heures.get(langue)?.format(date) ?? `${date.toISOString().slice(11, 16)} (UTC)`;
+}
+

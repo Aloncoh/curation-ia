@@ -82,6 +82,11 @@ describe('logos du site', () => {
       expect(traces).toEqual([...fichier.matchAll(/<path d="([^"]+)"/g)].map((m) => m[1]));
     }
   });
+
+  it('un logo que le décodeur natif dessine mal est remplacé par le tracé de la même marque, celui du site', () => {
+    const g = sujetDuSiteParAdresse('https://deepmind.google/x')!;
+    expect(donnees.remplacements['/logos/google.svg']).toEqual({ chemin: g.logo.type === 'svg' ? g.logo.chemin : null, couleur: g.couleur });
+  });
 });
 
 describe('sujets', () => {

@@ -793,11 +793,6 @@ DeepSeek Flash, 30 actualités, 34 appels, 0,0125 $ (budget autorisé 4 $). 19 �
 - Envoyé sur `main` (« Oui, envoie »). Vérifié en ligne le 2026-12-04 vers 10 h 47 UTC (commit `6f29274`) : `/videos` affiche 23 vidéos de 23 chaînes (les 23 chaînes du registre sont donc toutes résolues), 23 miniatures servies par le site (`hqdefault`, `maxresdefault` ; une miniature demandée répond 200, `image/jpeg`), 23 durées, des nombres de vues (de 858 à 65,2 k sur les premières tuiles), aucun appel à `googleapis` ni à `ytimg` dans la page ; « Les plus vues » numérote les rangs ; `/reels` redirige vers `/videos` ; Explorer montre 5 lignes de classement.
 - Temps de réponse du serveur mesurés le même jour depuis le poste (3 essais par page, premier octet) : accueil 0,46 à 0,64 s ; `/fil` 0,39 à 0,49 s ; `/recherche` 0,27 à 0,36 s ; `/videos` 0,27 à 0,31 s ; un post 0,27 à 0,50 s. L'accueil pèse 278 Ko de HTML et porte 197 images, dont 76 chargées sans attendre. Non mesuré : la fluidité dans le navigateur (défilement, animations).
 
-## 2026-12-05 — Application mobile : logos des marques et couvertures du site (demande de l'utilisateur)
-
-- Logos dans les pilules d'Explorer et couvertures du site sur chaque carte, avec les règles du site ; `expo-image` et `react-native-svg` ajoutés ; détail dans [docs/mobile/M5.md](docs/mobile/M5.md).
-- Vérifié : `npx tsc --noEmit`, `npx jest` (13 suites, 135 tests), simulateur iPhone 17 en français. Non vérifié : iPhone réel, Android, anglais, hébreu, thème sombre. Non commité.
-
 ## 2026-12-04 — Accueil allégé, actualités d'abord (« trop de latence, pas assez fluide », « ça ne donne pas envie de prendre des news », « Oui, vas-y »)
 
 - **Mesuré avant, en ligne** (Chrome du poste, 1 710 × 925, réseau et processeur non bridés) : plus grand élément affiché en 420 ms, aucun décalage de mise en page ; `/fil` affiché en 528 ms. Le serveur et le chargement ne sont donc pas en cause. L'accueil faisait 11 124 px de haut (12 écrans), portait 197 images dont 76 chargées sans attendre, 65 animations en cours et le glissement amorti actif ; en le faisant défiler par script, 3 images sur 223 ont dépassé 33 ms (la pire : 133 ms).
@@ -806,6 +801,11 @@ DeepSeek Flash, 30 actualités, 34 appels, 0,0125 $ (budget autorisé 4 $). 19 �
 - **Mesuré après, en local** (1 440 × 900, serveur de développement, posts du site en ligne par un branchement d'essai retiré ensuite) : 4 712 px de haut (5,2 écrans), 82 images dont 22 chargées sans attendre, 42 animations, plus de glissement amorti ni de fond animé ; le top se termine à 670 px du haut. À 390 px : pas de débordement horizontal, le top commence à 413 px.
 - Vérifié : 973 tests, types du site et de la racine.
 - **Suite** : montré en local le 2026-12-05. Non retenu sur ordinateur (« j'aime bien le format mais je préférais avant ») ; retenu sur téléphone le 2026-12-06 (entrée de ce jour). Les composants partagés `Classement.tsx` et `TuileVideo.tsx` et la feuille `actus.css` servent aussi à Explorer et à la rubrique Vidéos, sans en changer l'affichage.
+
+## 2026-12-05 — Application mobile : logos des marques et couvertures du site (demande de l'utilisateur)
+
+- Logos dans les pilules d'Explorer et couvertures du site sur chaque carte, avec les règles du site ; `expo-image` et `react-native-svg` ajoutés ; détail dans [docs/mobile/M5.md](docs/mobile/M5.md).
+- Vérifié : `npx tsc --noEmit`, `npx jest` (13 suites, 135 tests), simulateur iPhone 17 en français. Non vérifié : iPhone réel, Android, anglais, hébreu, thème sombre. Non commité.
 
 ## 2026-12-06 — Accueil : actualité vidéo, et version allégée sur téléphone (« je veux que tu ajoutes là l'actualité vidéo », « pour mobile j'aimais la version que tu m'as proposée et pour ordi celle-là est bien »)
 
@@ -837,6 +837,11 @@ DeepSeek Flash, 30 actualités, 34 appels, 0,0125 $ (budget autorisé 4 $). 19 �
 - Clés : l'utilisateur a saisi ses quatre clés GitHub et Google dans `apps/web/.env.local`. Contrôle sans afficher de valeur : les deux lignes du secret et de l'adresse du site avaient disparu pendant la saisie (remises, avec un nouveau secret local) et l'identifiant GitHub commençait par un espace (retiré).
 - Vérifié en local : avec les vraies clés, les deux boutons sont actifs et mènent à `github.com/login/oauth/authorize` et `accounts.google.com/o/oauth2/v2/auth` avec les adresses de retour `http://localhost:3101/api/auth/callback/…`. Nouvelle page à 1 440 × 900 : formulaire et panneau côte à côte, 6 cartes avec leur dernier post (posts du site en ligne par un branchement d'essai retiré ensuite), défilement actif, pas de débordement ni d'image cassée ; à 390 × 844 : bande des six agents sur 291 px de haut, premier bouton à 541 px du haut, pas de débordement. 981 tests, types du site et de la racine.
 - Non vérifié : la connexion réelle (à faire par l'utilisateur) ; le réglage « moins de mouvement » à l'écran ; l'anglais et l'hébreu ; Safari et Firefox. Rien de cette refonte n'est envoyé : en ligne, la page est encore la première version.
+
+## 2026-12-06 — Application mobile : consistance, relief et vie (demande de l'utilisateur)
+
+- Trou vide en haut de l'accueil corrigé ; pouls du fil (nouveautés depuis la dernière visite, âge de la dernière publication, agents) ; tirer pour rafraîchir ; relief par plans ; barre du bas avec libellés ; Messages montre la dernière publication de chaque agent ; logo Google remplacé par son tracé ; détail dans [docs/mobile/M5.md](docs/mobile/M5.md).
+- Vérifié : `npx tsc --noEmit`, `npx jest` (14 suites, 144 tests), simulateur iPhone 17 en français. Non vérifié : iPhone réel, Android, anglais, hébreu, thème sombre. Non commité.
 
 ## 2026-12-06 — Inscription : e-mail avec mot de passe, et manège des agents (« tu dois ajouter inscription par mail avec mot de passe », « au-dessus un agent qui tourne, animation, puis changement avec une autre mascotte »)
 

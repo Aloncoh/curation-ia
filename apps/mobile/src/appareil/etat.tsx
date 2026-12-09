@@ -43,6 +43,8 @@ export interface DonneesAppareil {
   affichageChoisi: boolean;
   /** Dernières recherches, de la plus récente à la plus ancienne (8 au plus), gardées sur l'appareil. */
   recherches: string[];
+  /** Heure de mise en ligne (ISO, UTC) de la publication la plus récente déjà vue ; `null` : première visite. */
+  derniereVue: string | null;
 }
 
 export type Affichage = 'systeme' | 'clair' | 'sombre';
@@ -62,6 +64,7 @@ export const DONNEES_INITIALES: DonneesAppareil = {
   affichage: 'clair',
   affichageChoisi: false,
   recherches: [],
+  derniereVue: null,
 };
 
 /** Lecture prudente : une valeur abîmée ou d'une autre version redonne l'état initial. */
@@ -82,6 +85,7 @@ export function lireDonnees(brut: string | null): DonneesAppareil {
       affichage: themeChoisi ? (d.affichage as Affichage) : 'clair',
       affichageChoisi: themeChoisi,
       recherches: chaines(d.recherches, RECHERCHES_MAX),
+      derniereVue: typeof d.derniereVue === 'string' && !Number.isNaN(Date.parse(d.derniereVue)) ? d.derniereVue : null,
     };
   } catch {
     return DONNEES_INITIALES;
@@ -99,6 +103,8 @@ interface ContexteAppareil extends DonneesAppareil {
   rejouerOuverture(): void;
   choisirLangue(langue: Langue | null): void;
   choisirAffichage(affichage: Affichage): void;
+  /** Retient la publication la plus récente vue (heure de mise en ligne, ISO UTC). */
+  noterDerniereVue(iso: string): void;
   /** Aime ou n'aime plus une publication ; `force` à vrai : aime seulement (deux touchers sur l'image). */
   basculerJaime(id: string, force?: boolean): void;
   noterRecherche(requete: string): void;
@@ -152,6 +158,8 @@ export function EtatAppareilProvider({ children, stockage = stockageAppareil }: 
       quitterDemo: () => modifier((d) => ({ ...DONNEES_INITIALES, langue: d.langue, affichage: d.affichage, affichageChoisi: d.affichageChoisi })),
       choisirLangue: (langue) => modifier((d) => ({ ...d, langue })),
       choisirAffichage: (affichage) => modifier((d) => ({ ...d, affichage, affichageChoisi: true })),
+      // N'avance jamais en arrière : une page plus ancienne ne fait pas reparaître des « nouveautés ».
+      noterDerniereVue: (iso) => modifier((d) => (d.derniereVue && d.derniereVue >= iso ? d : { ...d, derniereVue: iso })),
       basculerJaime: (id, force) =>
         modifier((d) => {
           const aime = d.jaimes.includes(id);

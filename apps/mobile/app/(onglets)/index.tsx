@@ -12,12 +12,14 @@ import { textesDe } from '@curation/textes';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEtatAppareilFacultatif } from '../../src/appareil/etat';
-import { useSource, type PublicationAvecAuteur, type SourceDeDonnees } from '../../src/donnees/source';
+import { useChargement, useSource, type PublicationAvecAuteur, type SourceDeDonnees } from '../../src/donnees/source';
 import type { Publication } from '../../src/donnees/types';
+import { estNouvelle, plusRecente } from '../../src/fil/activite';
+import { Pouls } from '../../src/fil/pouls';
 import { CORRESPONDANCES, ordonnerPourToi } from '../../src/fil/pour-toi';
 import { INTERETS, type Interet } from '../../src/interets';
 import { useTextes } from '../../src/textes/contexte';
@@ -55,14 +57,23 @@ function useFil(source: SourceDeDonnees, natures: Natures | undefined, comptes: 
   const [fil, setFil] = useState<EtatFil>({ etat: 'chargement' });
   const [essai, setEssai] = useState(0);
   const enCours = useRef(false);
+  /** Heure de la dernière lecture réussie de la première page. */
+  const [chargeLe, setChargeLe] = useState<Date | null>(null);
+  const [rafraichit, setRafraichit] = useState(false);
+  /** Numéro du fil affiché : une réponse arrivée après un changement de sujet ou de langue est ignorée. */
+  const generation = useRef(0);
 
   useEffect(() => {
     let annule = false;
     enCours.current = false;
+    generation.current += 1;
+    setRafraichit(false);
     setFil({ etat: 'chargement' });
     source.fil({ limite, natures, comptes }).then(
       (page) => {
-        if (!annule) setFil({ etat: 'pret', elements: page.elements, curseur: page.curseurSuivant, total: page.total, suite: 'repos' });
+        if (annule) return;
+        setFil({ etat: 'pret', elements: page.elements, curseur: page.curseurSuivant, total: page.total, suite: 'repos' });
+        setChargeLe(new Date());
       },
       (erreur: unknown) => {
         if (!annule) setFil({ etat: 'erreur', message: erreur instanceof Error ? erreur.message : String(erreur) });
@@ -97,7 +108,29 @@ function useFil(source: SourceDeDonnees, natures: Natures | undefined, comptes: 
   }, [fil, source, natures, comptes, limite]);
 
   const recharger = useCallback(() => setEssai((n) => n + 1), []);
-  return { fil, chargerSuite, recharger };
+
+  /** Tirer pour rafraîchir : relit la première page et garde la liste à l'écran pendant ce temps. */
+  const rafraichir = useCallback(() => {
+    if (fil.etat !== 'pret' || rafraichit) return;
+    const depart = generation.current;
+    setRafraichit(true);
+    source
+      .fil({ limite, natures, comptes })
+      .then(
+        (page) => {
+          if (generation.current !== depart) return;
+          setFil({ etat: 'pret', elements: page.elements, curseur: page.curseurSuivant, total: page.total, suite: 'repos' });
+          setChargeLe(new Date());
+        },
+        // Échec : la liste déjà affichée reste, avec son heure de mise à jour inchangée.
+        () => undefined,
+      )
+      .finally(() => {
+        if (generation.current === depart) setRafraichit(false);
+      });
+  }, [fil.etat, rafraichit, source, natures, comptes, limite]);
+
+  return { fil, chargerSuite, recharger, rafraichir, rafraichit, chargeLe };
 }
 
 export default function Fil() {
@@ -111,12 +144,15 @@ export default function Fil() {
   const reduit = useReducedMotion();
   const [onglet, setOnglet] = useState<OngletFil>('pour-toi');
   const [hauteurEnTete, setHauteurEnTete] = useState(HAUTEUR_EN_TETE_INITIALE);
-  const interets = useEtatAppareilFacultatif()?.interets;
+  const appareil = useEtatAppareilFacultatif();
+  const interets = appareil?.interets;
   // Source réelle : « Actualités » d'abord, puis un sujet par centre d'intérêt, ceux de la personne en tête.
   const sujet = reel && onglet !== 'pour-toi' && onglet !== 'abonnements' ? onglet : null;
   const natures = reel && !sujet ? ACTUALITES : undefined;
   const comptes = sujet ? CORRESPONDANCES[sujet].comptes : undefined;
-  const { fil, chargerSuite, recharger } = useFil(source, natures, comptes, reel ? 30 : 50);
+  const { fil, chargerSuite, recharger, rafraichir, rafraichit, chargeLe } = useFil(source, natures, comptes, reel ? 30 : 50);
+  // Les six agents, pour le pouls du fil (src/fil/pouls.tsx).
+  const agents = useChargement(() => (reel ? source.comptes() : Promise.resolve([])), [source, reel]);
   const agentDuSujet = (sujet ? CORRESPONDANCES[sujet].comptes[0] : 'nodi') as IdPersonnage;
   const sujets = useMemo(() => {
     const choisis = interets ?? [];
@@ -128,6 +164,19 @@ export default function Fil() {
     [fil, interets, reel],
   );
 
+  // Ce qui est nouveau se mesure contre la visite précédente : la valeur est figée à la première lecture
+  // de la séance, puis l'appareil retient la publication la plus récente vue.
+  const [vueAvant, setVueAvant] = useState<string | null | undefined>(undefined);
+  const noterDerniereVue = appareil?.noterDerniereVue;
+  const derniereVueGardee = appareil?.derniereVue ?? null;
+  useEffect(() => {
+    if (!reel || fil.etat !== 'pret') return;
+    if (vueAvant === undefined) setVueAvant(derniereVueGardee);
+    const recente = plusRecente(fil.elements);
+    if (recente && noterDerniereVue && (derniereVueGardee === null || recente > derniereVueGardee)) noterDerniereVue(recente);
+  }, [reel, fil, vueAvant, derniereVueGardee, noterDerniereVue]);
+  const derniereVue = vueAvant ?? null;
+
   // Part de la rangée du haut déjà effacée (0 à HAUTEUR_LIGNE).
   const decalage = useSharedValue(0);
   const dernierY = useSharedValue(0);
@@ -137,7 +186,8 @@ export default function Fil() {
       const ecart = y - dernierY.get();
       dernierY.set(y);
       if (reduit) return;
-      decalage.set(Math.min(Math.max(decalage.get() + ecart, 0), HAUTEUR_LIGNE));
+      // Jamais plus effacée que ce qui a défilé : revenu en haut, le fil ne laisse pas de trou sous l'en-tête.
+      decalage.set(Math.min(Math.max(decalage.get() + ecart, 0), HAUTEUR_LIGNE, y));
     },
     // À l'arrêt, la rangée ne reste jamais à moitié cachée.
     onMomentumEnd: () => {
@@ -151,8 +201,16 @@ export default function Fil() {
 
   const choisirOnglet = (id: OngletFil) => {
     decalage.set(0);
+    dernierY.set(0);
     setOnglet(id);
   };
+  // Une liste qui vient d'être (re)chargée repart du haut : la rangée de recherche est entière.
+  const pret = fil.etat === 'pret';
+  useEffect(() => {
+    if (!pret) return;
+    decalage.set(0);
+    dernierY.set(0);
+  }, [pret, decalage, dernierY]);
 
   const ongletFil = (id: OngletFil, libelle: string) => {
     const actif = onglet === id;
@@ -221,11 +279,26 @@ export default function Fil() {
           renderItem={({ item }) => (
             <Post
               element={item}
+              nouveau={reel && estNouvelle(item, derniereVue)}
               onOuvrir={() => ouvrir(item)}
               onSources={() => ouvrir(item, true)}
               onAuteur={() => router.push(`/compte/${encodeURIComponent(item.publication.compteId)}`)}
             />
           )}
+          ListHeaderComponent={
+            reel && onglet === 'pour-toi' && elements.length > 0 ? (
+              <Pouls
+                elements={elements}
+                comptes={agents.etat === 'pret' ? agents.donnees : []}
+                derniereVue={derniereVue}
+                misAJour={chargeLe}
+                onAgent={(id) => router.push(`/compte/${encodeURIComponent(id)}`)}
+              />
+            ) : undefined
+          }
+          refreshControl={
+            reel ? <RefreshControl refreshing={rafraichit} onRefresh={rafraichir} tintColor={couleurs.lavandeEncre} colors={[couleurs.lavandeEncre]} progressViewOffset={haut} /> : undefined
+          }
           ListEmptyComponent={<Etat type="vide" titre={t.fil.videTitre} message={t.fil.videMessage} />}
           onEndReached={chargerSuite}
           onEndReachedThreshold={0.6}

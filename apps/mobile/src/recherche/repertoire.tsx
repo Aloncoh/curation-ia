@@ -25,7 +25,7 @@ import { useChargement, useSource, type PublicationAvecAuteur } from '../donnees
 import { useTextes } from '../textes/contexte';
 import { Etat } from '../ui/elements';
 import { Post } from '../ui/post';
-import { MARGE, TYPO, useTheme } from '../ui/theme';
+import { MARGE, RELIEF, TYPO, useTheme } from '../ui/theme';
 import { sujetDeLAdresse } from '../sujets/sujet';
 import { LogoSujet } from '../ui/logo';
 import { ENTREPRISES, deLEntreprise, repertorier } from './classement';
@@ -80,6 +80,7 @@ export function RepertoireActualites() {
         hitSlop={4}
         style={({ pressed }) => [
           styles.pilule,
+          RELIEF.bouton,
           cle === null ? styles.piluleToutes : null,
           { backgroundColor: actif ? couleurs.encre : couleurs.feutre, borderColor: actif ? couleurs.encre : couleurs.trait, opacity: pressed ? 0.85 : 1 },
         ]}
@@ -127,7 +128,7 @@ export function RepertoireActualites() {
 
 const styles = StyleSheet.create({
   repertoire: { alignSelf: 'stretch', gap: 14 },
-  pilules: { gap: 8, paddingHorizontal: MARGE - 4 },
+  pilules: { gap: 8, paddingHorizontal: MARGE - 4, paddingBottom: 6 },
   pilule: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40, paddingStart: 4, paddingEnd: 14, borderRadius: 999, borderWidth: 1 },
   piluleToutes: { paddingStart: 16, paddingEnd: 16 },
   pastille: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: '#f4f3f8' },

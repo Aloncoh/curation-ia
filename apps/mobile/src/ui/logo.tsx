@@ -14,6 +14,7 @@ import donnees from '../sujets/donnees.json';
 import { TYPO } from './theme';
 
 const TRACES = donnees.traces as Record<string, string[] | undefined>;
+const REMPLACEMENTS = donnees.remplacements as Record<string, { chemin: string; couleur: string } | undefined>;
 
 export function LogoSujet({ logo, couleur, taille }: { logo: Logo; couleur: string; taille: number }) {
   if (logo.type === 'image') {
@@ -26,6 +27,15 @@ export function LogoSujet({ logo, couleur, taille }: { logo: Logo; couleur: stri
           {traces.map((d, i) => (
             <Path key={i} d={d} fill="#000000" fillRule="evenodd" />
           ))}
+        </Svg>
+      );
+    }
+    // Fichier que le décodeur natif dessine mal (découpes, filtres) : le tracé de la même marque à la place.
+    const remplacement = REMPLACEMENTS[logo.src];
+    if (remplacement) {
+      return (
+        <Svg width={taille} height={taille} viewBox="0 0 24 24" accessible={false}>
+          <Path d={remplacement.chemin} fill={remplacement.couleur} />
         </Svg>
       );
     }

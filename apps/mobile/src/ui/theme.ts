@@ -126,6 +126,20 @@ export function couleurDuCompte(id: string | null | undefined): string {
 /** Cœur du « J'aime ». */
 export const COEUR = '#e5484d';
 
+/**
+ * Relief (demande de l'utilisateur du 2026-12-06 : « plus de relief, on dirait une application
+ * morte ») : trois plans — le papier, les cartes posées dessus, les barres au-dessus de tout.
+ * Ombres courtes et nettes (8 points de flou au plus), jamais le halo large des cartes « flottantes ».
+ * En thème sombre, le relief vient des teintes : ces ombres n'y changent presque rien.
+ */
+export const RELIEF = {
+  carte: { boxShadow: '0 1px 2px rgba(21, 19, 27, 0.07), 0 6px 8px -5px rgba(21, 19, 27, 0.16)' },
+  barreHaut: { boxShadow: '0 1px 0 rgba(21, 19, 27, 0.05), 0 6px 8px -6px rgba(21, 19, 27, 0.14)' },
+  barreBas: { boxShadow: '0 -1px 0 rgba(21, 19, 27, 0.05), 0 -6px 8px -6px rgba(21, 19, 27, 0.14)' },
+  bouton: { boxShadow: '0 1px 2px rgba(21, 19, 27, 0.08), 0 3px 6px -3px rgba(21, 19, 27, 0.18)' },
+  accent: { boxShadow: '0 2px 4px rgba(82, 67, 194, 0.28), 0 6px 8px -4px rgba(82, 67, 194, 0.40)' },
+} as const;
+
 export const RAYON = 12;
 export const MARGE = 16;
 
