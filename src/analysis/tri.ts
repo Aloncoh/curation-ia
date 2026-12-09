@@ -26,6 +26,9 @@ export const reserveTri = (n: number): number => Math.floor(n / 6);
 export const MAX_TITRES_TRI = 600;
 /** Seuls les titres vus pendant ces derniers jours sont triés : au-delà, une actualité n'est plus urgente et reste dans la file habituelle. */
 export const FENETRE_TRI_JOURS = 3;
+/** Sujet vu depuis `jours` au plus (par défaut la fenêtre du tri). */
+export const vuRecemment = (vuLe: string, maintenant: Date, jours: number = FENETRE_TRI_JOURS): boolean =>
+  Date.parse(vuLe) >= maintenant.getTime() - jours * 86_400_000;
 const LONGUEUR_TITRE = 160;
 
 export const Tri = z.object({

@@ -15,10 +15,10 @@ import { estReprenable, schemaSortie, type Modele, type RequeteModele } from './
 import { elaguer, revisionElaguee } from './elagage.ts';
 import { documentUtilisateur, messageRevision, PROMPT_VERSION, SYSTEME_QUALIFICATION, systemeRedaction } from './prompts.ts';
 import { consignesActuelles, deciderSelection, passagesRetrouves, preselection, type Selection } from '../selection/consignes.ts';
-import { prioriserModeles } from '../selection/modeles.ts';
+import { FENETRE_PRIORITE_JOURS, prioriserModeles } from '../selection/modeles.ts';
 import { creerPublication, NIVEAU_PREUVE_V1, synchroniserComptes } from './publication.ts';
 import { Brouillon, DIAPOSITIVES, Qualification } from './schemas.ts';
-import { FENETRE_TRI_JOURS, listeTitres, MAX_TITRES_TRI, ordonner, retenus, systemeTri, Tri, TRI_VERSION, type TitreATrier } from './tri.ts';
+import { FENETRE_TRI_JOURS, listeTitres, MAX_TITRES_TRI, ordonner, retenus, systemeTri, Tri, TRI_VERSION, vuRecemment, type TitreATrier } from './tri.ts';
 
 export const MAX_TENTATIVES = 2;
 /** La réflexion du modèle compte dans ces plafonds ; une réponse tronquée repart une fois avec le double. */
@@ -434,14 +434,15 @@ export async function genererBrouillons(o: OptionsBrouillons) {
     }
     const attente = await fileAttente(client, o.sources);
     let file = attente;
+    // Sujet vu depuis `jours` au plus et que la règle d'âge laisse passer : seul candidat au tri et à la priorité des modèles.
+    const maintenant = horloge();
+    const recent = (row: Row, jours: number) => vuRecemment(String(row.first_seen_at), maintenant, jours)
+      && (o.ageMaxJours === undefined || !preselection({ annonceLe: row.announced_at === null ? null : String(row.announced_at), vuLe: String(row.first_seen_at) }, o.ageMaxJours));
     // Tri des titres (2026-11-12, ADR 0015) : quand la file dépasse le lot, un seul appel choisit l'ordre d'examen des
     // nouveaux titres récents. Il ne décide rien d'autre ; s'il échoue, l'ordre habituel reste.
     if (o.tri && attente.length > o.maxItems) {
       const connus = attente.filter((row) => row.etat !== null);
-      const depuis = horloge().getTime() - FENETRE_TRI_JOURS * 86_400_000;
-      const recents = attente
-        .filter((row) => row.etat === null && Date.parse(String(row.first_seen_at)) >= depuis
-          && (o.ageMaxJours === undefined || !preselection({ annonceLe: row.announced_at === null ? null : String(row.announced_at), vuLe: String(row.first_seen_at) }, o.ageMaxJours)));
+      const recents = attente.filter((row) => row.etat === null && recent(row, FENETRE_TRI_JOURS));
       const places = o.maxItems - connus.length;
       const nouveaux = places > 0 ? await titresATrier(client, recents, MAX_TITRES_TRI) : [];
       if (places > 0 && nouveaux.length > places) {
@@ -461,13 +462,14 @@ export async function genererBrouillons(o: OptionsBrouillons) {
         } else bilan.tri_echec ??= tri.statut;
       }
     }
-    // Annonces de modèles d'abord (2026-12-07), après les sujets déjà qualifiés : seulement celles que la règle d'âge
-    // laisse passer, pour ne pas remplir le lot de sorties anciennes.
+    // Annonces de modèles d'abord (2026-12-07), après les sujets déjà qualifiés : seulement celles vues depuis
+    // FENETRE_PRIORITE_JOURS. Jusqu'au correctif du 2026-12-09, seul l'écart annonce / détection était contrôlé : des annonces
+    // vues 3 à 6 semaines plus tôt passaient devant les choix du tri (âge moyen des sujets examinés : 1,1 jour le 6 décembre,
+    // 25 jours le 9).
     file = prioriserModeles(file, {
       titre: (row) => String(row.title),
       deja: (row) => row.etat !== null,
-      admissible: (row) => o.ageMaxJours === undefined
-        || !preselection({ annonceLe: row.announced_at === null ? null : String(row.announced_at), vuLe: String(row.first_seen_at) }, o.ageMaxJours),
+      admissible: (row) => recent(row, FENETRE_PRIORITE_JOURS),
     });
     const { lignes, sansTexte, tropLongues } = await chargerLot(client, file.map((row) => Number(row.id)), o.maxItems);
     bilan.sans_texte = sansTexte;

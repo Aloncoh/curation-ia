@@ -35,6 +35,14 @@ export function annonceProduit(titre: string): boolean {
 }
 
 /**
+ * Fenêtre de la priorité (correctif du 2026-12-09) : seules les annonces vues depuis 7 jours au plus passent en tête. Sans
+ * elle, des annonces vues 3 à 6 semaines plus tôt remplissaient le lot. Plus large que celle du tri (3 jours) pour
+ * rattraper une sortie de modèle que le plafond de dépense a laissée en attente quelques jours ; mesure du 2026-12-09 :
+ * 6 annonces non examinées sur 7 jours (Qwen 4, MedGemma 2, Nemotron 4…), autant sur 14, 12 sur 30.
+ */
+export const FENETRE_PRIORITE_JOURS = 7;
+
+/**
  * Tri stable : les lignes déjà engagées (`deja`) gardent la tête, puis les annonces de modèles et de produits phares encore admissibles par
  * leur âge, puis le reste, chaque groupe dans l'ordre reçu.
  */
