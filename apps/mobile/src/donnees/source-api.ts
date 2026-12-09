@@ -17,6 +17,8 @@ import {
   ReponseCompte,
   ReponseComptes,
   ReponseRecherche as ReponseRechercheV1,
+  ReponseVideos,
+  type VideoChaine,
   type Compte as CompteV1,
   type Langue,
 } from '@curation/contrat';
@@ -275,6 +277,15 @@ export function creerSourceApi(options: OptionsSourceApi): SourceDeDonnees {
           };
         }),
       };
+    },
+
+    async videos() {
+      const reponse = await lire('/videos', {}, ReponseVideos);
+      if (!reponse) return null;
+      // Miniature servie par le site (jamais demandée à YouTube depuis le téléphone) ; une adresse refusée est retirée.
+      const complete = (v: VideoChaine): VideoChaine => ({ ...v, miniature: v.miniature ? urlAbsolue(site, v.miniature) : null });
+      const sures = (vs: VideoChaine[]) => vs.filter((v) => v.url.startsWith('https://www.youtube.com/')).map(complete);
+      return { recentes: sures(reponse.recentes), plusVues: sures(reponse.plus_vues) };
     },
 
     // L'API v1 ne propose pas encore de sujets à suggérer : aucune piste inventée.

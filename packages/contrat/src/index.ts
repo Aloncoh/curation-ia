@@ -148,6 +148,26 @@ export const ReponseRecherche = z.object({
 });
 export type ReponseRecherche = z.infer<typeof ReponseRecherche>;
 
+/**
+ * Vidéos des chaînes suivies (GET /api/v1/videos, 2026-12-09, pour l'application mobile) : les données de la rubrique
+ * « Vidéos » du site, lues par le serveur avec sa clé YouTube. `miniature` : chemin servi par le site (/medias/yt/…),
+ * null si YouTube n'en annonce aucune ; `vues` et `duree_s` : null quand YouTube ne les a pas donnés.
+ */
+export const VideoChaine = z.object({
+  id: z.string(),
+  titre: z.string(),
+  chaine: z.string(),
+  publie_le: z.string(),
+  url: z.string(),
+  miniature: z.string().nullable(),
+  vues: z.number().int().nonnegative().nullable(),
+  duree_s: z.number().int().nonnegative().nullable(),
+});
+export type VideoChaine = z.infer<typeof VideoChaine>;
+/** Une vidéo par chaîne : les plus récentes, et les plus vues des sept derniers jours (vides si la rubrique n'a rien lu). */
+export const ReponseVideos = z.object({ recentes: z.array(VideoChaine), plus_vues: z.array(VideoChaine) });
+export type ReponseVideos = z.infer<typeof ReponseVideos>;
+
 export const Erreur = z.object({ erreur: z.object({ code: z.enum(['requete_invalide', 'introuvable', 'interne']), message: z.string() }) });
 export type Erreur = z.infer<typeof Erreur>;
 

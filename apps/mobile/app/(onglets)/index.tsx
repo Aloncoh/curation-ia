@@ -17,8 +17,14 @@ import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion,
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEtatAppareilFacultatif } from '../../src/appareil/etat';
 import { useChargement, useSource, type PublicationAvecAuteur, type SourceDeDonnees } from '../../src/donnees/source';
-import type { Publication } from '../../src/donnees/types';
-import { estNouvelle, plusRecente } from '../../src/fil/activite';
+import type { Compte, Publication } from '../../src/donnees/types';
+import { activiteDesAgents, estNouvelle, plusRecente } from '../../src/fil/activite';
+import { BandeauFlash } from '../../src/fil/bandeau-flash';
+import { useDerniers } from '../../src/fil/derniers';
+import { FilPerso } from '../../src/fil/fil-perso';
+import { BlocTop24, BlocVideos, CarteAgent, useVideos } from '../../src/fil/modules';
+import { aChoisi, nouveautes, type Fil as VueFil } from '../../src/fil/gouts';
+import { useGouts } from '../../src/fil/use-gouts';
 import { Pouls } from '../../src/fil/pouls';
 import { CORRESPONDANCES, ordonnerPourToi } from '../../src/fil/pour-toi';
 import { INTERETS, type Interet } from '../../src/interets';
@@ -46,6 +52,9 @@ const ACTUALITES: Natures = ['actualite'];
 
 /** Estimation avant la première mesure : rangée du haut + onglets. */
 const HAUTEUR_EN_TETE_INITIALE = HAUTEUR_LIGNE + 46;
+
+/** Une ligne du fil « Tout » : un post, ou un bloc glissé entre les posts (src/fil/modules.tsx). */
+type Ligne = { type: 'post'; element: PublicationAvecAuteur } | { type: 'top' } | { type: 'videos' } | { type: 'agent'; compte: Compte; rang: number };
 
 type EtatFil =
   | { etat: 'chargement' }
@@ -154,6 +163,14 @@ export default function Fil() {
   // Les six agents, pour le pouls du fil (src/fil/pouls.tsx).
   const agents = useChargement(() => (reel ? source.comptes() : Promise.resolve([])), [source, reel]);
   const agentDuSujet = (sujet ? CORRESPONDANCES[sujet].comptes[0] : 'nodi') as IdPersonnage;
+  // Fils personnalisés (2026-12-09, règles du site) : « Pour vous », « Tout » (le fil d'avant), « Enregistrés ».
+  const vueFil: VueFil = reel ? (appareil?.fil ?? 'tout') : 'tout';
+  const gouts = useGouts();
+  const derniers = useDerniers();
+  const maintenant = useMemo(() => new Date(), [derniers]);
+  const videos = useVideos();
+  // Nouveautés de ce que l'on suit depuis la dernière ouverture des notifications.
+  const nombreNouveautes = reel && aChoisi(gouts) && derniers.etat === 'pret' ? nouveautes(derniers.donnees, gouts, appareil?.notifsVuesLe ?? null).length : 0;
   const sujets = useMemo(() => {
     const choisis = interets ?? [];
     return [...INTERETS].sort((a, b) => Number(choisis.includes(b.id)) - Number(choisis.includes(a.id)));
@@ -163,6 +180,28 @@ export default function Fil() {
     () => (fil.etat !== 'pret' ? [] : reel ? fil.elements : ordonnerPourToi(fil.elements, interets ?? [])),
     [fil, interets, reel],
   );
+
+  // « Tout » : des blocs glissés entre les posts pour casser le rythme (demande du 2026-12-09, src/fil/modules.tsx) —
+  // le top des 24 heures après le 2e post, un agent qui se présente après le 4e puis tous les 5 posts, les vidéos après le 6e.
+  const lignes = useMemo((): Ligne[] => {
+    const posts = elements.map((element): Ligne => ({ type: 'post', element }));
+    if (!reel) return posts;
+    // Ceux qui viennent de publier se présentent d'abord.
+    const comptesAgents = agents.etat !== 'pret' ? [] : derniers.etat === 'pret' ? activiteDesAgents(agents.donnees, derniers.donnees, null).map((x) => x.compte) : agents.donnees;
+    const sortie: Ligne[] = [];
+    let a = 0;
+    posts.forEach((ligne, i) => {
+      sortie.push(ligne);
+      const n = i + 1;
+      if (n === 2) sortie.push({ type: 'top' });
+      if (n === 6) sortie.push({ type: 'videos' });
+      if (n % 5 === 4 && comptesAgents.length > 0) {
+        sortie.push({ type: 'agent', compte: comptesAgents[a % comptesAgents.length]!, rang: a });
+        a += 1;
+      }
+    });
+    return sortie;
+  }, [elements, reel, agents, derniers]);
 
   // Ce qui est nouveau se mesure contre la visite précédente : la valeur est figée à la première lecture
   // de la séance, puis l'appareil retient la publication la plus récente vue.
@@ -203,6 +242,27 @@ export default function Fil() {
     decalage.set(0);
     dernierY.set(0);
     setOnglet(id);
+  };
+  const choisirVue = (vue: VueFil) => {
+    decalage.set(0);
+    dernierY.set(0);
+    appareil?.choisirFil(vue);
+  };
+
+  const ongletVue = (vue: VueFil, libelle: string) => {
+    const actif = vueFil === vue;
+    return (
+      <Pressable
+        key={vue}
+        onPress={() => choisirVue(vue)}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: actif }}
+        style={({ pressed }) => [styles.ongletFil, { backgroundColor: pressed ? couleurs.appui : 'transparent' }]}
+      >
+        <Text style={[styles.ongletTexte, { color: actif ? couleurs.encre : couleurs.pied }, actif ? TYPO.texteGras : TYPO.texteMoyen]}>{libelle}</Text>
+        <View style={[styles.souligne, { backgroundColor: actif ? couleurs.lavandeEncre : 'transparent' }]} />
+      </Pressable>
+    );
   };
   // Une liste qui vient d'être (re)chargée repart du haut : la rangée de recherche est entière.
   const pret = fil.etat === 'pret';
@@ -248,9 +308,19 @@ export default function Fil() {
   const ouvrir = (e: PublicationAvecAuteur, sources = false) =>
     router.push(`/publication/${encodeURIComponent(e.publication.id)}${sources ? '?sources=1' : ''}`);
 
+  const gp = textesDe(langue).gouts;
   return (
     <View style={[styles.ecran, { backgroundColor: couleurs.fondFil }]}>
-      {onglet === 'abonnements' ? (
+      {vueFil !== 'tout' ? (
+        <FilPerso
+          key={vueFil}
+          vue={vueFil}
+          haut={haut}
+          surDefilement={surDefilement}
+          onOuvrir={ouvrir}
+          onAuteur={(id) => router.push(`/compte/${encodeURIComponent(id)}`)}
+        />
+      ) : onglet === 'abonnements' ? (
         <View style={{ paddingTop: haut }}>
           <Etat
             type="vide"
@@ -272,28 +342,47 @@ export default function Fil() {
         // L'arrivée du fil est animée une fois, sur son conteneur (jamais ligne par ligne dans une liste défilante).
         <Animated.View key={onglet} style={[styles.ecran, reduit ? null : { animationName: ARRIVEE, animationDuration: '280ms', animationTimingFunction: 'ease-out' }]}>
         <Animated.FlatList
-          data={elements}
-          keyExtractor={(e) => e.publication.id}
+          data={lignes}
+          // Les blocs dépendent de lectures qui arrivent après le fil : la liste doit les redessiner à leur arrivée.
+          extraData={[videos, derniers.etat, maintenant]}
+          keyExtractor={(l) => (l.type === 'post' ? l.element.publication.id : l.type === 'agent' ? `agent-${l.compte.id}-${l.rang}` : `bloc-${l.type}`)}
           onScroll={surDefilement}
           scrollEventThrottle={16}
-          renderItem={({ item }) => (
-            <Post
-              element={item}
-              nouveau={reel && estNouvelle(item, derniereVue)}
-              onOuvrir={() => ouvrir(item)}
-              onSources={() => ouvrir(item, true)}
-              onAuteur={() => router.push(`/compte/${encodeURIComponent(item.publication.compteId)}`)}
-            />
-          )}
+          renderItem={({ item }) =>
+            item.type === 'post' ? (
+              <Post
+                element={item.element}
+                nouveau={reel && estNouvelle(item.element, derniereVue)}
+                onOuvrir={() => ouvrir(item.element)}
+                onSources={() => ouvrir(item.element, true)}
+                onAuteur={() => router.push(`/compte/${encodeURIComponent(item.element.publication.compteId)}`)}
+              />
+            ) : item.type === 'top' ? (
+              derniers.etat === 'pret' ? <BlocTop24 elements={derniers.donnees} maintenant={maintenant} onOuvrir={(id) => router.push(`/publication/${encodeURIComponent(id)}`)} /> : null
+            ) : item.type === 'videos' ? (
+              videos ? <BlocVideos videos={videos} maintenant={maintenant} /> : null
+            ) : (
+              <CarteAgent
+                compte={item.compte}
+                elements={derniers.etat === 'pret' ? derniers.donnees : []}
+                onOuvrir={(id) => router.push(`/publication/${encodeURIComponent(id)}`)}
+                onProfil={() => router.push(`/compte/${encodeURIComponent(item.compte.id)}`)}
+              />
+            )
+          }
           ListHeaderComponent={
             reel && onglet === 'pour-toi' && elements.length > 0 ? (
-              <Pouls
-                elements={elements}
-                comptes={agents.etat === 'pret' ? agents.donnees : []}
-                derniereVue={derniereVue}
-                misAJour={chargeLe}
-                onAgent={(id) => router.push(`/compte/${encodeURIComponent(id)}`)}
-              />
+              <View>
+                <Pouls
+                  elements={elements}
+                  comptes={agents.etat === 'pret' ? agents.donnees : []}
+                  derniereVue={derniereVue}
+                  misAJour={chargeLe}
+                  onAgent={(id) => router.push(`/compte/${encodeURIComponent(id)}`)}
+                  notifications={aChoisi(gouts) ? { nombre: nombreNouveautes, onPress: () => router.push('/notifications') } : null}
+                />
+                {derniers.etat === 'pret' ? <BandeauFlash elements={derniers.donnees} maintenant={maintenant} onOuvrir={(id) => router.push(`/publication/${encodeURIComponent(id)}`)} /> : null}
+              </View>
             ) : undefined
           }
           refreshControl={
@@ -329,11 +418,20 @@ export default function Fil() {
       >
         <EnTeteOnglets margeHaute={false} styleLigne={styleLigne}>
           {reel ? (
-            // Sujets à toucher, chacun à la couleur de son agent ; les centres d'intérêt choisis viennent en premier.
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.sujets} accessibilityRole="tablist">
-              {sujetFil('pour-toi', t.fil.actualites, 'flash', couleurs.lavandeEncre)}
-              {sujets.map((s) => sujetFil(s.id, t.interets[s.id], s.icone, couleurDuCompte(CORRESPONDANCES[s.id].comptes[0])))}
-            </ScrollView>
+            <>
+              <View style={styles.onglets} accessibilityRole="tablist" accessibilityLabel={gp.fils}>
+                {ongletVue('pour-vous', gp.pourVous)}
+                {ongletVue('tout', gp.tout)}
+                {ongletVue('gardes', gp.gardes)}
+              </View>
+              {/* Sujets à toucher, dans « Tout » : chacun à la couleur de son agent, les centres d'intérêt choisis en premier. */}
+              {vueFil === 'tout' ? (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.sujets} accessibilityRole="tablist">
+                  {sujetFil('pour-toi', t.fil.actualites, 'flash', couleurs.lavandeEncre)}
+                  {sujets.map((s) => sujetFil(s.id, t.interets[s.id], s.icone, couleurDuCompte(CORRESPONDANCES[s.id].comptes[0])))}
+                </ScrollView>
+              ) : null}
+            </>
           ) : (
             <View style={styles.onglets} accessibilityRole="tablist">
               {ongletFil('pour-toi', t.fil.pourToi)}
@@ -353,7 +451,7 @@ const styles = StyleSheet.create({
   enTete: { position: 'absolute', left: 0, right: 0, zIndex: 1 },
   barreEtat: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 2 },
   onglets: { flexDirection: 'row' },
-  ongletFil: { flex: 1, alignItems: 'center', paddingTop: 10, minHeight: 46, justifyContent: 'space-between' },
+  ongletFil: { flex: 1, alignItems: 'center', paddingTop: 8, minHeight: 42, justifyContent: 'space-between' },
   ongletTexte: { fontSize: 15 },
   souligne: { height: 4, width: 56, borderRadius: 2 },
   sujets: { gap: 8, paddingHorizontal: 4, paddingTop: 8, paddingBottom: 10 },

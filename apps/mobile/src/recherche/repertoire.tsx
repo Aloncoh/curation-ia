@@ -28,6 +28,7 @@ import { Post } from '../ui/post';
 import { MARGE, RELIEF, TYPO, useTheme } from '../ui/theme';
 import { sujetDeLAdresse } from '../sujets/sujet';
 import { LogoSujet } from '../ui/logo';
+import { BoutonSuivre } from '../ui/suivre';
 import { ENTREPRISES, deLEntreprise, repertorier } from './classement';
 
 /** Nombre de publications lues : la dernière page du site, comme sur ses pages Réseau et Explorer. */
@@ -108,9 +109,12 @@ export function RepertoireActualites() {
 
       {entreprise ? (
         <View>
-          <Text style={[styles.note, styles.noteSeule, { color: couleurs.pied }]} accessibilityLiveRegion="polite">
-            {partages.vitrine.parmiDerniers(deLEntreprise(repertoire, entreprise).length, repertoire.elements.length)}
-          </Text>
+          <View style={styles.enteteEntreprise}>
+            <Text style={[styles.note, styles.noteSeule, styles.noteEntreprise, { color: couleurs.pied }]} accessibilityLiveRegion="polite">
+              {partages.vitrine.parmiDerniers(deLEntreprise(repertoire, entreprise).length, repertoire.elements.length)}
+            </Text>
+            <BoutonSuivre type="entreprises" cle={entreprise} nom={ENTREPRISES.find((e) => e.cle === entreprise)?.nom ?? entreprise} />
+          </View>
           {deLEntreprise(repertoire, entreprise).map((e) => carte(e))}
         </View>
       ) : (
@@ -137,4 +141,6 @@ const styles = StyleSheet.create({
   titreRayon: { ...TYPO.titre, fontSize: 18, letterSpacing: -0.3, paddingHorizontal: MARGE },
   note: { ...TYPO.texte, fontSize: 13.5, lineHeight: 19, paddingHorizontal: MARGE, paddingTop: 4, paddingBottom: 12 },
   noteSeule: { paddingTop: 0 },
+  enteteEntreprise: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingEnd: MARGE, paddingBottom: 12 },
+  noteEntreprise: { flex: 1, paddingBottom: 0 },
 });

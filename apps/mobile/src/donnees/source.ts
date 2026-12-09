@@ -10,6 +10,7 @@
 import { createContext, createElement, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { OptionsRecherche, ReponseRecherche } from '../recherche/rechercher';
 import type { Langue } from '../textes/langues';
+import type { VideoChaine } from '@curation/contrat';
 import type { Compte, Publication } from './types';
 
 export interface PublicationAvecAuteur {
@@ -37,6 +38,11 @@ export interface SourceDeDonnees {
   rechercher(requete: string, options?: OptionsRecherche): Promise<ReponseRecherche>;
   /** Pistes affichées quand la recherche est vide : catégories réellement présentes. */
   suggestions(): Promise<string[]>;
+  /**
+   * Vidéos des chaînes suivies par le site (API v1 `/videos`), miniatures en adresses complètes ; `null` si le site ne
+   * les sert pas (route absente) ; deux listes vides s'il n'a rien lu. Absente : source sans vidéos (exemples).
+   */
+  videos?(): Promise<{ recentes: VideoChaine[]; plusVues: VideoChaine[] } | null>;
   /** La même source dans une autre langue (API v1 : `?langue=`). Absente : contenu dans une seule langue. */
   pourLangue?(langue: Langue): SourceDeDonnees;
 }

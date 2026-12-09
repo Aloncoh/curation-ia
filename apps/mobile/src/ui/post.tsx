@@ -20,7 +20,8 @@ import { textesDe } from '@curation/textes';
 import { useTextes } from '../textes/contexte';
 import { Diapositives, VisuelPublication } from './cartes';
 import { Avatar, Badge, BadgeExemple, BlocContenu, BoutonRessource } from './elements';
-import { BoutonJaime, ZoneAimable } from './jaime';
+import { sujetDe } from '../sujets/sujet';
+import { BoutonGarder, BoutonJaime, ZoneAimable } from './jaime';
 import { BoutonApi, TexteApi } from './texte-api';
 import { dateCourte, jourEtMois } from './format';
 import Animated from 'react-native-reanimated';
@@ -112,21 +113,27 @@ export function Post({
   const toutLeTexte = complet || deplie;
   const aUneSuite = !api && !complet && (p.sections.length > 0 || (p.description?.length ?? 0) > 180);
   const voirLePost = !complet && Boolean(onOuvrir);
+  // Sujet du post : retenu avec un « j'aime » pour proposer des posts voisins (« Pour vous »).
+  const sujet = api ? (sujetDe(api)?.nom ?? null) : null;
 
   const partager = () => {
     void Share.share({ message: [p.titre, p.source?.url].filter(Boolean).join('\n') }).catch(() => undefined);
   };
 
+  // Avec « Enregistrer », quatre actions ne tiennent pas en mots sur une ligne : commentaires et partage
+  // passent en icône seule, leur nom reste dit aux lecteurs d'écran.
+  const compact = Boolean(api);
   const action = (icone: keyof typeof Ionicons.glyphMap, libelle: string, onPress: () => void, etendu?: boolean) => (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
+      accessibilityLabel={libelle}
       accessibilityState={etendu === undefined ? undefined : { expanded: etendu }}
       hitSlop={6}
-      style={({ pressed }) => [styles.action, { backgroundColor: pressed ? couleurs.appui : 'transparent' }]}
+      style={({ pressed }) => [styles.action, compact ? styles.actionIcone : null, { backgroundColor: pressed ? couleurs.appui : 'transparent' }]}
     >
-      <Ionicons name={icone} size={18} color={couleurs.pied} />
-      <Text style={[styles.actionTexte, { color: couleurs.pied }]}>{libelle}</Text>
+      <Ionicons name={icone} size={compact ? 20 : 18} color={couleurs.pied} />
+      {compact ? null : <Text style={[styles.actionTexte, { color: couleurs.pied }]}>{libelle}</Text>}
     </Pressable>
   );
 
@@ -134,7 +141,7 @@ export function Post({
   const visuel = (
     <BlocContenu langue={api ? (api.media?.lang ?? api.langue_originale) : LANGUE_DES_EXEMPLES}>
       {/* Deux touchers sur l'image : « j'aime » ; un seul : ouvrir le post. */}
-      <ZoneAimable id={p.id} onSimple={complet ? undefined : onOuvrir}>
+      <ZoneAimable id={p.id} sujet={sujet} onSimple={complet ? undefined : onOuvrir}>
         <VisuelPublication visuel={p.visuel} />
       </ZoneAimable>
       {complet && api?.media?.type === 'carrousel' ? (
@@ -256,7 +263,9 @@ export function Post({
         ) : null}
 
         <View style={[styles.actions, { borderTopColor: `${teinte}33` }]}>
-          <BoutonJaime id={p.id} />
+          <BoutonJaime id={p.id} sujet={sujet} />
+          {api ? <BoutonGarder id={p.id} /> : null}
+          <View style={compact ? styles.poussee : null} />
           {action('chatbubble-outline', t.post.commentaires, () => setCommentaires((c) => !c), commentaires)}
           {action('share-outline', t.post.partager, partager)}
         </View>
@@ -317,5 +326,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: 4, marginStart: -8, paddingTop: 6, borderTopWidth: StyleSheet.hairlineWidth },
   action: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 8, borderRadius: 999 },
   actionTexte: { ...TYPO.texte, fontSize: 14 },
+  actionIcone: { minWidth: 44, justifyContent: 'center' },
+  poussee: { flex: 1 },
   vide: { ...TYPO.texte, fontSize: 14, paddingBottom: 8 },
 });

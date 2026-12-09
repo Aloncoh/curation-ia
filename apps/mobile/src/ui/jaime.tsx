@@ -20,7 +20,8 @@ import { COEUR, TYPO, useTheme } from './theme';
 /** Délai sous lequel deux touchers comptent pour un double toucher. */
 const DOUBLE_TOUCHER_MS = 280;
 
-export function useJaime(id: string) {
+/** `sujet` : sujet du post, retenu avec le « j'aime » pour proposer des posts voisins (« Pour vous »). */
+export function useJaime(id: string, sujet?: string | null) {
   const appareil = useEtatAppareilFacultatif();
   // Sans état d'appareil (écran affiché seul), le « j'aime » vit le temps de l'écran.
   const [local, setLocal] = useState(false);
@@ -28,18 +29,48 @@ export function useJaime(id: string) {
   const basculer = useCallback(
     (force?: boolean) => {
       if (Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => undefined);
-      if (appareil) appareil.basculerJaime(id, force);
+      if (appareil) appareil.basculerJaime(id, force, sujet);
       else setLocal((a) => (force ? true : !a));
     },
-    [appareil, id],
+    [appareil, id, sujet],
   );
   return { aime, basculer };
 }
 
-export function BoutonJaime({ id }: { id: string }) {
+/**
+ * « Enregistrer » un post, comme sur le site : il rejoint le fil « Enregistrés » de l'accueil. Gardé
+ * sur l'appareil, sans compte ni compteur.
+ */
+export function BoutonGarder({ id }: { id: string }) {
   const { couleurs } = useTheme();
   const { langue } = useTextes();
-  const { aime, basculer } = useJaime(id);
+  const appareil = useEtatAppareilFacultatif();
+  const [local, setLocal] = useState(false);
+  const garde = appareil ? appareil.gardes.includes(id) : local;
+  const libelle = textesDe(langue).gouts.enregistrer;
+  return (
+    <Pressable
+      onPress={() => {
+        if (Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => undefined);
+        if (appareil) appareil.basculerGarde(id);
+        else setLocal((g) => !g);
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={libelle}
+      accessibilityState={{ selected: garde }}
+      hitSlop={6}
+      style={({ pressed }) => [styles.bouton, { backgroundColor: pressed ? couleurs.appui : 'transparent' }]}
+    >
+      <Ionicons name={garde ? 'bookmark' : 'bookmark-outline'} size={18} color={garde ? couleurs.lavandeEncre : couleurs.pied} />
+      <Text style={[styles.texte, { color: garde ? couleurs.lavandeEncre : couleurs.pied }]}>{libelle}</Text>
+    </Pressable>
+  );
+}
+
+export function BoutonJaime({ id, sujet }: { id: string; sujet?: string | null }) {
+  const { couleurs } = useTheme();
+  const { langue } = useTextes();
+  const { aime, basculer } = useJaime(id, sujet);
   const libelle = textesDe(langue).vitrine.jaime;
   return (
     <Pressable
@@ -63,8 +94,8 @@ export function BoutonJaime({ id }: { id: string }) {
  * Image d'un post : deux touchers l'aiment (un cœur apparaît), un seul ouvre le post.
  * Avec la réduction des animations, le cœur apparaît et disparaît sans mouvement.
  */
-export function ZoneAimable({ id, onSimple, children }: { id: string; onSimple?: () => void; children: ReactNode }) {
-  const { basculer } = useJaime(id);
+export function ZoneAimable({ id, sujet, onSimple, children }: { id: string; sujet?: string | null; onSimple?: () => void; children: ReactNode }) {
+  const { basculer } = useJaime(id, sujet);
   const reduit = useReducedMotion();
   const dernier = useRef(0);
   const attente = useRef<ReturnType<typeof setTimeout> | null>(null);

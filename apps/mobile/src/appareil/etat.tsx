@@ -1,6 +1,7 @@
 /**
  * État gardé sur l'appareil (aucun serveur, aucune donnée personnelle) :
- * ouverture déjà vue, session de démonstration, centres d'intérêt, langue choisie.
+ * ouverture déjà vue, session de démonstration, centres d'intérêt, langue choisie, et depuis le
+ * 2026-12-09 ce que la personne suit, aime et enregistre (rien n'est envoyé).
  *
  * La session « demo » est TEMPORAIRE (src/config.ts) : dans le produit cible,
  * la connexion est obligatoire et la session viendra de l'authentification
@@ -9,7 +10,9 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { FILS, THEMES, type Fil, type Theme } from '../fil/gouts';
 import { estInteret, type Interet } from '../interets';
+import { ENTREPRISES } from '../recherche/classement';
 import { estLangue, type Langue } from '../textes/langues';
 
 export const CLE_STOCKAGE = 'curation-ai:appareil:v1';
@@ -45,6 +48,18 @@ export interface DonneesAppareil {
   recherches: string[];
   /** Heure de mise en ligne (ISO, UTC) de la publication la plus récente déjà vue ; `null` : première visite. */
   derniereVue: string | null;
+  /**
+   * Fils personnalisés sans compte (2026-12-09, règles du site : src/fil/gouts.ts). Agents,
+   * entreprises et thèmes suivis ; sujet de chaque post aimé ; posts enregistrés ; fil choisi
+   * sur l'accueil ; dernière ouverture des notifications. Rien n'est envoyé.
+   */
+  suivis: { agents: string[]; entreprises: string[]; themes: Theme[] };
+  sujetsAimes: Record<string, string>;
+  /** Identifiants des posts enregistrés, du plus récent au plus ancien. */
+  gardes: string[];
+  fil: Fil;
+  /** Dernière ouverture des notifications en suivant quelque chose (ISO 8601, UTC). */
+  notifsVuesLe: string | null;
 }
 
 export type Affichage = 'systeme' | 'clair' | 'sombre';
@@ -53,6 +68,21 @@ const RECHERCHES_MAX = 8;
 const JAIMES_MAX = 2000;
 const chaines = (valeur: unknown, max: number): string[] =>
   Array.isArray(valeur) ? valeur.filter((v): v is string => typeof v === 'string' && v.length > 0 && v.length <= 120).slice(0, max) : [];
+
+const GARDES_MAX = 100;
+const IDENTIFIANT = /^[a-z0-9_-]{1,40}$/;
+const uniques = (xs: string[]) => [...new Set(xs)];
+
+/** Sujets des posts aimés : seulement ceux des posts encore aimés, chacun un nom court. */
+function lireSujets(valeur: unknown, jaimes: string[]): Record<string, string> {
+  if (typeof valeur !== 'object' || valeur === null) return {};
+  const sortie: Record<string, string> = {};
+  for (const id of jaimes) {
+    const sujet = (valeur as Record<string, unknown>)[id];
+    if (typeof sujet === 'string' && sujet.length > 0 && sujet.length <= 80) sortie[id] = sujet;
+  }
+  return sortie;
+}
 
 export const DONNEES_INITIALES: DonneesAppareil = {
   ouvertureVue: false,
@@ -65,6 +95,11 @@ export const DONNEES_INITIALES: DonneesAppareil = {
   affichageChoisi: false,
   recherches: [],
   derniereVue: null,
+  suivis: { agents: [], entreprises: [], themes: [] },
+  sujetsAimes: {},
+  gardes: [],
+  fil: 'tout',
+  notifsVuesLe: null,
 };
 
 /** Lecture prudente : une valeur abîmée ou d'une autre version redonne l'état initial. */
@@ -86,6 +121,15 @@ export function lireDonnees(brut: string | null): DonneesAppareil {
       affichageChoisi: themeChoisi,
       recherches: chaines(d.recherches, RECHERCHES_MAX),
       derniereVue: typeof d.derniereVue === 'string' && !Number.isNaN(Date.parse(d.derniereVue)) ? d.derniereVue : null,
+      suivis: {
+        agents: uniques(chaines(d.suivis?.agents, 20).filter((a) => IDENTIFIANT.test(a))),
+        entreprises: uniques(chaines(d.suivis?.entreprises, 40).filter((e) => ENTREPRISES.some((x) => x.cle === e))),
+        themes: uniques(chaines(d.suivis?.themes, 10)).filter((x): x is Theme => THEMES.some((k) => k === x)),
+      },
+      sujetsAimes: lireSujets(d.sujetsAimes, chaines(d.jaimes, JAIMES_MAX)),
+      gardes: uniques(chaines(d.gardes, GARDES_MAX)),
+      fil: FILS.find((f) => f === d.fil) ?? 'tout',
+      notifsVuesLe: typeof d.notifsVuesLe === 'string' && !Number.isNaN(Date.parse(d.notifsVuesLe)) ? d.notifsVuesLe : null,
     };
   } catch {
     return DONNEES_INITIALES;
@@ -105,8 +149,18 @@ interface ContexteAppareil extends DonneesAppareil {
   choisirAffichage(affichage: Affichage): void;
   /** Retient la publication la plus récente vue (heure de mise en ligne, ISO UTC). */
   noterDerniereVue(iso: string): void;
-  /** Aime ou n'aime plus une publication ; `force` à vrai : aime seulement (deux touchers sur l'image). */
-  basculerJaime(id: string, force?: boolean): void;
+  /**
+   * Aime ou n'aime plus une publication ; `force` à vrai : aime seulement (deux touchers sur l'image).
+   * `sujet` : le sujet du post, retenu pour proposer des posts voisins dans « Pour vous ».
+   */
+  basculerJaime(id: string, force?: boolean, sujet?: string | null): void;
+  /** Suit ou ne suit plus un agent, une entreprise ou un thème. */
+  basculerSuivi(type: 'agents' | 'entreprises' | 'themes', cle: string): void;
+  /** Enregistre une publication, ou la retire des enregistrés. */
+  basculerGarde(id: string): void;
+  choisirFil(fil: Fil): void;
+  /** Note l'ouverture des notifications ; rien n'est noté tant que rien n'est suivi. */
+  marquerNotifsVues(iso: string): void;
   noterRecherche(requete: string): void;
   effacerRecherches(): void;
 }
@@ -160,11 +214,29 @@ export function EtatAppareilProvider({ children, stockage = stockageAppareil }: 
       choisirAffichage: (affichage) => modifier((d) => ({ ...d, affichage, affichageChoisi: true })),
       // N'avance jamais en arrière : une page plus ancienne ne fait pas reparaître des « nouveautés ».
       noterDerniereVue: (iso) => modifier((d) => (d.derniereVue && d.derniereVue >= iso ? d : { ...d, derniereVue: iso })),
-      basculerJaime: (id, force) =>
+      basculerJaime: (id, force, sujet) =>
         modifier((d) => {
           const aime = d.jaimes.includes(id);
           if (aime && force) return d;
-          return { ...d, jaimes: aime ? d.jaimes.filter((j) => j !== id) : [id, ...d.jaimes].slice(0, JAIMES_MAX) };
+          const sujetsAimes = { ...d.sujetsAimes };
+          if (aime) delete sujetsAimes[id];
+          else if (sujet) sujetsAimes[id] = sujet.slice(0, 80);
+          const jaimes = aime ? d.jaimes.filter((j) => j !== id) : [id, ...d.jaimes].slice(0, JAIMES_MAX);
+          return { ...d, jaimes, sujetsAimes: lireSujets(sujetsAimes, jaimes) };
+        }),
+      basculerSuivi: (type, cle) =>
+        modifier((d) => {
+          const liste: readonly string[] = d.suivis[type];
+          const suivante = liste.includes(cle) ? liste.filter((x) => x !== cle) : uniques([...liste, cle]);
+          return { ...d, suivis: { ...d.suivis, [type]: suivante } };
+        }),
+      basculerGarde: (id) =>
+        modifier((d) => ({ ...d, gardes: d.gardes.includes(id) ? d.gardes.filter((x) => x !== id) : [id, ...d.gardes].slice(0, GARDES_MAX) })),
+      choisirFil: (fil) => modifier((d) => (d.fil === fil ? d : { ...d, fil })),
+      marquerNotifsVues: (iso) =>
+        modifier((d) => {
+          const suit = d.suivis.agents.length + d.suivis.entreprises.length + d.suivis.themes.length + Object.keys(d.sujetsAimes).length > 0;
+          return suit ? { ...d, notifsVuesLe: iso } : d;
         }),
       noterRecherche: (requete) =>
         modifier((d) => {

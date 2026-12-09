@@ -1051,3 +1051,15 @@ Envoyé sur `main` avec l'accord de l'utilisateur (« Oui, envoie »).
 - Trouvé en vérifiant, non corrigé : ces 6 annonces (Qwen 4, MedGemma 2, Arcus, Nemotron 4, harness adapters de Hugging Face, Multiplayer Agents de Cursor) ont une capture vide, car signalées par TLDR AI ou le blog de Hugging Face sans texte. Le lot les saute sans trace, et `approfondir` (30 pages par passage, sujets déjà en brouillon puis les plus récents) ne les a jamais tentées : aucun refus tracé.
 - Pas fait : âge maximal d'un sujet à l'examen, expiration des vieilles découvertes, répartition du budget du jour entre les cycles (décisions à soumettre). Aucun passage réel de la chaîne.
 - Envoyé sur `main` le 2026-12-09 avec l'accord de l'utilisateur (« Oui, envoie »), après les tests sur une copie propre de `main` ; les fichiers des autres sessions n'en font pas partie.
+
+## 2026-12-09 — Application mobile : Suivre, Pour vous, Enregistrés, notifications et Flash (plan validé : « Oui, lance »)
+
+- Reprise dans l'application des fonctions du site du 2026-12-06 au 2026-12-08, avec ses règles (comparées par des tests) ; tout ce qui est suivi ou enregistré reste sur le téléphone ; détail dans [docs/mobile/M5.md](docs/mobile/M5.md).
+- Vérifié : `npx tsc --noEmit`, `npx jest` (16 suites, 157 tests), simulateur iPhone 17 en français sur les données du jour. Non vérifié : iPhone réel, Android, anglais, hébreu, thème sombre. Non commité.
+
+## 2026-12-09 — Application mobile : top, vidéos et agents entre les posts (« bourré de dopamine pour donner envie de scroller »)
+
+- Fil « Tout » : top des 24 heures en carrousel, agent qui se présente tous les 5 posts, vidéos des chaînes suivies ; détail dans [docs/mobile/M5.md](docs/mobile/M5.md).
+- Site : route `GET /api/v1/videos` et format `ReponseVideos` du contrat, mis en ligne sur `main` (commit `67b35eb`, accord « Oui, envoie ») après 1 087 tests, types et construction du site sur une copie propre de `main` ; la route en ligne renvoie 12 + 12 vidéos.
+- Vérifié : 161 tests de l'application, test de la route côté site, types ; simulateur iPhone 17 avec les vraies vidéos du site en ligne. Non vérifié : iPhone réel, Android, anglais, hébreu. Application : non commitée.
+

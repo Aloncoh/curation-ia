@@ -15,7 +15,8 @@ import Animated, { useReducedMotion } from 'react-native-reanimated';
 import type { PublicationAvecAuteur } from '../donnees/source';
 import type { Compte } from '../donnees/types';
 import { useTextes } from '../textes/contexte';
-import { Avatar } from '../ui/elements';
+import { textesDe } from '@curation/textes';
+import { Avatar, IconeDirection } from '../ui/elements';
 import { ageRelatif, heureCourte } from '../ui/format';
 import { RELIEF, TYPO, couleurDuCompte, useTheme } from '../ui/theme';
 import { activiteDesAgents, compterNouvelles, dateDe, plusRecente } from './activite';
@@ -39,6 +40,7 @@ export function Pouls({
   derniereVue,
   misAJour,
   onAgent,
+  notifications = null,
 }: {
   elements: readonly PublicationAvecAuteur[];
   comptes: readonly Compte[];
@@ -46,9 +48,12 @@ export function Pouls({
   derniereVue: string | null;
   misAJour: Date | null;
   onAgent: (id: string) => void;
+  /** Nouveautés de ce que l'on suit ; `null` tant que rien n'est suivi. */
+  notifications?: { nombre: number; onPress: () => void } | null;
 }) {
   const { couleurs } = useTheme();
   const { t, langue } = useTextes();
+  const g = textesDe(langue).gouts;
   const reduit = useReducedMotion();
   const maintenant = useMaintenant();
   const nouvelles = compterNouvelles(elements, derniereVue);
@@ -65,6 +70,28 @@ export function Pouls({
           <Ionicons name="sparkles" size={16} color={couleurs.actifTexte} />
           <Text style={[styles.nouvellesTexte, { color: couleurs.actifTexte }]}>{t.vie.nouvelles(nouvelles)}</Text>
         </View>
+      ) : null}
+
+      {notifications ? (
+        // Les nouveautés de ce que l'on suit : la cloche de l'en-tête a laissé sa place aux réglages
+        // (demande du 2026-11-17), les notifications s'ouvrent d'ici.
+        <Pressable
+          onPress={notifications.onPress}
+          accessibilityRole="button"
+          accessibilityLabel={`${t.haut.notifications}. ${notifications.nombre > 0 ? g.nouveautes(Math.min(notifications.nombre, 20)) : g.rienDeNeuf}`}
+          style={({ pressed }) => [styles.notifs, RELIEF.bouton, { backgroundColor: couleurs.feutre, borderColor: couleurs.trait, opacity: pressed ? 0.85 : 1 }]}
+        >
+          <Ionicons name={notifications.nombre > 0 ? 'notifications' : 'notifications-outline'} size={18} color={couleurs.lavandeEncre} />
+          <Text style={[styles.notifsTexte, { color: couleurs.encre }]} numberOfLines={2}>
+            {notifications.nombre > 0 ? g.nouveautes(Math.min(notifications.nombre, 20)) : g.rienDeNeuf}
+          </Text>
+          {notifications.nombre > 0 ? (
+            <View style={[styles.compteur, { backgroundColor: couleurs.actifFond }]}>
+              <Text style={[styles.compteurTexte, { color: couleurs.actifTexte }]}>{notifications.nombre >= 20 ? '20+' : notifications.nombre}</Text>
+            </View>
+          ) : null}
+          <IconeDirection name="chevron-forward" size={16} color={couleurs.pied} />
+        </Pressable>
       ) : null}
 
       {etat ? (
@@ -120,6 +147,10 @@ const styles = StyleSheet.create({
   nouvelles: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 12, paddingHorizontal: 14, minHeight: 44, borderRadius: 14 },
   nouvellesTexte: { ...TYPO.texteGras, fontSize: 14.5, flexShrink: 1 },
   etat: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16 },
+  notifs: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 12, paddingHorizontal: 14, minHeight: 46, borderRadius: 14, borderWidth: 1 },
+  notifsTexte: { ...TYPO.texteGras, fontSize: 14.5, flex: 1 },
+  compteur: { minWidth: 24, height: 22, paddingHorizontal: 6, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  compteurTexte: { ...TYPO.texteGras, fontSize: 12 },
   point: { width: 8, height: 8, borderRadius: 4 },
   etatTexte: { ...TYPO.texteMoyen, fontSize: 13.5, flexShrink: 1 },
   agents: { gap: 6, paddingHorizontal: 10 },

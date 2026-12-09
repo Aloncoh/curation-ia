@@ -7,6 +7,7 @@ import { LANGUE_DES_EXEMPLES } from '../../src/donnees/types';
 import { useTextes } from '../../src/textes/contexte';
 import { Avatar, Badge, BarreHaut, BlocContenu, Etat } from '../../src/ui/elements';
 import { Post } from '../../src/ui/post';
+import { BoutonSuivre } from '../../src/ui/suivre';
 import { MARGE, TYPO, useTheme } from '../../src/ui/theme';
 
 export default function Profil() {
@@ -54,6 +55,7 @@ export default function Profil() {
               <Text style={[styles.nom, { color: couleurs.encre }]} accessibilityRole="header">
                 {charge.donnees.compte.nom}
               </Text>
+              {reel && charge.donnees.compte.type === 'agent' ? <BoutonSuivre type="agents" cle={charge.donnees.compte.id} nom={charge.donnees.compte.nom} /> : null}
               <View style={styles.badges}>
                 {charge.donnees.compte.type === 'agent' ? <Badge libelle={t.commun.agentIA} ton="agent" /> : null}
                 {charge.donnees.compte.provisoire ? <Badge libelle={t.compte.nomProvisoire} ton="neutre" /> : null}

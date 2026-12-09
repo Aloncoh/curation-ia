@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { CHAINES_VIDEO, type Chaine } from '../src/videos/chaines.ts';
 import { AccesRefuse, avecStatistiques, dernieresVideos, dureeEnSecondes, lireMiniature, listeDesVideos, listesDesChaines, miniaturePour, miniaturesDe, plafonnees, videosDeLaListe, type VideoDeChaine } from '../src/videos/youtube.ts';
-import { adresseMiniature, chaineDe, dureeAffichee, videosAMontrer } from '../apps/web/lib/rubrique-videos.ts';
+import { adresseMiniature, chaineDe, dureeAffichee, reponseVideos, videosAMontrer, VIDEOS_API } from '../apps/web/lib/rubrique-videos.ts';
+import { ReponseVideos } from '../packages/contrat/src/index.ts';
 import { ageRelatif } from '../apps/web/lib/explorer.ts';
 
 const CLE = 'cle-de-test';
@@ -246,6 +247,20 @@ describe('miniatures, vues et durées', () => {
     expect(chaineDe('inconnue')).toBeNull();
     expect(videosAMontrer(toutes, 'recentes', openai, maintenant).map((x) => x.id)).toEqual(['openai00001', 'openai00002', 'openai00003']);
     expect(videosAMontrer(toutes, 'vues', openai, maintenant).map((x) => x.id)).toEqual(['openai00002', 'openai00001']);
+  });
+
+  it('API v1 (/api/v1/videos) : les deux listes de la rubrique, au format du contrat, miniatures servies par le site', () => {
+    const maintenant = new Date('2026-12-04T12:00:00Z');
+    const toutes = [v('openai00001', 'OpenAI', '2026-12-04T08:00:00Z', 900), v('anthropic01', 'Anthropic', '2026-12-02T08:00:00Z', 7000), v('fireship001', 'Fireship', '2026-12-04T10:00:00Z')];
+    const r = reponseVideos(toutes, maintenant);
+    expect(ReponseVideos.parse(r)).toEqual(r);
+    expect(r.recentes.map((x) => x.id)).toEqual(videosAMontrer(toutes, 'recentes', null, maintenant).map((x) => x.id));
+    expect(r.plus_vues.map((x) => x.id)).toEqual(['anthropic01', 'openai00001']);
+    for (const x of r.recentes) expect(x.miniature === null || x.miniature.startsWith(`/medias/yt/${x.id}/`)).toBe(true);
+    // Sans vidéo lue (pas de clé, ou échec) : deux listes vides, jamais d'erreur.
+    expect(reponseVideos([], maintenant)).toEqual({ recentes: [], plus_vues: [] });
+    const beaucoup = Array.from({ length: 30 }, (_, i) => v(`chaine${String(i).padStart(5, '0')}`, `Chaîne ${i}`, '2026-12-04T08:00:00Z', 100 + i));
+    expect(reponseVideos(beaucoup, maintenant).recentes.length).toBeLessThanOrEqual(VIDEOS_API);
   });
 });
 
