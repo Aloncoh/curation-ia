@@ -4,6 +4,7 @@ import { describeDatabaseUrl } from '../config.ts';
 import { lireReglageEntier } from '../control/settings.ts';
 import { etatDeLaChaine } from '../pilotage/pilotage.ts';
 import { etatFileDecouvertes } from '../mesure/couverture.ts';
+import { controlerAnnoncesManquees } from '../selection/manquees.ts';
 import { runCommand } from './shared.ts';
 
 const usd = (micro: number) => `${(micro / 1_000_000).toFixed(4)} $`;
@@ -22,4 +23,9 @@ await runCommand(async ({ config, database }) => {
   const f = await etatFileDecouvertes(database.client, new Date().toISOString());
   console.log(`Découvertes en attente : ${f.enAttente} (plus ancienne : ${f.plusAncienne ?? 'aucune'}) ; ${f.grillesNoteesDepuis24h} notée(s) depuis 24 h — détail par agent : npm run couverture`);
   if (f.alerte) console.log(`::warning::${f.alerte}`);
+  // Contrôle des annonces manquées (2026-12-11) : annonces importantes détectées depuis plus de 24 h et jamais examinées.
+  const m = await controlerAnnoncesManquees(database.client, new Date().toISOString());
+  console.log(`Annonces importantes en attente depuis plus de 24 h : ${m.enRetard.length} affichée(s) (sur ${m.examinees} actualité(s) non examinée(s) en 7 jours)`);
+  for (const a of m.enRetard) console.log(`  · [${a.score}] ${a.titre.slice(0, 110)} — ${a.sourceId ?? 'source inconnue'}, ${a.heures} h, ${a.sources} source(s)`);
+  if (m.alerte) console.log(`::warning::${m.alerte}`);
 });

@@ -5,9 +5,11 @@ import type { GithubReleasesConfig } from './collect/github-releases.ts';
 import type { EtatAcces } from './collect/acces.ts';
 import type { HackerNewsConfig } from './collect/hackernews.ts';
 import type { HuggingFaceModelsConfig } from './collect/huggingface.ts';
+import type { OpenRouterModelsConfig } from './collect/openrouter.ts';
 import type { Database } from './db/client.ts';
 import { withBusyRetry } from './db/retry.ts';
 import { sources } from './db/schema.ts';
+import { SOURCES_DECOUVERTE } from './sources-decouverte.ts';
 import { sourcesElargies } from './sources-elargies.ts';
 
 /** Produit déclaré par une source : sa clé canonique est son identité stable. */
@@ -73,7 +75,14 @@ export interface HackerNewsSource extends BaseSource {
   attribution: string;
 }
 
-export type SourceDefinition = GithubReleasesSource | FeedSource | HuggingFaceModelsSource | HackerNewsSource;
+/** Modèles récemment référencés par OpenRouter (2026-12-11) : place de marché tierce, chiffres attribués à OpenRouter. */
+export interface OpenRouterModelsSource extends BaseSource {
+  kind: 'openrouter_models';
+  config: OpenRouterModelsConfig;
+  attribution: string;
+}
+
+export type SourceDefinition = GithubReleasesSource | FeedSource | HuggingFaceModelsSource | HackerNewsSource | OpenRouterModelsSource;
 
 /** Nom auquel la rédaction attribue les affirmations d'une source externe ; null pour une source officielle. */
 export const attributionDe = (def: SourceDefinition | undefined): string | null =>
@@ -345,6 +354,8 @@ export const SOURCES: SourceDefinition[] = [
   flux('siggraph', 'SIGGRAPH Blog — flux RSS officiel', 'https://blog.siggraph.org/feed/', 'blog.siggraph.org'),
   // Élargissement du 2026-11-10 (six agents, flux vérifiés en réel) : src/sources-elargies.ts.
   ...sourcesElargies(githubReleases),
+  // Moteur de découverte (2026-12-11) : flux et plans de site officiels manquants, src/sources-decouverte.ts.
+  ...SOURCES_DECOUVERTE,
   // Liste de canaux de l'utilisateur du 2026-11-22 (« de nouveaux agents sur de nouveaux canaux », docs/sources.md §3.17).
   // Chaque adresse a été relevée depuis le poste le 2026-11-22, robots.txt lu d'abord. La plupart étaient déjà branchées
   // ou différées ; les deux classements nouveaux sont dans src/ressources/classements.ts.

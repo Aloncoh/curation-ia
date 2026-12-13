@@ -1,5 +1,6 @@
 // Chaîne des ressources pour construire (ADR 0011). Sous-commandes :
 //   npm run ressources -- capturer [slug] [--depuis <heures>] [--forcer]   capture par l'API GitHub, sans jeton
+//   npm run ressources -- collections [--jours N]                         collections thématiques proposées (lecture seule)
 //   npm run ressources -- decouvrir [--jours N] [--max N] [--capturer]     découverte automatique (P6), seuil d'étoiles réglable
 //   npm run ressources -- rediger --confirmer                              grille d1 et rédaction des découvertes (payant, plafonné)
 //   npm run ressources -- source <slug>                                    écrit data/ressources/captures/<slug>.md
@@ -10,6 +11,7 @@
 //   npm run ressources -- selection <capturer | apercus | source | verifier | importer> …  sélections de sites (ADR 0011, complément du 2026-11-02)
 import { capturer } from '../ressources/commandes/capturer.ts';
 import { chercher } from '../ressources/commandes/chercher.ts';
+import { collections } from '../ressources/commandes/collections.ts';
 import { decouvrir } from '../ressources/commandes/decouvrir.ts';
 import { rediger } from '../ressources/commandes/rediger.ts';
 import type { ContexteCommande } from '../ressources/commandes/contexte.ts';
@@ -20,7 +22,7 @@ import { source } from '../ressources/commandes/source.ts';
 import { verifier } from '../ressources/commandes/verifier.ts';
 import { runCommand } from './shared.ts';
 
-const COMMANDES: Record<string, (args: string[], ctx: ContexteCommande) => Promise<number>> = { capturer, source, verifier, importer, chercher, planning, selection, decouvrir, rediger };
+const COMMANDES: Record<string, (args: string[], ctx: ContexteCommande) => Promise<number>> = { collections, capturer, source, verifier, importer, chercher, planning, selection, decouvrir, rediger };
 
 await runCommand(async ({ config, database }) => {
   const [nom, ...args] = process.argv.slice(2);

@@ -2,13 +2,14 @@
 // Découverte automatique (P6, bloc 2a ; decouverte.ts) : cherche sur GitHub des dépôts récents, au-dessus du seuil
 // d'étoiles du réglage `decouverte.seuil_etoiles`, et liste les candidats. Avec --capturer, les capture dans la chaîne
 // des ressources comme candidats (décision `approfondir`, motif `grille_d1_a_faire`) : rien n'est rédigé ni publié.
-import { lireReglageEntier } from '../../control/settings.ts';
+import { ecrireReglageTexte, lireReglageEntier, lireReglageTexte } from '../../control/settings.ts';
 import { workerId } from '../../cli/shared.ts';
 import { executerCapture } from '../capture.ts';
 import { chercherClassements } from '../classements.ts';
-import { chercherPlan, JOURS_DEFAUT, MAX_CANDIDATS_CLASSEMENTS, MAX_CANDIDATS_PAR_COMPTE, MAX_CANDIDATS_REGISTRE, trierCandidats, versEntree } from '../decouverte.ts';
+import { chercherPlan, JOURS_DEFAUT, MAX_CANDIDATS_CLASSEMENTS, MAX_CANDIDATS_PAR_COMPTE, MAX_CANDIDATS_REGISTRE, MAX_CANDIDATS_SKILLS, trierCandidats, versEntree } from '../decouverte.ts';
 import { DEPOTS_CONTROLE } from '../controle-decouverte.ts';
 import { chercherRegistreMcp } from '../registre-mcp.ts';
+import { chercherSkills, CLE_ETAT, lireEtat } from '../skills.ts';
 import { RESSOURCES, SOURCE_PREFIXE } from '../liste.ts';
 import { SELECTIONS } from '../selection/liste.ts';
 import type { ContexteCommande } from './contexte.ts';
@@ -17,6 +18,7 @@ import type { ContexteCommande } from './contexte.ts';
 const BUDGET_PLAN_MS = 4 * 60_000;
 const ECHEANCE_REGISTRE_MS = 5.5 * 60_000;
 const ECHEANCE_CLASSEMENTS_MS = 6.75 * 60_000;
+const ECHEANCE_SKILLS_MS = 7.75 * 60_000;
 
 export async function decouvrir(args: string[], ctx: ContexteCommande): Promise<number> {
   let jours = JOURS_DEFAUT;
@@ -69,17 +71,25 @@ export async function decouvrir(args: string[], ctx: ContexteCommande): Promise<
   const classements = await chercherClassements({ userAgent: ctx.config.userAgent, seuil, echeance: debutRecherches + ECHEANCE_CLASSEMENTS_MS, ...(ctx.transport ? { transport: ctx.transport, attendre: async () => {} } : {}), ...(ctx.resolve ? { resolve: ctx.resolve } : {}) });
   for (const c of parRegistre.candidats) connus.add(c.depot.full_name.toLowerCase());
   const parClassements = trierCandidats(classements.trouves, { seuil, connus, max: MAX_CANDIDATS_CLASSEMENTS, releveLe: maintenant });
-  const candidats = [...parSujet.candidats, ...parRegistre.candidats, ...parClassements.candidats];
-  const ecartes = [...parSujet.ecartes, ...parRegistre.ecartes, ...parClassements.ecartes];
-  erreurs.push(...registre.erreurs, ...classements.erreurs);
+  // Moteur de skills (2026-12-11, skills.ts) : dépôts où un SKILL.md a été vérifié, sans seuil d'étoiles, comptés à part.
+  // L'état (dépôts suivis, créateurs, skills vus) n'est enregistré qu'avec --capturer : un passage d'essai n'avance rien.
+  for (const c of parClassements.candidats) connus.add(c.depot.full_name.toLowerCase());
+  const moteur = await chercherSkills({ userAgent: ctx.config.userAgent, maintenant, etat: lireEtat(await lireReglageTexte(database.db, CLE_ETAT)), connus, echeance: debutRecherches + ECHEANCE_SKILLS_MS, ...(ctx.transport ? { transport: ctx.transport, attendre: async () => {}, jeton: false } : {}), ...(ctx.resolve ? { resolve: ctx.resolve } : {}) });
+  const parSkills = trierCandidats(moteur.trouves, { seuil: 0, connus, max: MAX_CANDIDATS_SKILLS, releveLe: maintenant });
+  if (capturer) await ecrireReglageTexte(database, CLE_ETAT, JSON.stringify(moteur.etat), maintenant);
+  const candidats = [...parSujet.candidats, ...parRegistre.candidats, ...parClassements.candidats, ...parSkills.candidats];
+  const ecartes = [...parSujet.ecartes, ...parRegistre.ecartes, ...parClassements.ecartes, ...parSkills.ecartes];
+  erreurs.push(...registre.erreurs, ...classements.erreurs, ...moteur.erreurs);
 
-  const reportes = [reportees ? `plan par agent ${reportees} sur ${requetes}` : '', registre.reportees ? `registre ${registre.reportees}` : '', classements.reportees ? `classements ${classements.reportees}` : ''].filter(Boolean);
+  const reportes = [reportees ? `plan par agent ${reportees} sur ${requetes}` : '', registre.reportees ? `registre ${registre.reportees}` : '', classements.reportees ? `classements ${classements.reportees}` : '', ...moteur.reportees.map((r) => `skills : ${r}`)].filter(Boolean);
   if (reportes.length) console.log(`Budget de temps atteint, requêtes reportées au prochain passage : ${reportes.join(', ')}.`);
   console.log(`Plan par agent : ${requetes} requêtes ; seuil des nouveaux : ${seuil} étoiles (réglage decouverte.seuil_etoiles), créés depuis le ${depuis} ; montants et établis : voir FENETRES.`);
   const parAgent = parSujet.candidats.reduce<Record<string, number>>((n, c) => ({ ...n, [c.compte ?? 'repo']: (n[c.compte ?? 'repo'] ?? 0) + 1 }), {});
   console.log(`Candidats par agent : ${Object.entries(parAgent).map(([a, n]) => `${a} ${n}`).join(', ') || 'aucun'}.`);
   console.log(`Registre officiel MCP : ${registre.serveurs} serveur(s) récent(s) avec un dépôt GitHub, ${registre.trouves.length} au-dessus du seuil.`);
   console.log(`Classements publics : ${classements.classements.map((c) => `${c.id} ${c.cites} dépôt(s) cité(s)`).join(', ') || 'aucun lu'} ; ${classements.trouves.length} au-dessus du seuil.`);
+  console.log(`Moteur de skills : ${moteur.requetes} requête(s), ${Object.keys(moteur.etat.depots).length} dépôt(s) suivi(s), ${Object.keys(moteur.etat.createurs).length} créateur(s) ; ${moteur.trouves.length} dépôt(s) avec SKILL.md vérifié ; ${moteur.skills.length} skill(s) relevé(s), dont ${moteur.skills.filter((x) => x.nouveau).length} créé(s) depuis moins de 14 jours.`);
+  for (const x of moteur.skills) console.log(`  skill ${x.depot}/${x.chemin} [${x.categorie}] ${x.nouveau ? `nouveau, créé le ${x.creeLe!.slice(0, 10)}` : x.creeLe ? `ancien (créé le ${x.creeLe.slice(0, 10)}), découvert aujourd'hui` : 'date de création non établie'}`);
   console.log(`Trouvés : ${trouves.length} ; candidats : ${candidats.length} ; écartés : ${ecartes.length}${illisibles ? ` ; entrées illisibles : ${illisibles}` : ''}.`);
   for (const e of erreurs) console.log(`✗ sujet ${e.sujet} : ${e.message}`);
   for (const c of candidats) console.log(`· ${c.depot.full_name} — ${c.depot.stargazers_count} étoiles au ${maintenant.slice(0, 10)}, créé le ${c.depot.created_at?.slice(0, 10) ?? 'Non renseigné'} (${c.compte ?? 'repo'}, requête ${c.sujet}) : ${c.depot.description ?? 'sans description'}`);
@@ -87,7 +97,7 @@ export async function decouvrir(args: string[], ctx: ContexteCommande): Promise<
   if (ecartes.length) console.log(`Écartés par motif : ${Object.entries(parMotif).map(([m, n]) => `${m} ${n}`).join(', ')}.`);
 
   // Code 1 seulement si toutes les recherches ont échoué ; un sujet en échec parmi d'autres est signalé, pas bloquant.
-  if (!capturer || candidats.length === 0) return erreurs.length > 0 && trouves.length === 0 && registre.trouves.length === 0 && classements.trouves.length === 0 ? 1 : 0;
+  if (!capturer || candidats.length === 0) return erreurs.length > 0 && trouves.length === 0 && registre.trouves.length === 0 && classements.trouves.length === 0 && moteur.trouves.length === 0 ? 1 : 0;
   const bilan = await executerCapture({
     database,
     userAgent: ctx.config.userAgent,

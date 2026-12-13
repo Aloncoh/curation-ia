@@ -5,6 +5,7 @@
 import { HACKERNEWS_HEADERS, parseHackerNews } from '../collect/hackernews.ts';
 import { dernierNumero, parseLettre } from '../collect/lettre.ts';
 import { classerEchec, lireRetryAfter, prochainEssai } from '../collect/acces.ts';
+import { OPENROUTER_HEADERS, parseModelesOpenRouter } from '../collect/openrouter.ts';
 import { HUGGINGFACE_HEADERS, parseModelesTendance, parsePapiersDuJour } from '../collect/huggingface.ts';
 import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
@@ -103,6 +104,9 @@ export function adapterFor(definition: SourceDefinition): {
   }
   if (definition.kind === 'hackernews') {
     return { url: definition.config.url, headers: HACKERNEWS_HEADERS, parse: (body) => parseHackerNews(body, definition.config) };
+  }
+  if (definition.kind === 'openrouter_models') {
+    return { url: definition.config.url, headers: OPENROUTER_HEADERS, parse: (body) => parseModelesOpenRouter(body, definition.config) };
   }
   if (definition.kind === 'huggingface_models') {
     const { papiers } = definition.config;

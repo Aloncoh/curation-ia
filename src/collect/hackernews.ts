@@ -17,8 +17,12 @@ export interface HackerNewsConfig {
 
 export const HACKERNEWS_HEADERS: Record<string, string> = { accept: 'application/json' };
 
-/** Titres retenus : ceux qui parlent d'IA (liste courte, versionnée, à élargir). */
-const IA = /\b(?:ai|a\.i\.|llms?|gpt[\w.-]*|claude|anthropic|openai|gemini|mistral|deepseek|qwen|llama|transformers?|agents?|agentic|mcp|rag|diffusion|inference|fine-?tun\w*|embeddings?|neural|machine learning|ml|copilot|cursor|hugging ?face|nvidia|gpus?|tpus?|vlm|multimodal)\b/i;
+/**
+ * Titres retenus : ceux qui parlent d'IA (liste courte, versionnée, à élargir). Élargie le 2026-12-11 : sept Show HN de
+ * la semaine du 3 décembre, absents de la collecte, parlaient de Codex, de skills, de modèles ou de code assisté sans
+ * aucun des anciens mots (docs/audit-decouverte-2026-12-09.md).
+ */
+const IA = /\b(?:ai|a\.i\.|llms?|gpt[\w.-]*|claude|anthropic|openai|gemini|gemma|mistral|deepseek|qwen|kimi|grok|llama|ollama|codex|transformers?|agents?|agentic|mcp|a2a|rag|diffusion|inference|fine-?tun\w*|embeddings?|neural|machine learning|ml|copilot|cursor|hugging ?face|nvidia|gpus?|tpus?|vlm|multimodal|skills?\.md|claude[- ]code|chatbots?|prompts?|vibe[- ]?cod\w*|whisper|text-to-\w+|speech-to-text|tts|benchmarks?|evals?)\b/i;
 
 const Histoire = z.object({
   objectID: z.string().regex(/^\d+$/),
