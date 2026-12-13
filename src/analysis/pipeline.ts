@@ -15,7 +15,8 @@ import { estReprenable, schemaSortie, type Modele, type RequeteModele } from './
 import { elaguer, revisionElaguee } from './elagage.ts';
 import { documentUtilisateur, messageRevision, PROMPT_VERSION, SYSTEME_QUALIFICATION, systemeRedaction } from './prompts.ts';
 import { consignesActuelles, deciderSelection, passagesRetrouves, preselection, type Selection } from '../selection/consignes.ts';
-import { FENETRE_PRIORITE_JOURS, prioriserModeles } from '../selection/modeles.ts';
+import { ordonnerParImportance } from '../selection/importance.ts';
+import { FENETRE_PRIORITE_JOURS } from '../selection/modeles.ts';
 import { creerPublication, NIVEAU_PREUVE_V1, synchroniserComptes } from './publication.ts';
 import { Brouillon, DIAPOSITIVES, Qualification } from './schemas.ts';
 import { FENETRE_TRI_JOURS, listeTitres, MAX_TITRES_TRI, ordonner, retenus, systemeTri, Tri, TRI_VERSION, vuRecemment, type TitreATrier } from './tri.ts';
@@ -111,9 +112,11 @@ export interface OptionsBrouillons {
 async function fileAttente(client: Client, sources?: readonly string[]): Promise<Row[]> {
   const parSource = Boolean(sources?.length);
   const r = await client.execute(
-    `select n.id, n.title, n.announced_at, n.first_seen_at, d.status as etat${parSource ? `,
+    `select n.id, n.title, n.announced_at, n.first_seen_at, d.status as etat,
             (select doc.source_id from news_item_document nd join source_document doc on doc.id = nd.document_id
-              where nd.news_item_id = n.id and nd.role = 'primary') as source_id` : ''}
+              where nd.news_item_id = n.id and nd.role = 'primary') as source_id,
+            (select count(distinct doc.source_id) from news_item_document nd join source_document doc on doc.id = nd.document_id
+              where nd.news_item_id = n.id) as nb_sources
           from news_item n
           left join post_draft d on d.news_item_id = n.id
           -- Une découverte (liste de ressources, ADR 0011) n'est jamais qualifiée avec la grille des actualités.
@@ -434,6 +437,7 @@ export async function genererBrouillons(o: OptionsBrouillons) {
     }
     const attente = await fileAttente(client, o.sources);
     let file = attente;
+    const choisisParTri = new Set<number>();
     // Sujet vu depuis `jours` au plus et que la règle d'âge laisse passer : seul candidat au tri et à la priorité des modèles.
     const maintenant = horloge();
     const recent = (row: Row, jours: number) => vuRecemment(String(row.first_seen_at), maintenant, jours)
@@ -459,6 +463,7 @@ export async function genererBrouillons(o: OptionsBrouillons) {
           const choix = retenus(nouveaux, tri.valeur, places);
           bilan.tri_retenus = choix.length;
           file = ordonner(attente, (row) => Number(row.id), [...connus.map((row) => Number(row.id)), ...choix.map((c) => c.id)]);
+          for (const c of choix) choisisParTri.add(c.id);
         } else bilan.tri_echec ??= tri.statut;
       }
     }
@@ -466,10 +471,16 @@ export async function genererBrouillons(o: OptionsBrouillons) {
     // FENETRE_PRIORITE_JOURS. Jusqu'au correctif du 2026-12-09, seul l'écart annonce / détection était contrôlé : des annonces
     // vues 3 à 6 semaines plus tôt passaient devant les choix du tri (âge moyen des sujets examinés : 1,1 jour le 6 décembre,
     // 25 jours le 9).
-    file = prioriserModeles(file, {
-      titre: (row) => String(row.title),
+    // Puis l'ordre par importance (2026-12-11, ADR 0024, selection/importance.ts) : un même événement vu par plusieurs
+    // sources n'occupe qu'une place, la note documentée classe les événements, et des quotas par entreprise et par source
+    // gardent de la place aux autres acteurs. Ce n'est qu'un ordre d'examen ; rien n'est écarté.
+    const officielles = new Map(SOURCES.map((x) => [x.id, { reference: x.kind === 'openrouter_models', officielle: attributionDe(x) === null, plan: x.kind === 'feed' && x.config.plan !== undefined, signale: x.kind === 'feed' && x.config.lettre !== undefined }] as const));
+    file = ordonnerParImportance(file, {
+      lire: (row) => ({ id: Number(row.id), titre: String(row.title), sourceId: row.source_id === null || row.source_id === undefined ? null : String(row.source_id), officielle: officielles.get(String(row.source_id))?.officielle ?? false, plan: officielles.get(String(row.source_id))?.plan ?? false, signale: officielles.get(String(row.source_id))?.signale ?? false, sources: Number(row.nb_sources ?? 1), reference: officielles.get(String(row.source_id))?.reference ?? false, enRetard: maintenant.getTime() - Date.parse(String(row.first_seen_at)) > 86_400_000 }),
       deja: (row) => row.etat !== null,
       admissible: (row) => recent(row, FENETRE_PRIORITE_JOURS),
+      lot: o.maxItems,
+      choisis: choisisParTri,
     });
     const { lignes, sansTexte, tropLongues } = await chargerLot(client, file.map((row) => Number(row.id)), o.maxItems);
     bilan.sans_texte = sansTexte;

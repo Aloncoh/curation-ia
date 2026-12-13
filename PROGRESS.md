@@ -994,3 +994,21 @@ Envoyé sur `main` avec l'accord de l'utilisateur (« Oui, envoie »).
 - Trouvé en vérifiant, non corrigé : ces 6 annonces (Qwen 4, MedGemma 2, Arcus, Nemotron 4, harness adapters de Hugging Face, Multiplayer Agents de Cursor) ont une capture vide, car signalées par TLDR AI ou le blog de Hugging Face sans texte. Le lot les saute sans trace, et `approfondir` (30 pages par passage, sujets déjà en brouillon puis les plus récents) ne les a jamais tentées : aucun refus tracé.
 - Pas fait : âge maximal d'un sujet à l'examen, expiration des vieilles découvertes, répartition du budget du jour entre les cycles (décisions à soumettre). Aucun passage réel de la chaîne.
 - Envoyé sur `main` le 2026-12-09 avec l'accord de l'utilisateur (« Oui, envoie »), après les tests sur une copie propre de `main` ; les fichiers des autres sessions n'en font pas partie.
+
+## 2026-12-11 — Moteur de découverte : sources, tri par importance, moteur de skills, OpenRouter, contrôle des annonces manquées (« Oui, lance A à E »)
+
+Code écrit et testé en local le 2026-12-11, **envoyé sur `main` le 2026-12-13** (« Oui, envoie ») ; effet en ligne pas encore mesuré. Détail et formule : ADR 0024. Audit de départ : `docs/audit-decouverte-2026-12-09.md`.
+
+- **A. Sources** (`src/sources-decouverte.ts`) : 12 sources nouvelles collectent réellement en local (Claude changelog, notes de la plateforme Claude, Chrome developers, Qwen, Lovable, Devin, MiniMax, DeepSeek, Kling, Replit, Z.ai, OpenRouter) ; Chrome Releases et Perplexity différées (liens en http, HTTP 403). Filtre IA de Hacker News élargi.
+- **B. Tri** (`src/selection/importance.ts`) : regroupement par événement, note, quotas par entreprise et par source.
+- **C. Skills** (`src/ressources/skills.ts`) : dépôts suivis comparés d'un relevé à l'autre, recherche sans seuil d'étoiles sur 44 requêtes tournantes, registre des créateurs, nouveau ou ancien d'après le premier commit ; découverte générale triée par étoiles gagnées par jour, filtre des dépôts indésirables.
+- **D. Comparatifs** (`src/collect/openrouter.ts`) : prix et contexte attribués à OpenRouter, cinq modèles de repère. Collections : `npm run ressources -- collections` propose, ne publie rien.
+- **E. Contrôle** (`src/selection/manquees.ts`) : annonces importantes en attente depuis plus de 24 h, affichées par `npm run etat`, et remontées dans la file.
+
+Vérifications réellement faites :
+
+- `npx tsc --noEmit` sans erreur ; `npx vitest run` : 67 fichiers, 1 125 tests réussis (fixtures).
+- Essais réels : collecte des nouvelles sources dans la base locale ; deux passages du moteur de skills sur l'API de GitHub sans jeton (29 requêtes chacun, 12 dépôts de skills retenus, de 0 à 58 étoiles) ; collecte OpenRouter (5 modèles) ; contrôle des annonces manquées et assemblage des collections sur la base en ligne, en lecture seule.
+- Mesure avant / après : 6 des 23 annonces de référence absentes de la collecte sont désormais collectées en local ; rejeu de l'ordre sur 1 618 actualités : 9 puis 10 annonces de référence dans les 210 premières places, 11 puis 13 dans les 420 premières.
+
+Non vérifié : tout effet en ligne, la recherche de code `SKILL.md` avec le jeton de GitHub Actions, la publication de collections (format non décidé).

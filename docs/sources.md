@@ -930,3 +930,22 @@ Les deux classements suivent les règles de §3.14 : même seuil d'étoiles, mê
 Lignes parcourues : requêtes relevées pendant une collecte réelle, puis rejouées en lecture seule avec `sqlite3` et `.scanstats on`, comme dans `docs/lectures-turso.md`. Durée des quatre classements ensemble depuis le poste, sans jeton : 75 secondes, soit toute la fenêtre que le budget de temps de l'étape leur garantit ; au-delà, les recherches restantes sont reportées au passage suivant.
 
 **Constat annexe, à trancher par l'utilisateur** : trois lettres déjà collectées, `feed:thezvi`, `feed:interconnects` et `feed:semianalysis`, sont elles aussi hébergées par Substack (leur robots.txt est celui de Substack, relevé ce jour). Elles relèvent des mêmes conditions que Last Week in AI et Import AI, différées pour ce motif. Rien n'a été changé pour elles.
+
+## 9. Sources ajoutées pour le moteur de découverte (2026-12-11, ADR 0024)
+
+Relevées le 2026-12-09 et le 2026-12-11 avec le client déclaré de la collecte ; collecte réelle faite en local.
+
+| Source | Canal | État |
+|---|---|---|
+| Claude — changelog | flux `claude.com/changelog/rss.xml` | active |
+| Plateforme Claude — notes de version | flux `platform.claude.com/docs/en/release-notes/feed.xml` | active |
+| Chrome for Developers | flux `developer.chrome.com/static/blog/feed.xml` | active |
+| Qwen — recherche | flux `qwen.ai/research/rss` | active |
+| Lovable, Devin Desktop — changelogs | flux des documentations | actives |
+| MiniMax, DeepSeek, Kling, Replit, Z.ai | plans de site, préfixes limités aux annonces et notes de version | actives |
+| OpenRouter — modèles récents | API publique `openrouter.ai/api/v1/models`, sans clé | active ; chiffres attribués à OpenRouter |
+| Chrome Releases | flux FeedBurner | différée : liens en http seulement |
+| Perplexity | plan de site | différée : HTTP 403 pour notre client |
+| GitHub — moteur de skills | API publique (arbres, commits, recherche de dépôts, dépôts d'un utilisateur) | active sans jeton ; recherche de code réservée au jeton |
+
+Non intégrées, refus non contournés : Reddit, YouTube RSS, The Decoder, arXiv export, skills.sh `/api/` (robots.txt) ; X (API payante) ; Bluesky recherche et LMArena (403) ; VentureBeat (429) ; Glama et Smithery (clé ou compte).

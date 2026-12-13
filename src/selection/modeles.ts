@@ -3,7 +3,7 @@
 // et le plafond de chaque passage l'arrêtait avant elles. Ce n'est qu'un ordre d'examen : la sélection, la règle d'âge,
 // le contrôle mot pour mot et le plafond de dépense restent les mêmes ; rien n'est publié pour autant.
 
-const FAMILLES = '(?:claude\\s+)?(?:opus|sonnet|haiku|fable|mythos|gemini|gemma|medgemma|gpt|grok|llama|mistral|magistral|devstral|deepseek|qwen|kimi|glm|minimax|nemotron|phi|olmo|molmo|ergo|seedance|seedream|flux|magi)[\\s-]*v?\\d';
+const FAMILLES = '(?:claude\\s+)?(?:opus|sonnet|haiku|fable|mythos|gemini|gemma|medgemma|gpt|grok|llama|mistral|magistral|devstral|deepseek|qwen|kimi|glm|minimax|nemotron|phi|olmo|molmo|ergo|seedance|seedream|flux|magi)[\\s-]*(?:v|[a-z])?\\d';
 /** Famille de modèle suivie d'un numéro de version : « Gemini 4 Neon », « GPT-6.2 Astra », « Qwen4-35B »… */
 const VERSIONNE = new RegExp(`\\b${FAMILLES}`, 'i');
 /** Le titre commence par le modèle, au plus après un mot (« NVIDIA Nemotron 4 », « Qwen/Qwen4-35B-A3B »). */

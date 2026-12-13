@@ -115,9 +115,32 @@ export const PREFIXE_CLASSEMENT = 'classement:';
 /** Candidats venus des classements publics par passage, comptés à part comme ceux du registre. */
 export const MAX_CANDIDATS_CLASSEMENTS = 4;
 
+/** Préfixe du sujet d'un candidat venu du moteur de skills (skills.ts), suivi de sa porte d'entrée. */
+export const PREFIXE_SKILLS = 'skills:';
+/** Candidats venus du moteur de skills par passage, comptés à part. */
+export const MAX_CANDIDATS_SKILLS = 4;
+
+/**
+ * Dépôts indésirables (2026-12-11) : du spam passait le seuil d'étoiles (« virtual-card-usdt-… », clones « ai--manus »).
+ * Motifs sur le nom et la description, versionnés ici ; un dépôt écarté est compté, jamais supprimé d'ailleurs.
+ */
+const INDESIRABLE = /(?:usdt|\bvcc\b|virtual[- ]?card|casino|airdrop|betting|\bcrack(?:ed)?\b|keygen|nsfw|porn|onlyfans|free[- ]?(?:credits?|api[- ]?keys?)|account[- ]?(?:generator|shop)|--)/i;
+export const indesirable = (d: Pick<DepotTrouve, 'full_name' | 'description'>): boolean => INDESIRABLE.test(d.full_name) || INDESIRABLE.test(d.description ?? '');
+
+/**
+ * Étoiles gagnées par jour depuis la création, à la date du relevé : la vitesse, pas le total. Un dépôt de dix jours à
+ * 300 étoiles passe devant un dépôt de trois ans à 5 000 ; une information d'ordre, jamais un critère de qualité.
+ */
+export function etoilesParJour(d: Pick<DepotTrouve, 'stargazers_count' | 'created_at'>, releveLe: string): number {
+  const cree = d.created_at ? Date.parse(d.created_at) : NaN;
+  const jours = Number.isFinite(cree) ? Math.max(1, (Date.parse(releveLe) - cree) / 86_400_000) : 365;
+  return d.stargazers_count / jours;
+}
+
 /** Mention de provenance d'un candidat, selon sa porte d'entrée : recherche par sujet, registre MCP ou classement public. */
 export const provenance = (sujet: string): string =>
-  sujet.startsWith(PREFIXE_REGISTRE) ? `registre officiel MCP (serveur « ${sujet.slice(PREFIXE_REGISTRE.length)} »)`
+  sujet.startsWith(PREFIXE_SKILLS) ? `moteur de skills (${sujet.slice(PREFIXE_SKILLS.length)} ; fichier SKILL.md vérifié dans le dépôt, jamais exécuté)`
+    : sujet.startsWith(PREFIXE_REGISTRE) ? `registre officiel MCP (serveur « ${sujet.slice(PREFIXE_REGISTRE.length)} »)`
     : sujet.startsWith(PREFIXE_CLASSEMENT) ? `classement public « ${sujet.slice(PREFIXE_CLASSEMENT.length)} »`
       : `recherche GitHub sur le sujet « ${sujet} »`;
 
@@ -163,12 +186,14 @@ export interface Candidat {
 
 export interface Ecarte {
   depot: string;
-  motif: 'sous_le_seuil' | 'archive' | 'fork' | 'deja_connu';
+  motif: 'sous_le_seuil' | 'archive' | 'fork' | 'deja_connu' | 'indesirable';
 }
 
 /**
  * Tri du code, sur les dépôts de toutes les requêtes : seuil revérifié (la recherche peut renvoyer un compte plus ancien),
- * archives, forks et dépôts connus écartés, doublons entre sujets fusionnés. Les plus étoilés d'abord, dans la limite.
+ * archives, forks, dépôts connus et indésirables écartés, doublons entre sujets fusionnés. Ceux qui montent le plus vite
+ * d'abord (étoiles par jour depuis la création, 2026-12-11 ; auparavant le total d'étoiles, qui ramenait toujours les
+ * mêmes profils), dans la limite.
  */
 export function trierCandidats(
   trouves: readonly { depot: DepotTrouve; sujet: string; compte?: CompteDecouverte }[],
@@ -179,11 +204,11 @@ export function trierCandidats(
   for (const { depot, sujet, compte } of trouves) {
     const nom = depot.full_name.toLowerCase();
     if (vus.has(nom) || ecartes.some((e) => e.depot.toLowerCase() === nom)) continue;
-    const motif = o.connus.has(nom) ? 'deja_connu' : depot.archived ? 'archive' : depot.fork ? 'fork' : depot.stargazers_count < o.seuil ? 'sous_le_seuil' : null;
+    const motif = o.connus.has(nom) ? 'deja_connu' : indesirable(depot) ? 'indesirable' : depot.archived ? 'archive' : depot.fork ? 'fork' : depot.stargazers_count < o.seuil ? 'sous_le_seuil' : null;
     if (motif) ecartes.push({ depot: depot.full_name, motif });
     else vus.set(nom, { depot, sujet, releveLe: o.releveLe, ...(compte ? { compte } : {}) });
   }
-  const candidats = [...vus.values()].sort((a, b) => b.depot.stargazers_count - a.depot.stargazers_count);
+  const candidats = [...vus.values()].sort((a, b) => etoilesParJour(b.depot, o.releveLe) - etoilesParJour(a.depot, o.releveLe) || b.depot.stargazers_count - a.depot.stargazers_count);
   if (o.maxParCompte === undefined) return { candidats: candidats.slice(0, o.max), ecartes };
   // Plan par agent : chaque agent garde sa part, pour qu'un thème très suivi n'évince pas les autres.
   const parCompte = new Map<string, number>();

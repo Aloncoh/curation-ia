@@ -159,6 +159,13 @@ Ordre, avec mise en ligne et vérification à chaque étape, sur ordinateur d'ab
 - Worktree `.worktrees/mobile` : ne pas y écrire. Son contenu (M1 à M3) a été copié dans `apps/mobile` le 2026-11-17 ; la suite s'écrit dans `apps/mobile`.
 - Application mobile : dépendances dans `apps/mobile` seulement (`npm ci --cache "$PWD/../../.npm-cache"` si le cache npm global refuse l'écriture) ; `npm run verifier` (types puis Jest) ; aperçu : configurations `mobile-relais` puis `mobile-web`.
 
+## Moteur de découverte (2026-12-11, ADR 0024) — envoyé sur `main` le 2026-12-13, effet en ligne à mesurer
+
+- Fait : nouvelles sources, tri par importance, moteur de skills, source OpenRouter, contrôle des annonces manquées, assemblage de collections. 1 125 tests réussis.
+- Envoyé sur `main` le 2026-12-13 (« Oui, envoie »). Le retrait du Flash de l'accueil (`apps/web/app/page.tsx`) reste en local et attend la demande de l'utilisateur.
+- À faire : refaire la mesure de couverture après quelques cycles ; vérifier que le jeton d'Actions ouvre la recherche de code.
+- En attente de l'utilisateur : déclencheur Cloudflare (2 à 3 cycles par jour au lieu de 96) ; format de publication des collections ; plus tard, clé Smithery, API X payante, approbation Reddit.
+
 ## Reprise
 
 ```bash

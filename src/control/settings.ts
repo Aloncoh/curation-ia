@@ -20,6 +20,18 @@ export async function setPaused(database: Database, paused: boolean, now: string
   );
 }
 
+/** Lit un réglage texte (état d'un moteur, par exemple) ; null si la ligne manque. */
+export async function lireReglageTexte(db: Executor, cle: string): Promise<string | null> {
+  const [row] = await db.select({ value: settings.value }).from(settings).where(eq(settings.key, cle));
+  return row?.value ?? null;
+}
+
+export async function ecrireReglageTexte(database: Database, cle: string, valeur: string, now: string): Promise<void> {
+  await withBusyRetry(database.client, () =>
+    database.db.insert(settings).values({ key: cle, value: valeur, updatedAt: now }).onConflictDoUpdate({ target: settings.key, set: { value: valeur, updatedAt: now } }),
+  );
+}
+
 /** Réglages entiers de la chaîne des ressources (ADR 0011) : valeurs par défaut du code, modifiables en base sans toucher au code. */
 export const REGLAGES_PAR_DEFAUT = {
   'publication.plafond_jour': 20,

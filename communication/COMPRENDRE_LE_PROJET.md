@@ -1049,3 +1049,15 @@ Sous chaque post, « J'aime » et « Enregistrer » fonctionnent. Tous les cinq 
 **Ce que montrent les chiffres.** Simulation en lecture seule sur la file réelle : en tête du prochain lot, 6 annonces de 4 jours en moyenne au lieu de 12 de 14 jours et demi ; les deux découvertes servies ont moins d'un jour au lieu de 27.
 
 **Ce qui reste.** Les six annonces récentes mises en tête (Qwen 4, MedGemma 2, Arcus, Nemotron 4…) n'ont pas de texte capturé : elles ont été signalées par une lettre d'information qui ne donne que le titre, et l'étape qui va chercher la page complète ne les a pas encore atteintes. D'autres causes relevées par l'audit restent à traiter : le budget du jour est presque entièrement pris par le premier lot, les cycles en ligne sont espacés de plusieurs heures, la recherche GitHub favorise les dépôts déjà populaires, et des versions de développement entrent comme des actualités.
+
+## 40. Moteur de découverte renforcé _(écrit et testé le 2026-12-11, envoyé sur `main` le 2026-12-13 ; effet en ligne pas encore mesuré ; ADR 0024)_
+
+Un audit sur une semaine réelle (3 au 9 décembre) a montré que sur 42 annonces importantes, 5 seulement étaient publiées et 23 n'étaient même pas collectées. Cinq réponses, toutes sans appel au modèle ni dépense :
+
+- **Plus de sources officielles.** Douze sources nouvelles, dont le journal des versions de Claude, MiniMax, DeepSeek, Kling, Replit et OpenRouter. Deux sources refusent notre client et restent notées comme différées.
+- **Un ordre de lecture par importance.** Avant la rédaction, le code regroupe les articles qui parlent du même événement, leur donne une note (sortie de modèle, produit phare, source officielle, nombre de sources) et limite chaque lot à 4 sujets par entreprise. La popularité ne compte pas. La formule complète est dans l'ADR 0024.
+- **Un moteur de skills.** Il relit les dépôts de skills de référence et repère chaque nouveau fichier `SKILL.md`, cherche des dépôts récents sur 36 thèmes de développement sans exiger d'étoiles, et suit les créateurs déjà découverts. Il distingue un skill qui vient d'être créé d'un skill ancien qu'il vient de trouver. Il lit seulement l'API de GitHub : aucun skill n'est exécuté.
+- **Des repères de prix.** Pour un nouveau modèle, la capture contient le contexte et les prix publiés par OpenRouter, et cinq modèles voisins. Tout est attribué à OpenRouter, rien n'est mesuré par le site.
+- **Un contrôle des annonces manquées.** À chaque cycle, la chaîne liste les annonces importantes qui attendent depuis plus de 24 heures et les fait remonter.
+
+Limites constatées : le gain de l'ordre seul est modeste (10 annonces de référence au lieu de 9 dans les 210 premières places) tant que la chaîne ne tourne que 2 à 3 fois par jour ; Reddit, X, YouTube, skills.sh, Glama et Smithery restent fermés à la collecte ; les collections thématiques sont proposées par une commande mais pas encore publiées.
