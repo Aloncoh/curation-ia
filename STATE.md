@@ -166,6 +166,11 @@ Ordre, avec mise en ligne et vérification à chaque étape, sur ordinateur d'ab
 - À faire : refaire la mesure de couverture après quelques cycles ; vérifier que le jeton d'Actions ouvre la recherche de code.
 - En attente de l'utilisateur : déclencheur Cloudflare (2 à 3 cycles par jour au lieu de 96) ; format de publication des collections ; plus tard, clé Smithery, API X payante, approbation Reddit.
 
+## Contrôles et sources du 2026-12-13 — envoyés sur `main` le 2026-12-13
+
+- Quatre sources (Cohere, IBM Research, DEV Community ×2), contrôle des réserves resserré, élagage des benchmarks aux conditions en écart, `brouillons:recontroler -- --simuler`. 1 129 tests réussis.
+- En attente de l'utilisateur : plan pour la détection des modifications de pages et pour la publication des collections.
+
 ## Reprise
 
 ```bash

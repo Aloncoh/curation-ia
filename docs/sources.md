@@ -949,3 +949,15 @@ Relevées le 2026-12-09 et le 2026-12-11 avec le client déclaré de la collecte
 | GitHub — moteur de skills | API publique (arbres, commits, recherche de dépôts, dépôts d'un utilisateur) | active sans jeton ; recherche de code réservée au jeton |
 
 Non intégrées, refus non contournés : Reddit, YouTube RSS, The Decoder, arXiv export, skills.sh `/api/` (robots.txt) ; X (API payante) ; Bluesky recherche et LMArena (403) ; VentureBeat (429) ; Glama et Smithery (clé ou compte).
+
+### 9.1 Ajouts du 2026-12-13
+
+| Source | Canal | État |
+|---|---|---|
+| Cohere — changelog | flux `docs.cohere.com/changelog.rss` | active (robots.txt « Allow: / ») |
+| IBM Research | flux `research.ibm.com/rss` | active |
+| DEV Community, étiquettes « ai » et « mcp » | flux `dev.to/feed/tag/…` | actives ; contenu externe attribué |
+| Mistral — notes de version de la documentation | plan de site | non intégrée : pages sans date de publication déclarée |
+| Groq — blog | plan de site | non intégrée : même motif |
+| xAI et Perplexity — pages de changelog | page unique | non intégrées : demandent une détection de modification de page |
+| Kimi (Moonshot), Windsurf | plans de site | non intégrées : les plans ne listent que des pages d'accueil ou une page par rubrique |

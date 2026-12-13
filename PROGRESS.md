@@ -1012,3 +1012,12 @@ Vérifications réellement faites :
 - Mesure avant / après : 6 des 23 annonces de référence absentes de la collecte sont désormais collectées en local ; rejeu de l'ordre sur 1 618 actualités : 9 puis 10 annonces de référence dans les 210 premières places, 11 puis 13 dans les 420 premières.
 
 Non vérifié : tout effet en ligne, la recherche de code `SKILL.md` avec le jeton de GitHub Actions, la publication de collections (format non décidé).
+
+## 2026-12-13 — Second cahier des charges du moteur : audit par entreprise, quatre sources, contrôle des réserves resserré (« Oui, envoie et recontrôle »)
+
+- **Audit par entreprise** (registre : 310 sources, 42 différées) : toutes les entreprises nommées ont au moins une source active, sauf Perplexity (HTTP 403, différée) ; Kimi, Tencent et Alibaba ne sont suivies que par leur catalogue Hugging Face (Qwen pour Alibaba), faute de flux ou de plan de site exploitable (relevé du 2026-12-13).
+- **Sources ajoutées** (`src/sources-decouverte.ts`), collecte réelle en local : Cohere changelog (20), IBM Research (20), DEV Community étiquettes « ai » et « mcp » (12 et 12, contenu externe attribué).
+- **Écartées après essai** : notes de version de la documentation Mistral et blog Groq (pages sans date de publication déclarée, donc jamais publiables par un plan de site) ; pages uniques de changelog de xAI et de Perplexity (il faudrait détecter la modification d'une page, mécanisme non construit).
+- **Posts de comparaison retenus** : diagnostic sur GPT-6.3 Astra (posts n° 637 et 638 « à vérifier »). Le contrôle des réserves prenait « behind only », « second only to » ou la négation d'une phrase précédente pour une réserve oubliée. Resserré dans `src/analysis/controles.ts` (`reserveProche`) ; l'élagage retire désormais un benchmark dont les conditions sont en écart ; `npm run brouillons:recontroler -- --simuler` rejoue sans écrire.
+- **Rejeu en lecture seule sur la base en ligne** (213 brouillons « à vérifier ») : écarts « contexte à relire » 220 → 182 ; 3 brouillons deviendraient publiables après élagage (actualités n° 112, 6427, 8380), dont le comparatif Artificial Analysis d'Astra, qui garde prix, comparaison et la réserve sur les longs passages. Les deux premiers blocages restent le nombre absent des citations (337) et la copie de la source (201), non modifiés.
+- Vérifié : `tsc --noEmit` sans erreur ; 68 fichiers, 1 129 tests réussis (fixtures). Envoyé sur `main` le 2026-12-13. Non fait : le même contrôle côté découvertes (`src/ressources/controles.ts`) n'est pas modifié.

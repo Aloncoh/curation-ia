@@ -19,9 +19,12 @@ export interface BilanRecontrole {
   elagues: number;
   /** Écarts restants, par code. */
   codes: Record<string, number>;
+  /** Actualités dont le brouillon deviendrait publiable (sans écart, ou après élagage). */
+  liberes: number[];
 }
 
-export async function recontroler(database: Database, o: { now: string } = { now: new Date().toISOString() }): Promise<BilanRecontrole> {
+/** Avec `simuler`, rien n'est écrit : le bilan dit ce que le recontrôle changerait. */
+export async function recontroler(database: Database, o: { now: string; simuler?: boolean } = { now: new Date().toISOString() }): Promise<BilanRecontrole> {
   const { client } = database;
   const r = await client.execute(`
     select d.id, d.news_item_id, d.snapshot_id, d.information_type, d.content, n.title, n.announced_at, v.version, pr.name as produit,
@@ -36,7 +39,7 @@ export async function recontroler(database: Database, o: { now: string } = { now
     left join product pr on pr.id = t.product_id
     where d.status = 'a_verifier'
     order by d.id`);
-  const bilan: BilanRecontrole = { relus: 0, sans_ecart: 0, a_verifier: 0, rejetes: 0, elagues: 0, codes: {} };
+  const bilan: BilanRecontrole = { relus: 0, sans_ecart: 0, a_verifier: 0, rejetes: 0, elagues: 0, codes: {}, liberes: [] };
   for (const row of r.rows) {
     const contenu = JSON.parse(String(row.content)) as Brouillon & { produit: string | null };
     const produitCatalogue = row.produit !== null;
@@ -60,7 +63,8 @@ export async function recontroler(database: Database, o: { now: string } = { now
     const statutPost = { rejete: 'rejete', a_verifier: 'a_verifier', controle_automatique: 'brouillon' }[statut];
     // Le brouillon garde la sortie du modèle et ses écarts, marqués retirés : on sait toujours ce qui a été enlevé.
     const ecarts = elague ? controles.map((c) => ({ ...c, retire: true })) : controles;
-    await client.batch([
+    if (statut === 'controle_automatique') bilan.liberes.push(Number(row.news_item_id));
+    if (!o.simuler) await client.batch([
       { sql: `update post_draft set status = ?, checks = ?, rejection_reason = ? where id = ?`, args: [statut, JSON.stringify(ecarts), bloquant?.code ?? null, Number(row.id)] },
       // Seule une publication encore à vérifier change : une publication relue, planifiée ou publiée garde son statut.
       ...(elague ? await revisionElaguee(client, Number(row.news_item_id), Number(row.id), elague.brouillon, o.now) : []),
