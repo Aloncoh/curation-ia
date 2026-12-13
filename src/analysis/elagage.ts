@@ -19,7 +19,9 @@ type ListeRetirable = (typeof LISTES_RETIRABLES)[number];
 
 function cible(champ: string): { champ: ChampRetirable } | { liste: ListeRetirable; index: number } | null {
   if ((CHAMPS_RETIRABLES as readonly string[]).includes(champ)) return { champ: champ as ChampRetirable };
-  const m = /^(details|attributions|reperes):(\d+)$/.exec(champ);
+  // Un écart sur les conditions d'un benchmark (`attributions:2:conditions`) retire ce benchmark entier (2026-12-13) :
+  // sans ses conditions, il ne peut pas rester (règle produit), et l'écart bloquait jusque-là tout élagage.
+  const m = /^(details|attributions|reperes):(\d+)$/.exec(champ) ?? /^(attributions):(\d+):conditions$/.exec(champ);
   return m ? { liste: m[1] as ListeRetirable, index: Number(m[2]) } : null;
 }
 

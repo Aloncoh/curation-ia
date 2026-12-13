@@ -49,6 +49,27 @@ export interface DiapositiveResolue {
 const SENSATIONNEL = /révolutionnaire|incroyable|époustouflant|hallucinant|game changer|tout change|vous n['’]allez pas croire|ce que personne ne vous dit|\bchoc\b|revolutionary|incredible|mind-blowing|insane|groundbreaking|changes everything|you won['’]t believe|nobody tells you/i;
 const SIGLES = new Set(['API', 'MCP', 'SDK', 'CLI', 'IA', 'AI', 'GPU', 'CPU', 'LLM', 'GPT', 'RAG', 'SQL', 'RSS', 'HTTP', 'JSON', 'URL', 'UI', 'UX', '3D', 'PDF', 'DOCX', 'XLSX', 'CSV', 'HTML', 'CSS', 'PNG', 'JPG', 'SVG', 'MP3', 'MP4']);
 export const NUANCE_SOURCE = /\b(?:not|never|only|except|unless|may|might|preview|beta|experimental|limited|deprecated|coming soon|planned)\b|n[’']t\b/i;
+/**
+ * Tournures qui contiennent un mot de réserve sans rien restreindre (2026-12-13) : un rang (« behind only X », « second
+ * only to X »), une petite quantité (« only ~4k tokens »), « not only … but ». Relevées sur les posts de comparaison
+ * retenus à tort (GPT-6.3 Astra, 16 écarts sur 28). Elles sont neutralisées avant de chercher une réserve.
+ */
+const FAUSSE_RESERVE = /\b(?:second|behind|trail(?:s|ing)?|beaten|topped|surpassed|outperformed) only\b|\bonly (?:to|behind)\b|\bonly\s+[~≈$€£]?\d[\d.,]*\s?[kKmM%]?\b|\bnot only\b/gi;
+const FIN_DE_PHRASE = /[.!?]["”’)\]]?\s+(?=[\p{Lu}\p{N}“"(\[])/gu;
+/**
+ * Vrai si la source porte une réserve près du passage cité. Avant le passage, on ne remonte pas au-delà du début de sa
+ * phrase : la réserve d'une phrase précédente porte sur autre chose (« If a test won't run… » avant un score). Après le
+ * passage, on garde la fenêtre entière : une réserve suit souvent l'affirmation (« … Not available on Windows. »).
+ */
+export function reserveProche(texte: string, passage: string, fenetre = 120): boolean {
+  const i = texte.indexOf(passage);
+  if (i < 0) return NUANCE_SOURCE.test(passage.replace(FAUSSE_RESERVE, ' '));
+  const avant = texte.slice(Math.max(0, i - fenetre), i);
+  let debut = 0;
+  for (const m of avant.matchAll(FIN_DE_PHRASE)) debut = m.index + m[0].length;
+  const autour = avant.slice(debut) + texte.slice(i, i + passage.length + fenetre);
+  return NUANCE_SOURCE.test(autour.replace(FAUSSE_RESERVE, ' '));
+}
 // Bornes Unicode : `\b` ignore les lettres accentuées, « limité » n'y serait jamais reconnu.
 export const NUANCE_TEXTE = /(?<![\p{L}\p{N}])(?:(?:ne|pas|jamais|seulement|uniquement|sauf|peut|peuvent|pourrait|sans|préversion|bêta|expérimentale?s?|expérimentaux|limitée?s?|restreinte?s?|indisponibles?|bientôt|prévue?s?|selon|not|never|only|except|unless|may|might|can|could|without|preview|beta|experimental|limited|restricted|unavailable|soon|planned|requires?|according|no|none|nothing|nor|cannot|instead|if|depending|depends)(?![\p{L}\p{N}])|n['’])|n['’]t(?![\p{L}\p{N}])/iu;
 // Heuristiques : elles repèrent un passage hors sujet, elles ne prouvent pas que le coût ou l'accès annoncé est exact.
@@ -172,10 +193,8 @@ export function controlerBrouillon(b: Brouillon, capture: string | string[], tit
     for (const nom of nomsPropres(c.texte)) if (!cite.includes(nom) && !nomsConnus.has(nom.toLowerCase()) && !trouve(nom)) resultats.push({ champ, code: 'soutien_nom_absent', detail: nom });
     // Contexte : une réserve dans le passage ou juste autour ne doit pas disparaître du texte français.
     for (const p of passages) {
-      const i = texte.indexOf(p);
-      const autour = i < 0 ? p : texte.slice(Math.max(0, i - 120), i + p.length + 120);
       // Un repère (55 caractères, sur l'image) ne porte pas de réserve : elle va dans le texte du post, contrôlé lui aussi.
-      if (!champ.startsWith('reperes:') && NUANCE_SOURCE.test(autour) && !NUANCE_TEXTE.test(c.texte)) resultats.push({ champ, code: 'contexte_a_relire', detail: p });
+      if (!champ.startsWith('reperes:') && reserveProche(texte, p) && !NUANCE_TEXTE.test(c.texte)) resultats.push({ champ, code: 'contexte_a_relire', detail: p });
     }
     for (const x of contradictions(valeursDe(c.texte), source, version)) resultats.push({ champ, code: 'sources_contradictoires', detail: `${x.type} : ${x.valeur}` });
   }

@@ -1,10 +1,10 @@
 // Sources ajoutées par l'amélioration du moteur de découverte (2026-12-11, demande de l'utilisateur « Oui, lance A à E »,
 // audit : docs/audit-decouverte-2026-12-09.md). Chaque adresse a été relevée depuis le poste le 2026-12-09 : réponse 200,
 // robots.txt lu d'abord, fraîcheur notée. Fichier à part pour ne pas mêler ce lot à sources-elargies.ts.
-import type { SourceDefinition } from './sources.ts';
+import type { FeedSource, SourceDefinition } from './sources.ts';
 
 type Compte = NonNullable<SourceDefinition['compte']>;
-const flux = (id: string, name: string, url: string, host: string, compte: Compte, minutes = 60): SourceDefinition => ({
+const flux = (id: string, name: string, url: string, host: string, compte: Compte, minutes = 60): FeedSource => ({
   id: `feed:${id}`, kind: 'feed', name, config: { url, maxItems: 20, linkHosts: [host] }, allowedHosts: [host], fetchIntervalMinutes: minutes, compte,
 });
 const plan = (id: string, name: string, url: string, host: string, prefixes: string[], compte: Compte): SourceDefinition => ({
@@ -31,6 +31,15 @@ export const SOURCES_DECOUVERTE: SourceDefinition[] = [
   // Perplexity : HTTP 403 pour notre client déclaré sur le plan de site (essai réel du 2026-12-11), alors que robots.txt
   // ne l'interdit pas. Non contourné : gardé au registre, non collecté.
   { ...plan('perplexity-plan', 'Perplexity — gardé au registre, non collecté', 'https://www.perplexity.ai/marketing/sitemap/sanity.xml', 'www.perplexity.ai', ['/hub/blog/', '/changelog/'], 'nodi'), differee: { etat: 'refus_acces', motif: 'HTTP 403 pour notre client déclaré sur le plan de site (essai du 2026-12-11)', depuis: '2026-12-11', alternative: 'presse déjà collectée (feed:techcrunch-ai, feed:verge-ai) et Hacker News' } },
+  // Lot du 2026-12-13 (second cahier des charges « Améliore le moteur de découverte et de publication ») : entreprises
+  // nommées par l'utilisateur et couvertes seulement par leur catalogue Hugging Face. Relevées le 2026-12-13 avec le
+  // client déclaré : réponse 200, robots.txt « Allow: / », dernières entrées des 7 au 12 décembre.
+  { ...flux('cohere-changelog', 'Cohere — changelog officiel de la plateforme', 'https://docs.cohere.com/changelog.rss', 'docs.cohere.com', 'pyxo', 180), maxResponseBytes: 1024 * 1024 },
+  flux('ibm-research', 'IBM Research — flux officiel', 'https://research.ibm.com/rss', 'research.ibm.com', 'nodi', 180),
+  // DEV Community : créations partagées par des développeurs (étiquettes « ai » et « mcp »). Contenu externe attribué,
+  // jamais un avis de membre ; sert à découvrir, la source primaire (dépôt, page officielle) reste à confirmer.
+  { ...flux('devto-ia', 'DEV Community, étiquette « ai » — contenu externe attribué', 'https://dev.to/feed/tag/ai', 'dev.to', 'repo', 180), attribution: 'DEV Community (publication d’un membre de dev.to)' },
+  { ...flux('devto-mcp', 'DEV Community, étiquette « mcp » — contenu externe attribué', 'https://dev.to/feed/tag/mcp', 'dev.to', 'repo', 180), attribution: 'DEV Community (publication d’un membre de dev.to)' },
   plan('minimax-plan', 'MiniMax — plan du site officiel (blog, news, modèles)', 'https://www.minimax.io/sitemap.xml', 'www.minimax.io', ['/blog/', '/news/', '/models/'], 'nodi'),
   plan('deepseek-plan', 'DeepSeek — plan du site officiel (news)', 'https://www.deepseek.com/sitemap.xml', 'www.deepseek.com', ['/en/news/'], 'nodi'),
   plan('kling-plan', 'Kling AI — notes de version (plan du site officiel)', 'https://kling.ai/sitemap-release.xml', 'kling.ai', ['/release-note'], 'mova'),

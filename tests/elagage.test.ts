@@ -45,6 +45,13 @@ describe('élagage des champs secondaires', () => {
     expect(r.brouillon.cout).toEqual(BROUILLON.cout);
   });
 
+  it('retire le benchmark entier quand ses conditions sont en écart', () => {
+    const avec = { ...BROUILLON, attributions: [{ texte: 'Scores 64.', passages: ['scores 64'], auteur: 'Acme', type: 'benchmark', conditions: { texte: 'Max effort.', passages: ['max effort'] } }] } as unknown as Brouillon;
+    const r = elaguer(avec, [{ champ: 'attributions:0:conditions', code: 'contexte_a_relire' }])!;
+    expect(r.retires).toEqual(['attributions:0']);
+    expect(r.brouillon.attributions).toEqual([]);
+  });
+
   it('ne retire jamais l’accroche, la description, la nouveauté ni une limite connue', () => {
     for (const champ of ['accroche', 'description', 'nouveaute', 'limites_connues']) {
       expect(elaguer(BROUILLON, [{ champ: 'acces', code: 'acces_sans_indice' }, { champ, code: 'contexte_a_relire' }])).toBeNull();
