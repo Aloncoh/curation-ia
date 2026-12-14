@@ -1061,3 +1061,15 @@ Un audit sur une semaine réelle (3 au 9 décembre) a montré que sur 42 annonce
 - **Un contrôle des annonces manquées.** À chaque cycle, la chaîne liste les annonces importantes qui attendent depuis plus de 24 heures et les fait remonter.
 
 Limites constatées : le gain de l'ordre seul est modeste (10 annonces de référence au lieu de 9 dans les 210 premières places) tant que la chaîne ne tourne que 2 à 3 fois par jour ; Reddit, X, YouTube, skills.sh, Glama et Smithery restent fermés à la collecte ; les collections thématiques sont proposées par une commande mais pas encore publiées.
+
+## 41. Pages officielles suivies _(écrit et testé le 2026-12-13, envoyé sur `main` le 2026-12-14 ; collecte en ligne à constater ; ADR 0025)_
+
+Certains éditeurs n'annoncent pas leurs nouveautés par un flux : ils modifient une seule page, leur changelog. Jusqu'ici le moteur ne voyait que les **nouvelles adresses**, donc il ne voyait rien de ces pages.
+
+Désormais, une « page suivie » est découpée en entrées, une par titre. Chaque entrée a une identité (adresse, date, titre) et une empreinte de son texte. À chaque passage, une entrée inconnue est une nouveauté ; une entrée dont le texte a changé reçoit une nouvelle capture, et l'ancienne est gardée. Aucun modèle n'intervient et cela ne coûte rien.
+
+Quatre pages sont suivies : le changelog de ChatGPT et Codex, les notes de version de Gemini, celles de l'API xAI et le changelog de l'API Perplexity.
+
+Règle sur les dates : une date n'est retenue que si la page l'écrit. Quand la page ne date pas ses entrées (xAI, Perplexity), la première lecture sert d'état de départ et ne produit aucun post ; ensuite, une entrée nouvelle est datée du jour où elle a été vue, et c'est noté.
+
+Limites : chaque page demande une déclaration (niveau de titre, présence de dates) ; si l'éditeur refond sa page, la collecte échoue de façon visible. Les pages de prix et les pages sans titres ne sont pas couvertes.

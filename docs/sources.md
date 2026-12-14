@@ -961,3 +961,16 @@ Non intégrées, refus non contournés : Reddit, YouTube RSS, The Decoder, arXiv
 | Groq — blog | plan de site | non intégrée : même motif |
 | xAI et Perplexity — pages de changelog | page unique | non intégrées : demandent une détection de modification de page |
 | Kimi (Moonshot), Windsurf | plans de site | non intégrées : les plans ne listent que des pages d'accueil ou une page par rubrique |
+
+### 9.2 Pages officielles suivies (2026-12-13, ADR 0025)
+
+| Source | Adresse | Dates | État |
+|---|---|---|---|
+| ChatGPT et Codex — changelog | `learn.chatgpt.com/docs/changelog` | une date par entrée | active ; robots.txt « Allow: / » ; versions de Codex CLI écartées (déjà suivies par GitHub) |
+| Gemini — notes de version | `gemini.google/us/release-notes/?hl=en` | dates en titres | active ; robots.txt « Allow: / » |
+| xAI — notes de version de l'API | `docs.grok.com/developers/release-notes` | aucune (mois seulement) | active ; datée à l'observation |
+| Perplexity — changelog de l'API | `docs.perplexity.ai/docs/resources/changelog` | aucune | active ; datée à l'observation |
+| The Decoder | flux `the-decoder.com/feed/` | — | non intégrée : robots.txt interdit `*/feed/` |
+| Google AI Studio — changelog | `aistudio.google.com/docs/changelog` | — | non intégrée : page rendue côté navigateur |
+| Mistral — notes de version | `docs.mistral.ai/resources/release-notes` | — | non intégrée : aucun titre dans la page reçue |
+| Registre MCP officiel | API `registry.modelcontextprotocol.io/v0/servers` | — | accessible ; reportée au lot 3 |

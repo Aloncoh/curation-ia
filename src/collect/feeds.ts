@@ -5,6 +5,7 @@
 import { parseFeed } from '@rowanmanning/feed-parser';
 import { SourceFormatError, type CollectedDocument } from './github-releases.ts';
 import { cleanTitle, contentHash, decodeHtmlEntities, normalizeText, normalizeUrl } from './normalize.ts';
+import { parsePageSuivie } from './page-suivie.ts';
 
 export interface FeedConfig {
   url: string;
@@ -35,6 +36,20 @@ export interface FeedConfig {
    * lue pour en tirer les articles signalés (lettre.ts). Les entrées du flux ne deviennent pas des documents.
    */
   lettre?: { nom: string };
+  /**
+   * Page unique suivie (changelog, notes de version) au lieu d'un flux (ADR 0025, 2026-12-13) : chaque titre du niveau
+   * `entrees` ouvre une entrée (page-suivie.ts). `dates` : la page date ses entrées (titre ou `<time>` qui n'est qu'une
+   * date) et une entrée sans date est refusée ; sinon l'entrée est datée du jour où elle est vue pour la première fois.
+   */
+  page?: {
+    entrees: 'h2' | 'h3' | 'h4';
+    dates: boolean;
+    /**
+     * Chaque entrée est précédée de sa propre date (changelog ChatGPT et Codex) : seul le premier titre après une date
+     * ouvre une entrée, les titres suivants du même niveau (« New features », « Bug fixes ») font partie de son texte.
+     */
+    uneParDate?: boolean;
+  };
 }
 
 /**
@@ -191,7 +206,8 @@ function isoDate(date: Date | null | undefined): string | null {
  * diffère souvent du lien) ; une entrée sans lien https vers un hôte autorisé est refusée et comptée.
  * Le contenu reste une donnée, jamais une instruction.
  */
-export function parseFeedItems(body: string, config: Pick<FeedConfig, 'maxItems' | 'linkHosts' | 'plan' | 'titres'>): ParsedFeed {
+export function parseFeedItems(body: string, config: Pick<FeedConfig, 'maxItems' | 'linkHosts' | 'plan' | 'titres'> & Partial<Pick<FeedConfig, 'url' | 'page'>>): ParsedFeed {
+  if (config.page && config.url) return parsePageSuivie(body, { url: config.url, maxItems: config.maxItems, page: config.page, ...(config.titres ? { titres: config.titres } : {}) });
   if (config.plan) return parseSitemap(body, { ...config, plan: config.plan });
   const entries = body.match(/<(?:item|entry)[\s>/]/g)?.length ?? 0;
   if (entries > MAX_FEED_ENTRIES) throw new SourceFormatError(`Flux trop long : ${entries} entrées (maximum ${MAX_FEED_ENTRIES})`);

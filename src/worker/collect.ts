@@ -11,6 +11,7 @@ import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { linkDocuments, memoireRegroupement, retenirAnnonces, type AnnonceRecente, type MemoireRegroupement } from '../catalog/link.ts';
 import { FEED_HEADERS, parseFeedItems, type ParsedFeed } from '../collect/feeds.ts';
+import { daterParObservation } from '../collect/page-suivie.ts';
 import { GITHUB_API_HEADERS, parseReleases, releasesUrl, SourceFormatError } from '../collect/github-releases.ts';
 import type { SourceFetcher } from '../collect/fetchers.ts';
 import { SafeFetchError } from '../collect/safe-fetch.ts';
@@ -18,7 +19,7 @@ import { storeDocuments, type StoreCounts } from '../collect/store.ts';
 import { isPaused } from '../control/settings.ts';
 import type { Database } from '../db/client.ts';
 import { withBusyRetry } from '../db/retry.ts';
-import { sources } from '../db/schema.ts';
+import { sourceDocuments, sources } from '../db/schema.ts';
 import { attachRun, claimNextJob, completeJob, enqueueCollectJobs, failJob, recoverExpiredLeases, type ClaimedJob } from '../jobs/queue.ts';
 import { finishRun, insertRun, insertStep, interruptRunningRuns } from '../jobs/runs.ts';
 import { findDefinition, SOURCES, syncSources, type SourceDefinition } from '../sources.ts';
@@ -113,6 +114,7 @@ export function adapterFor(definition: SourceDefinition): {
     if (papiers) return { url: definition.config.url, headers: HUGGINGFACE_HEADERS, parse: (body) => parsePapiersDuJour(body, { maxItems: definition.config.maxItems, votesMin: papiers.votesMin }) };
     return { url: definition.config.url, headers: HUGGINGFACE_HEADERS, parse: (body) => parseModelesTendance(body, definition.config) };
   }
+  if (definition.config.page) return { url: definition.config.url, headers: { accept: 'text/html' }, parse: (body) => parseFeedItems(body, definition.config) };
   return { url: definition.config.url, headers: definition.userAgent ? { ...FEED_HEADERS, 'user-agent': definition.userAgent } : FEED_HEADERS, parse: (body) => parseFeedItems(body, definition.config) };
 }
 const LEASE_LOST_MESSAGE =
@@ -240,7 +242,14 @@ async function processJob(
       db.transaction(async (tx) => {
         const collectedAt = now();
         const [previous] = await tx.select({ lastSuccessAt: sources.lastSuccessAt }).from(sources).where(eq(sources.id, job.sourceId));
-        const { counts, stored } = await storeDocuments(tx, job.sourceId, documents, collectedAt, runId);
+        // Page suivie sans date par entrée : une entrée inconnue prend la date de cette collecte, sauf à la première
+        // collecte, où la page entière est l'état de départ (page-suivie.ts).
+        let aEnregistrer = documents;
+        if (definition.kind === 'feed' && definition.config.page && !definition.config.page.dates) {
+          const deja = await tx.select({ externalId: sourceDocuments.externalId, announcedAt: sourceDocuments.announcedAt }).from(sourceDocuments).where(eq(sourceDocuments.sourceId, job.sourceId));
+          aEnregistrer = daterParObservation(documents, new Map(deja.map((d) => [d.externalId, d.announcedAt])), deja.length === 0, collectedAt);
+        }
+        const { counts, stored } = await storeDocuments(tx, job.sourceId, aEnregistrer, collectedAt, runId);
         // Fenêtre de la source dépassée depuis la dernière collecte réussie : signalé, jamais masqué.
         const possibleGap = Boolean(previous?.lastSuccessAt) && documents.length > 0 && counts.newDocuments === documents.length;
         // Fraîche à chaque essai de la transaction : seules les annonces d'une transaction validée rejoignent la mémoire.

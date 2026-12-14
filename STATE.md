@@ -171,6 +171,12 @@ Ordre, avec mise en ligne et vérification à chaque étape, sur ordinateur d'ab
 - Quatre sources (Cohere, IBM Research, DEV Community ×2), contrôle des réserves resserré, élagage des benchmarks aux conditions en écart, `brouillons:recontroler -- --simuler`. 1 129 tests réussis.
 - En attente de l'utilisateur : plan pour la détection des modifications de pages et pour la publication des collections.
 
+## Refonte globale (cahier des charges du 2026-12-13) — lot 1 envoyé sur `main` le 2026-12-14
+
+- Six lots proposés et lot 1 validé (« Oui, lot 1 ») : pages officielles suivies, ADR 0025, quatre sources (ChatGPT et Codex, Gemini, xAI, Perplexity). 1 138 tests réussis ; collecte réelle faite en local ; collecte en ligne à constater au premier cycle.
+- Lots suivants, à planifier un par un : 2 comparateur de modèles et simulateur de coûts ; 3 skills, MCP (registre officiel) et créateurs ; 4 collections publiées ; 5 profondeur des posts et visuels ; 6 tendances et tableau de couverture.
+- Décisions en attente de l'utilisateur avant les lots concernés : budget (lots 2 et 5), embeddings (4 et 6), mesure des recherches et des clics (6), navigation mobile, accès aux réseaux sociaux, déclencheur Cloudflare.
+
 ## Reprise
 
 ```bash
