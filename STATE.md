@@ -177,6 +177,10 @@ Ordre, avec mise en ligne et vérification à chaque étape, sur ordinateur d'ab
 - Lots suivants, à planifier un par un : 2 comparateur de modèles et simulateur de coûts ; 3 skills, MCP (registre officiel) et créateurs ; 4 collections publiées ; 5 profondeur des posts et visuels ; 6 tendances et tableau de couverture.
 - Décisions en attente de l'utilisateur avant les lots concernés : budget (lots 2 et 5), embeddings (4 et 6), mesure des recherches et des clics (6), navigation mobile, accès aux réseaux sociaux, déclencheur Cloudflare.
 
+## Pages lues dans l'ordre d'importance (2026-12-14)
+
+- Cause de l'absence de Claude Duet : capture vide (flux de titres) et pages lues par date. Correction dans `src/collect/approfondir.ts`, testée ; Duet passe du 110e au 8e rang des pages à lire (rejoué en lecture seule sur la base en ligne). Effet en ligne à constater après le prochain cycle.
+
 ## Reprise
 
 ```bash
