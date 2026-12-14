@@ -10,6 +10,13 @@ const flux = (id: string, name: string, url: string, host: string, compte: Compt
 const plan = (id: string, name: string, url: string, host: string, prefixes: string[], compte: Compte): SourceDefinition => ({
   id: `feed:${id}`, kind: 'feed', name, config: { url, maxItems: 15, linkHosts: [host], plan: { prefixes } }, allowedHosts: [host], fetchIntervalMinutes: 60, maxResponseBytes: 4 * 1024 * 1024, compte,
 });
+/**
+ * Page officielle unique suivie (ADR 0025, page-suivie.ts) : changelog ou notes de version sans flux, découpé en entrées.
+ * `dates` : la page date chaque entrée ; sinon une entrée est datée du jour où elle est vue pour la première fois.
+ */
+const page = (id: string, name: string, url: string, host: string, compte: Compte, page: NonNullable<FeedSource['config']['page']>, extra: { titres?: string; octets?: number } = {}): FeedSource => ({
+  id: `feed:${id}`, kind: 'feed', name, config: { url, maxItems: 12, linkHosts: [host], page, ...(extra.titres ? { titres: extra.titres } : {}) }, allowedHosts: [host], fetchIntervalMinutes: 120, maxResponseBytes: extra.octets ?? 2 * 1024 * 1024, compte,
+});
 
 export const SOURCES_DECOUVERTE: SourceDefinition[] = [
   // Claude : changelog des applications (43 entrées, dernière du 2026-12-08) et notes de version de la plateforme (203
@@ -31,6 +38,16 @@ export const SOURCES_DECOUVERTE: SourceDefinition[] = [
   // Perplexity : HTTP 403 pour notre client déclaré sur le plan de site (essai réel du 2026-12-11), alors que robots.txt
   // ne l'interdit pas. Non contourné : gardé au registre, non collecté.
   { ...plan('perplexity-plan', 'Perplexity — gardé au registre, non collecté', 'https://www.perplexity.ai/marketing/sitemap/sanity.xml', 'www.perplexity.ai', ['/hub/blog/', '/changelog/'], 'nodi'), differee: { etat: 'refus_acces', motif: 'HTTP 403 pour notre client déclaré sur le plan de site (essai du 2026-12-11)', depuis: '2026-12-11', alternative: 'presse déjà collectée (feed:techcrunch-ai, feed:verge-ai) et Hacker News' } },
+  // Pages officielles suivies (lot 1 de la refonte, « Oui, lot 1 », 2026-12-13, ADR 0025). Relevées le 2026-12-13 avec le
+  // client déclaré : réponse 200 et robots.txt « Allow: / » (learn.chatgpt.com, gemini.google, docs.grok.com) ou sans
+  // interdiction sur ces chemins (docs.perplexity.ai). Aucune de ces pages n'a de flux.
+  // ChatGPT et Codex : une date par entrée ; les versions de Codex CLI sont déjà collectées par ses releases GitHub.
+  page('chatgpt-changelog', 'ChatGPT et Codex — changelog officiel (page suivie)', 'https://learn.chatgpt.com/docs/changelog', 'learn.chatgpt.com', 'nodi', { entrees: 'h3', dates: true, uneParDate: true }, { titres: '^(?!Codex CLI )', octets: 8 * 1024 * 1024 }),
+  // Gemini : l'adresse sans langue redirige selon le pays (version en hébreu depuis le poste) ; la version anglaise est lue directement.
+  page('gemini-notes', 'Gemini — notes de version officielles de l’application (page suivie)', 'https://gemini.google/us/release-notes/?hl=en', 'gemini.google', 'nodi', { entrees: 'h3', dates: true }),
+  // xAI et Perplexity : entrées sans date (titres de mois seulement) ; datées du jour où elles sont vues, jamais à la première collecte.
+  page('xai-notes', 'xAI — notes de version officielles de l’API (page suivie)', 'https://docs.grok.com/developers/release-notes', 'docs.grok.com', 'pyxo', { entrees: 'h3', dates: false }),
+  page('perplexity-changelog', 'Perplexity — changelog officiel de l’API (page suivie)', 'https://docs.perplexity.ai/docs/resources/changelog', 'docs.perplexity.ai', 'pyxo', { entrees: 'h3', dates: false }),
   // Lot du 2026-12-13 (second cahier des charges « Améliore le moteur de découverte et de publication ») : entreprises
   // nommées par l'utilisateur et couvertes seulement par leur catalogue Hugging Face. Relevées le 2026-12-13 avec le
   // client déclaré : réponse 200, robots.txt « Allow: / », dernières entrées des 7 au 12 décembre.

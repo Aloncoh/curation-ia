@@ -89,7 +89,10 @@ export async function approfondir(
   });
   // `ids` (npm run approfondir -- --id N, à la main) : seulement ces actualités, sans la pause qui suit un refus.
   const voulues = o.ids?.length ? new Set(o.ids) : null;
+  // Entrée d'une page suivie (page-suivie.ts) : son texte est déjà la capture ; relire l'adresse donnerait la page entière.
+  const pagesSuivies = new Set(SOURCES.filter((s) => s.kind === 'feed' && s.config.page).map((s) => s.id));
   const aCapturer = r.rows
+    .filter((row) => !pagesSuivies.has(String(row.source_id)))
     .filter((row) => (voulues ? voulues.has(Number(row.id)) : !refusees.has(String(row.url))))
     .slice(0, o.max ?? MAX_PAGES_PAR_PASSAGE);
   const resultats: ResultatApprofondir[] = [];
