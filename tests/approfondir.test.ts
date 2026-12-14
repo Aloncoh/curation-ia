@@ -111,6 +111,30 @@ describe('approfondir : capture des pages', () => {
     expect(await lancer(transport, 1)).toMatchObject([{ url: autre, statut: 'capturee' }]);
     expect(transport.appels).toEqual([refusee, autre]);
   });
+
+  it('lit d’abord la page d’une annonce de produit phare, avant une actualité plus récente (2026-12-14)', async () => {
+    const recente = await actualite(1, { contenu: '' });
+    const duet = await actualite(2, { contenu: '', annonce: '2026-11-02T09:00:00.000Z' });
+    await t.database.client.execute(`update news_item set title = 'Claude Duet is out of research preview' where id = 2`);
+    const transport = faux({ [recente]: { body: ARTICLE }, [duet]: { body: ARTICLE } });
+    expect((await lancer(transport, 1)).map((x) => x.newsItemId)).toEqual([2]);
+    expect(transport.appels).toEqual([duet]);
+  });
+
+  it('une page qui ne livre rien sans son script n’est pas redemandée avant 7 jours ; un autre refus l’est après 24 heures', async () => {
+    const vide = await actualite(1, { contenu: '' });
+    const refusee = await actualite(2, { contenu: '' });
+    const ilYa3Jours = '2026-11-02T12:00:00.000Z';
+    for (const [id, url, genre, message] of [['a', vide, 'page_trop_courte', '2 mots : la page ne livre presque rien sans son script'], ['b', refusee, 'status', 'Réponse HTTP 403']] as const) {
+      await t.database.client.execute({
+        sql: `insert into run (id, kind, source_id, mode, worker_id, status, started_at, finished_at, error_kind, error_message) values (?, 'approfondir', ?, 'live', 'approfondir', 'failed', ?, ?, ?, ?)`,
+        args: [id, SOURCE, ilYa3Jours, ilYa3Jours, genre, `${url} — ${message}`],
+      });
+    }
+    const transport = faux({ [vide]: { body: ARTICLE }, [refusee]: { body: ARTICLE } });
+    expect((await lancer(transport)).map((x) => x.newsItemId)).toEqual([2]);
+    expect(transport.appels).toEqual([refusee]);
+  });
 });
 
 describe('collecte après la capture d’une page', () => {

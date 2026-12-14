@@ -7,7 +7,8 @@ import { randomUUID } from 'node:crypto';
 import type { Database } from '../db/client.ts';
 import { extrairePage, MOTS_MIN_PAGE } from '../ressources/selection/html.ts';
 import { AGE_MAX_JOURS } from '../selection/consignes.ts';
-import { SOURCES } from '../sources.ts';
+import { noter } from '../selection/importance.ts';
+import { attributionDe, SOURCES } from '../sources.ts';
 import { lireArticleExterne } from './article-externe.ts';
 import { datePublieeDe } from './date-page.ts';
 import { contentHash } from './normalize.ts';
@@ -28,6 +29,34 @@ export interface ResultatApprofondir {
 export const MAX_PAGES_PAR_PASSAGE = 30;
 /** Une page refusée (403, délai…) n'est pas redemandée avant ce délai. */
 export const REESSAI_APRES_HEURES = 24;
+/**
+ * Une page qui ne livre rien sans son script (Kling, DeepSeek : 10 des 30 places du cycle du 2026-12-13, chaque jour)
+ * ne change pas d'un jour à l'autre : elle n'est redemandée qu'après ce délai.
+ */
+export const REESSAI_PAGE_VIDE_JOURS = 7;
+
+/**
+ * Ordre des pages à lire (2026-12-14). Jusque-là : les actualités déjà jugées, puis les plus récentes. Avec 2 à 3 cycles
+ * par jour et 30 pages par passage, l'annonce officielle « Claude Duet is out of research preview » (flux réduit à des
+ * titres, capture vide) n'a jamais eu sa page lue : sans texte, la rédaction la sautait alors que le tri par importance la
+ * classait 7e. Les pages sont désormais lues dans l'ordre de la même note (selection/importance.ts) ; à note égale,
+ * l'ordre d'avant est gardé.
+ */
+export function ordonnerPages<T extends { title: unknown; source_id: unknown; first_seen_at: unknown }>(lignes: readonly T[], maintenant: number): T[] {
+  const definitions = new Map(SOURCES.map((x) => [x.id, x] as const));
+  const note = (row: T) => {
+    const def = definitions.get(String(row.source_id));
+    return noter({
+      id: 0, titre: String(row.title), sourceId: row.source_id === null ? null : String(row.source_id),
+      officielle: def ? attributionDe(def) === null : false,
+      plan: def?.kind === 'feed' && def.config.plan !== undefined,
+      signale: def?.kind === 'feed' && def.config.lettre !== undefined,
+      reference: def?.kind === 'openrouter_models',
+      enRetard: maintenant - Date.parse(String(row.first_seen_at)) > 86_400_000,
+    }, { sources: 1 }).score;
+  };
+  return lignes.map((row, i) => ({ row, i, score: note(row) })).sort((a, b) => b.score - a.score || a.i - b.i).map((x) => x.row);
+}
 
 /**
  * Adresse canonique quand une redirection ne fait qu'ajouter la barre finale sur le même hôte (openai.com/index/x →
@@ -56,14 +85,16 @@ export async function approfondir(
   const maintenant = Date.parse(o.now());
   const depuis = new Date(maintenant - (o.ageMaxJours ?? AGE_MAX_JOURS) * 86_400_000).toISOString();
   const reessai = new Date(maintenant - REESSAI_APRES_HEURES * 3_600_000).toISOString();
+  const reessaiPageVide = new Date(maintenant - REESSAI_PAGE_VIDE_JOURS * 86_400_000).toISOString();
   // Deux cas (demande de l'utilisateur du 2026-11-05, « capture les pages ») : une actualité déjà jugée « à approfondir »,
   // et, avant toute analyse, une actualité récente dont le flux ne donne qu'un titre ou une accroche (Intel, AMD, Hugging
   // Face, Higgsfield, Notion, résumés de TechCrunch ou d'Apple) : sans page, elle ne serait jamais analysée.
   // Pages refusées depuis moins de REESSAI_APRES_HEURES : lues une seule fois, puis écartées en mémoire. Écrit dans la
   // requête ci-dessous, ce contrôle relisait toute la table `run` pour chaque actualité (docs/lectures-turso.md, 2026-11-19).
   const refus = await client.execute({
-    sql: `select error_message from run where kind = 'approfondir' and status = 'failed' and started_at >= ?`,
-    args: [reessai],
+    sql: `select error_message from run where kind = 'approfondir' and status = 'failed'
+            and (started_at >= ? or (error_kind = 'page_trop_courte' and started_at >= ?))`,
+    args: [reessai, reessaiPageVide],
   });
   const refusees = new Set<string>();
   for (const row of refus.rows) {
@@ -74,7 +105,7 @@ export async function approfondir(
   // Le brouillon est lu juste après l'actualité : le tri sur l'état et la date précède ainsi la lecture des documents.
   const r = await client.execute({
     sql: `
-    select n.id, n.announced_at, doc.id as document_id, doc.url, doc.source_id, c.title, c.content, c.seq
+    select n.id, n.title as titre_actualite, n.first_seen_at, n.announced_at, doc.id as document_id, doc.url, doc.source_id, c.title, c.content, c.seq
     from news_item n
     left join post_draft d on d.news_item_id = n.id
     cross join news_item_document nd on nd.news_item_id = n.id and nd.role = 'primary'
@@ -91,9 +122,11 @@ export async function approfondir(
   const voulues = o.ids?.length ? new Set(o.ids) : null;
   // Entrée d'une page suivie (page-suivie.ts) : son texte est déjà la capture ; relire l'adresse donnerait la page entière.
   const pagesSuivies = new Set(SOURCES.filter((s) => s.kind === 'feed' && s.config.page).map((s) => s.id));
-  const aCapturer = r.rows
+  const candidates = r.rows
     .filter((row) => !pagesSuivies.has(String(row.source_id)))
-    .filter((row) => (voulues ? voulues.has(Number(row.id)) : !refusees.has(String(row.url))))
+    .filter((row) => (voulues ? voulues.has(Number(row.id)) : !refusees.has(String(row.url))));
+  const aCapturer = ordonnerPages(candidates.map((row) => ({ row, title: row.titre_actualite, source_id: row.source_id, first_seen_at: row.first_seen_at })), maintenant)
+    .map((x) => x.row)
     .slice(0, o.max ?? MAX_PAGES_PAR_PASSAGE);
   const resultats: ResultatApprofondir[] = [];
   for (const row of aCapturer) {
