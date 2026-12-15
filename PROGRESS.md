@@ -1042,3 +1042,7 @@ Non vérifié : tout effet en ligne, la recherche de code `SKILL.md` avec le jet
 
 - Un lancement de Muse compte autant qu'un lancement dans ChatGPT, Claude ou Gemini ; Muse, Muse Spark et Muse Glimmer sont rattachés à Meta (seul Muse Ember l'était). Fichiers : `src/selection/modeles.ts`, `src/selection/importance.ts`.
 - **Constat (base en ligne, lecture seule)** : 7 posts sur Muse publiés, 4 « à vérifier » (n° 445, 509, 603, 643), que ce changement ne débloque pas. Dernier cycle : 14 décembre 11:01 UTC, en échec (« fetch failed » pendant la rédaction) ; aucun autre cycle au 15 décembre 07:27 UTC.
+
+## 2026-12-15 — Image à gros titre pour Muse, ChatGPT, Claude et Gemini
+
+- Une actualité dont le titre du média commence par un produit phare prend le logo de ce produit et la couverture « annonce », même racontée par TechCrunch, AWS ou le site de Meta. La source citée ne change pas. Couverture dessinée par le site, sans photo officielle. Fichier : `apps/web/lib/sujet.ts` (test : `apps/web/tests/sujet.test.ts`).

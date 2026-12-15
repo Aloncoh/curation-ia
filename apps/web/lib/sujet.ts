@@ -175,10 +175,30 @@ export function titreAnnonce(p: Pick<Publication, 'nature' | 'media'>, sujet: Su
   return titre || null;
 }
 
-/** Sujet d'une publication, ou null (une sélection montre sa mosaïque, pas un sujet unique). */
-export function sujetDe(p: Pick<Publication, 'bouton' | 'sources' | 'nature'>): Sujet | null {
+/**
+ * Produits phares reconnus au nom qui ouvre le titre du média (demande de l'utilisateur du 2026-12-15 : des images pour
+ * Muse, ChatGPT et Claude « comme tu as fait pour les gemini »). Ancré au début : « Vercel MCP » pour Claude reste à Vercel.
+ */
+const PRODUITS_PHARES: readonly [RegExp, string][] = [
+  [/^(?:meta(?:['’]s)?\s+)?muse\b/i, 'fb.com'],
+  [/^(?:openai(?:['’]s)?\s+)?(?:chatgpt|gpt-?\s?\d|codex|dots)\b/i, 'openai.com'],
+  [/^(?:anthropic(?:['’]s)?\s+)?claude\b/i, 'claude.com'],
+  [/^(?:google(?:['’]s)?\s+)?gemini\b/i, 'gemini.google'],
+];
+
+/**
+ * Sujet d'une publication, ou null (une sélection montre sa mosaïque, pas un sujet unique). Une actualité sur un produit
+ * phare racontée par un autre site (TechCrunch, AWS, le communiqué de Meta) prend le logo du produit et la miniature
+ * « annonce » ; la source citée dans le post ne change pas. Un éditeur de modèles déjà reconnu garde son nom, dont
+ * dépendent les sujets suivis.
+ */
+export function sujetDe(p: Pick<Publication, 'bouton' | 'sources' | 'nature'> & Partial<Pick<Publication, 'media'>>): Sujet | null {
   if (p.nature === 'selection') return null;
-  return sujetDeLAdresse(p.bouton?.url ?? p.sources.documents.find((d) => d.url)?.url ?? null);
+  const sujet = sujetDeLAdresse(p.bouton?.url ?? p.sources.documents.find((d) => d.url)?.url ?? null);
+  if (p.nature !== 'actualite' || sujet?.domaine === 'modele') return sujet;
+  const titre = p.media && (p.media.type === 'schema' || p.media.type === 'carrousel') ? p.media.titre.trim() : '';
+  const produit = PRODUITS_PHARES.find(([motif]) => motif.test(titre));
+  return produit ? { ...depuisEditeur(EDITEURS[produit[1]]!, null), domaine: 'modele' } : sujet;
 }
 
 /** Sujet déduit d'une adresse officielle seule (face à face : la source citée de chaque modèle). */
