@@ -1037,3 +1037,8 @@ Non vérifié : tout effet en ligne, la recherche de code `SKILL.md` avec le jet
 - **Correction (`src/collect/approfondir.ts`)** : les pages sont lues dans l'ordre de la note d'importance (même formule que la file) ; une page vide sans son script n'est redemandée qu'après 7 jours.
 - **Vérifié** : types, 1 157 tests (2 nouveaux). Rejoué en lecture seule sur la base en ligne : Duet passe du 110e au 8e rang des pages à lire. La page de l'annonce est lisible par le moteur (1 158 mots extraits d'un téléchargement réel).
 - **Pas vérifié** : l'effet en ligne (à constater après le prochain cycle) ; le flux TLDR AI occupe 17 des 30 premières places, sans quota par source à cette étape.
+
+## 2026-12-15 — Muse (Meta) classé parmi les produits phares
+
+- Un lancement de Muse compte autant qu'un lancement dans ChatGPT, Claude ou Gemini ; Muse, Muse Spark et Muse Glimmer sont rattachés à Meta (seul Muse Ember l'était). Fichiers : `src/selection/modeles.ts`, `src/selection/importance.ts`.
+- **Constat (base en ligne, lecture seule)** : 7 posts sur Muse publiés, 4 « à vérifier » (n° 445, 509, 603, 643), que ce changement ne débloque pas. Dernier cycle : 14 décembre 11:01 UTC, en échec (« fetch failed » pendant la rédaction) ; aucun autre cycle au 15 décembre 07:27 UTC.

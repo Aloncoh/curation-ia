@@ -3,7 +3,7 @@
 // et le plafond de chaque passage l'arrêtait avant elles. Ce n'est qu'un ordre d'examen : la sélection, la règle d'âge,
 // le contrôle mot pour mot et le plafond de dépense restent les mêmes ; rien n'est publié pour autant.
 
-const FAMILLES = '(?:claude\\s+)?(?:opus|sonnet|haiku|fable|mythos|gemini|gemma|medgemma|gpt|grok|llama|mistral|magistral|devstral|deepseek|qwen|kimi|glm|minimax|nemotron|phi|olmo|molmo|ergo|seedance|seedream|flux|magi)[\\s-]*(?:v|[a-z])?\\d';
+const FAMILLES = '(?:claude\\s+)?(?:opus|sonnet|haiku|fable|mythos|gemini|gemma|medgemma|gpt|grok|llama|mistral|magistral|devstral|deepseek|qwen|kimi|glm|minimax|nemotron|phi|olmo|molmo|ergo|seedance|seedream|flux|magi|muse (?:ember|spark|glimmer))[\\s-]*(?:v|[a-z])?\\d';
 /** Famille de modèle suivie d'un numéro de version : « Gemini 4 Neon », « GPT-6.2 Astra », « Qwen4-35B »… */
 const VERSIONNE = new RegExp(`\\b${FAMILLES}`, 'i');
 /** Le titre commence par le modèle, au plus après un mot (« NVIDIA Nemotron 4 », « Qwen/Qwen4-35B-A3B »). */
@@ -22,7 +22,8 @@ export function annonceModele(titre: string): boolean {
 
 // Produits phares (demande du 2026-12-07, « parle de chatgpt avec post de chat gpt dot aussi ») : un lancement dans
 // ChatGPT, Codex, Claude ou Gemini (Dots dans ChatGPT Plus) compte autant qu'une sortie de modèle.
-const PRODUITS = '(?:chatgpt|codex|dots|sora|claude|gemini|notebooklm|copilot|grok|meta ai)';
+// Muse, l'agent personnel de Meta, ajouté le 2026-12-15 (« y'a aussi muse »).
+const PRODUITS = '(?:chatgpt|codex|dots|sora|claude|gemini|notebooklm|copilot|grok|meta ai|muse)';
 const VERBE_PRODUIT = new RegExp(`\\b(?:${VERBE.source.slice(5, -3)}|rolls? out|rolling out|bringing|brings?|arrives?|comes to|coming to|expands?|dropped)\\b`, 'i');
 /** Le verbe précède le produit (« OpenAI rolls out Dots agent to ChatGPT Plus ») ou le produit ouvre le titre. */
 const LANCE_PRODUIT = new RegExp(`${VERBE_PRODUIT.source}.*\\b${PRODUITS}\\b`, 'i');
