@@ -31,6 +31,7 @@ import { capturesDeRessource, texteDeFichier, VERSION_DECOUVERTE, type CaptureSt
 import { importerBrouillons, type BilanFichier } from './chaine.ts';
 import { metadonneesDe } from './controles.ts';
 import { slugDecouverte } from './decouverte.ts';
+import { ordonnerDecouvertes } from './ordre.ts';
 import { documentPrincipal, SOURCE_PREFIXE, type EntreeRessource } from './liste.ts';
 import { BrouillonRessource, CONSIGNES_RESSOURCES, type EtatDepot } from './schemas.ts';
 import { etatDepot } from './statut.ts';
@@ -140,6 +141,8 @@ ${DONNEES}${exempleBrouillon()}`;
 // --- Lot ----------------------------------------------------------------------------------------------------------------
 
 export interface OptionsDecouvertes {
+  /** Restreint le lot à ces dépôts (`proprietaire/nom`). */
+  depots?: readonly string[];
   database: Database;
   modele: Modele;
   nomModele: string;
@@ -168,13 +171,19 @@ export interface BilanDecouvertes {
 /** Tentatives de rédaction au-delà desquelles une découverte retenue n'est plus repayée (elle reste tracée). */
 export const MAX_REDACTIONS = 3;
 
+/** Découvertes en attente lues pour choisir les prochaines : borne les lectures en base. */
+const MAX_EN_ATTENTE_LUES = 400;
+
 /**
- * Découvertes à traiter, les plus récentes d'abord (2026-12-09) : en attente de la grille, ou retenues par la grille mais
+ * Découvertes à traiter, dans l'ordre de `ordonnerDecouvertes` (2026-12-15), les plus fraîches d'abord (2026-12-09) : en attente de la grille, ou retenues par la grille mais
  * sans brouillon (rédaction refusée par le schéma), tant qu'elles restent sous MAX_REDACTIONS tentatives. Servies des plus
  * anciennes aux plus récentes jusque-là, elles étaient notées 22 à 27 jours après leur détection : il en entre 7 à 36 par
  * jour pour 1 à 18 notées. Les anciennes restent dans la file et passent quand il reste de la place.
  */
-async function enAttente(client: Client, max: number): Promise<{ newsItemId: number; titre: string; sourceId: string; config: string; grilleFaite: boolean }[]> {
+export async function enAttente(client: Client, max: number, maintenant: string, depots: readonly string[] | null = null): Promise<{ newsItemId: number; titre: string; sourceId: string; config: string; grilleFaite: boolean }[]> {
+  // `depots` : lot restreint à des dépôts nommés ; aucun autre n'est noté ni payé.
+  const noms = depots ? new Set(depots.map((d) => d.toLowerCase())) : null;
+  const voulu = (sourceId: string) => noms === null || noms.has(sourceId.slice(SOURCE_PREFIXE.length).toLowerCase());
   const retenues = await client.execute({
     sql: `select n.id, n.title, d.source_id, s.config
           from news_item n
@@ -185,23 +194,33 @@ async function enAttente(client: Client, max: number): Promise<{ newsItemId: num
           where n.kind = 'decouverte' and not exists (select 1 from post_draft x where x.news_item_id = n.id)
             and (select count(*) from llm_call c where c.news_item_id = n.id and c.stage = 'decouverte_redaction') < ?
           order by n.id desc limit ?`,
-    args: [CONSIGNES_D1, MAX_REDACTIONS, max],
+    args: [CONSIGNES_D1, MAX_REDACTIONS, noms ? MAX_EN_ATTENTE_LUES : max],
   });
-  const reprises = retenues.rows.map((x) => ({ newsItemId: Number(x.id), titre: String(x.title), sourceId: String(x.source_id), config: String(x.config), grilleFaite: true }));
+  const reprises = retenues.rows.map((x) => ({ newsItemId: Number(x.id), titre: String(x.title), sourceId: String(x.source_id), config: String(x.config), grilleFaite: true }))
+    .filter((x) => voulu(x.sourceId));
   if (reprises.length >= max) return reprises;
+  // L'état du dépôt (étoiles, création, description) vient de la capture `depot` ; ordre : ordre.ts.
   const r = await client.execute({
-    sql: `select n.id, n.title, d.source_id, s.config
+    sql: `select n.id, n.title, n.first_seen_at, d.source_id, s.config,
+            json_extract(c.content, '$.stargazers_count') as etoiles, json_extract(c.content, '$.created_at') as cree_le, json_extract(c.content, '$.description') as description
           from news_item n
           join selection_decision sd on sd.news_item_id = n.id and sd.remplacee_le is null and sd.juge = 'code' and sd.consignes_version = ? and sd.motif = 'grille_d1_a_faire'
           join news_item_document nd on nd.news_item_id = n.id and nd.role = 'primary'
           join source_document d on d.id = nd.document_id
           join source s on s.id = d.source_id
+          left join source_document dd on dd.source_id = d.source_id and dd.external_id = 'depot'
+          left join document_snapshot c on c.document_id = dd.id and c.seq = (select max(x.seq) from document_snapshot x where x.document_id = dd.id)
           where n.kind = 'decouverte'
             and not exists (select 1 from selection_decision x where x.news_item_id = n.id and x.consignes_version = ? and x.remplacee_le is null)
           order by n.id desc limit ?`,
-    args: [VERSION_DECOUVERTE, CONSIGNES_D1, max - reprises.length],
+    args: [VERSION_DECOUVERTE, CONSIGNES_D1, noms ? 5_000 : MAX_EN_ATTENTE_LUES],
   });
-  return [...reprises, ...r.rows.map((x) => ({ newsItemId: Number(x.id), titre: String(x.title), sourceId: String(x.source_id), config: String(x.config), grilleFaite: false }))];
+  const attente = r.rows.map((x) => ({
+    newsItemId: Number(x.id), titre: String(x.title), sourceId: String(x.source_id), config: String(x.config), grilleFaite: false,
+    depot: String(x.source_id).slice(SOURCE_PREFIXE.length), description: x.description === null ? null : String(x.description),
+    etoiles: Number(x.etoiles ?? 0), creeLe: x.cree_le === null ? null : String(x.cree_le), vuLe: String(x.first_seen_at),
+  }));
+  return [...reprises, ...ordonnerDecouvertes(attente.filter((x) => voulu(x.sourceId)), maintenant).slice(0, max - reprises.length)];
 }
 
 /** Listes élagables d'un brouillon de ressource, avec le nombre d'éléments qu'elles doivent garder. */
@@ -436,7 +455,7 @@ export async function traiterDecouvertes(o: OptionsDecouvertes): Promise<BilanDe
   const redigees = new Map<string, { newsItemId: number; consigne: string; brouillon: unknown; fichier: string; versTexte: (x: unknown) => unknown }>();
   try {
     const inactivite = await lireReglageEntier(o.database.db, 'ressources.inactivite_jours');
-    for (const a of await enAttente(client, o.maxItems)) {
+    for (const a of await enAttente(client, o.maxItems, now(), o.depots ?? null)) {
       const e = entreeDe(a.sourceId, a.titre, a.config);
       const captures = await capturesDeRessource(client, e);
       const m = metadonneesDe(captures);

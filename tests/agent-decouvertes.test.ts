@@ -85,8 +85,9 @@ afterEach(() => {
   t.cleanup();
 });
 
-const lancer = (modele: Modele, maxItems = 3) =>
+const lancer = (modele: Modele, maxItems = 3, depots?: string[]) =>
   traiterDecouvertes({
+    ...(depots ? { depots } : {}),
     database: t.database, modele, nomModele: 'deepseek-flash', maxItems, capRunMicroUsd: 50_000, capTotalMicroUsd: 3_950_000, userAgent: 'test',
     estReprenable: () => false, horloge: HORLOGE, transport, resolve: PUBLIQUE, dossierVisuels: dossier,
     rendre: async (ms: Montage[], d: string) => ms.map((m) => { const fichier = join(d, `${m.id}.jpg`); writeFileSync(fichier, 'jpeg'); return { id: m.id, fichier, defauts: [], duree_ms: 1, octets: 4 }; }),
@@ -180,6 +181,29 @@ describe('agent des découvertes', () => {
     await executerCapture({ database: t.database, userAgent: 'test', workerId: 'test', entrees: [autre], transport, resolve: PUBLIQUE, horloge: HORLOGE, mode: 'fixture' });
     const bilan = await lancer(fauxModele({ ...GRILLE, pour_construire: false }), 1);
     expect(bilan.decisions.map((d) => d.slug)).toEqual(['gh-exemple-org-autre-skills']);
+  });
+
+  // Défaut du 2026-12-15 : la file prenait le dernier enregistré, donc le moins bien classé du passage.
+  it('le mieux classé passe avant le dernier enregistré', async () => {
+    const autre: EntreeRessource = { ...DECOUVERTE, slug: 'gh-exemple-org-petit-outil', nom: 'petit-outil', depot: 'exemple-org/petit-outil' };
+    const depot = JSON.parse(lire('ressources/depot-demo-skills.json')) as Record<string, unknown>;
+    const routes: Record<string, string> = {
+      ...ROUTES,
+      [`${API}/repos/exemple-org/petit-outil`]: JSON.stringify({ ...depot, id: 3, name: 'petit-outil', full_name: 'exemple-org/petit-outil', html_url: 'https://github.com/exemple-org/petit-outil', description: 'A very small tool nobody has starred yet.', stargazers_count: 1 }),
+      [`${RAW}/exemple-org/petit-outil/main/README.md`]: lire('ressources/readme-demo-skills.md'),
+    };
+    const local: Transport = async (req) => { const b = routes[req.url.toString()]; return b === undefined ? { status: 404, headers: {}, body: Buffer.from('Not Found') } : { status: 200, headers: {}, body: Buffer.from(b) }; };
+    await executerCapture({ database: t.database, userAgent: 'test', workerId: 'test', entrees: [autre], transport: local, resolve: PUBLIQUE, horloge: HORLOGE, mode: 'fixture' });
+    expect(Number((await ligne(`select count(*) as n from news_item where kind = 'decouverte'`))!.n)).toBe(2);
+    const bilan = await lancer(fauxModele({ ...GRILLE, pour_construire: false }), 1);
+    expect(bilan.decisions.map((d) => d.slug)).toEqual(['gh-exemple-org-demo-skills']);
+  });
+
+  it('un lot restreint à des dépôts nommés ne note ni ne paie aucun autre', async () => {
+    const modele = fauxModele({ ...GRILLE, pour_construire: false });
+    expect((await lancer(modele, 3, ['exemple-org/inconnu'])).evaluees).toBe(0);
+    expect(modele.appels).toEqual([]);
+    expect((await lancer(modele, 3, ['Exemple-Org/demo-skills'])).evaluees).toBe(1);
   });
 
   it('une grille illisible laisse la découverte à approfondir, jamais publiée', async () => {

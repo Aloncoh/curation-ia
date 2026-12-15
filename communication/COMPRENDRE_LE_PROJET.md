@@ -1044,7 +1044,7 @@ Sous chaque post, « J'aime » et « Enregistrer » fonctionnent. Tous les cinq 
 
 **Le constat.** Depuis le 7 décembre, la chaîne fait passer les annonces de modèles avant le reste. Mais elle ne regardait pas leur âge : une annonce vue il y a cinq semaines passait encore devant une sortie de la veille. Le 9 décembre, les sujets examinés avaient en moyenne 25 jours. Les dépôts découverts sur GitHub (skills, MCP, outils) attendaient de leur côté dans l'ordre d'arrivée, du plus ancien au plus récent : ils étaient notés plus de trois semaines après avoir été repérés.
 
-**Ce qui change.** Seules les annonces repérées depuis 7 jours au plus passent en tête. Les découvertes sont servies des plus récentes aux plus anciennes ; les anciennes ne sont pas supprimées, elles passent quand il reste de la place. Ni les règles de sélection, ni le contrôle mot pour mot, ni le plafond de dépense ne changent.
+**Ce qui change.** Seules les annonces repérées depuis 7 jours au plus passent en tête. Les découvertes sont servies des plus récentes aux plus anciennes (depuis le 15 décembre, parmi celles des 14 derniers jours : un outil d'automatisation puis une autre ressource, les mieux classés d'abord) ; les anciennes ne sont pas supprimées, elles passent quand il reste de la place. Ni les règles de sélection, ni le contrôle mot pour mot, ni le plafond de dépense ne changent.
 
 **Ce que montrent les chiffres.** Simulation en lecture seule sur la file réelle : en tête du prochain lot, 6 annonces de 4 jours en moyenne au lieu de 12 de 14 jours et demi ; les deux découvertes servies ont moins d'un jour au lieu de 27.
 

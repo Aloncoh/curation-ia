@@ -1051,3 +1051,11 @@ Non vérifié : tout effet en ligne, la recherche de code `SKILL.md` avec le jet
 
 - **Traductions** : le contrôle exigeait les noms de pays en anglais, et la consigne demandait au modèle de les garder. « Royaume-Uni » était refusé, « au UK » accepté. Pays, nationalités et langues se traduisent maintenant ; chacun doit se retrouver dans la traduction, sous son nom ou un équivalent listé (`src/traduction/lieux.ts`). Un pays oublié ou remplacé reste un écart. Pluriel des sigles accepté (« les SDK »). Consigne : version `t2`.
 - **Couverture** : « Produit IA » pour un produit (Claude Duet, ChatGPT Wallet), « Modèle IA » pour un modèle (`etiquetteDomaine`). Logos sans chargement différé.
+
+## 2026-12-15 — Dépôts, skills et outils d'automatisation : la file prenait les moins bien classés
+
+- Demande : « tu oublies les repos, les skills de tout genre qui automatise ».
+- Constat (base en ligne, lecture seule) : 670 découvertes, 548 jamais examinées. Chaque passage enregistre ses candidats du mieux au moins bien classé, puis la rédaction prenait les derniers identifiants : le 15 décembre, neon-agents (1 étoile) a été rédigé et OpenBot (17 033 étoiles) laissé de côté.
+- Fait : `src/ressources/ordre.ts` (14 derniers jours d'abord ; un outil d'automatisation puis une autre ressource, par étoiles par jour ; listes de liens, revendeurs, contournements et doublons en dernier) ; `rediger --depots proprietaire/nom,…` pour un lot nommé. Les étoiles choisissent quoi lire d'abord, la grille `d1` décide toujours.
+- Vérifié : types OK, 1 197 tests (73 fichiers) ; nouvel ordre relu sur la base en ligne sans rien écrire.
+- Envoyé sur `main` le jour même avec l'accord de l'utilisateur (« Oui, tout »).

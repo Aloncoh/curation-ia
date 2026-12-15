@@ -1,4 +1,4 @@
-// npm run ressources -- rediger --confirmer
+// npm run ressources -- rediger --confirmer [--depots proprietaire/nom,…]
 // Agent des découvertes (P6, bloc 2b ; agent-decouvertes.ts) : grille `d1` notée par le modèle, décision du code,
 // rédaction des dépôts retenus, puis chaîne des ressources (contrôles, visuel, lien, mots-clés, planning). Dépense
 // réelle : refuse de démarrer sans --confirmer, modèle, clé, nombre maximal et plafonds explicites.
@@ -16,7 +16,11 @@ export async function rediger(args: string[], ctx: ContexteCommande): Promise<nu
   if (!cle) { console.error(`Refus : ${f.cle} absente de l’environnement et de .env.local.`); return 1; }
   const maxItems = Number(process.env.CURATION_MAX_DECOUVERTES);
   if (!Number.isInteger(maxItems) || maxItems < 1) { console.error('Refus : CURATION_MAX_DECOUVERTES requis.'); return 1; }
+  const i = args.indexOf('--depots');
+  const depots = i < 0 ? null : (args[i + 1] ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+  if (depots && (depots.length === 0 || depots.some((x) => !/^[\w.-]+\/[\w.-]+$/.test(x)))) { console.error('Refus : --depots attend une liste proprietaire/nom séparée par des virgules.'); return 1; }
   const bilan = await traiterDecouvertes({
+    ...(depots ? { depots } : {}),
     database: ctx.database, modele: f.client(cle), nomModele, maxItems, userAgent: ctx.config.userAgent, estReprenable: f.reprenable,
     capRunMicroUsd: usdEnv('CURATION_PLAFOND_EXECUTION_USD'), capTotalMicroUsd: usdEnv('CURATION_PLAFOND_TOTAL_USD'),
   });
