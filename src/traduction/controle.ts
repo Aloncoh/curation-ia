@@ -4,7 +4,7 @@
 import type { Champ } from './champs.ts';
 import { lieuxAbsents, separerLieux } from './lieux.ts';
 
-export type CodeEcart = 'champ_manquant' | 'champ_en_trop' | 'texte_vide' | 'non_traduit' | 'invariant_absent' | 'nombre_ajoute' | 'langue_non_conforme';
+export type CodeEcart = 'champ_manquant' | 'champ_en_trop' | 'texte_vide' | 'non_traduit' | 'invariant_absent' | 'nombre_ajoute' | 'langue_non_conforme' | 'caractere_parasite';
 
 export interface Ecart {
   cle: string;
@@ -69,6 +69,11 @@ export const dejaEnFrancais = (texte: string): boolean => /[éèêàçùôîœ]/
 /** « SDKs », « IDs » : le pluriel anglais d'un sigle tombe en français et en hébreu (« les SDK »). */
 const siglePluriel = (inv: string, traduit: string): boolean => /^\p{Lu}{2,}s$/u.test(inv) && new RegExp(`(?<![\\p{L}\\p{N}])${inv.slice(0, -1)}(?![\\p{L}\\p{N}])`, 'u').test(traduit);
 
+/** Caractère illisible, ou écriture étrangère aux trois langues du site (arabe, cyrillique, chinois, japonais, coréen). */
+const PARASITE = /[\uFFFD\p{Script=Arabic}\p{Script=Cyrillic}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu;
+/** Mot anglais collé à un mot hébreu (« קודinto ») ; un sigle au pluriel hébreu (« GIFים ») reste permis. */
+const MOT_COLLE = /[א-ת][a-z]+|[a-z]+[א-ת]/u;
+
 /** Écarts d'une traduction ; une liste vide signifie qu'elle peut être servie. */
 export function controlerTraduction(original: readonly Champ[], traduits: Record<string, string>, langue: 'fr' | 'he'): Ecart[] {
   const ecarts: Ecart[] = [];
@@ -81,6 +86,9 @@ export function controlerTraduction(original: readonly Champ[], traduits: Record
     // Un original déjà rédigé en français (défaut de données antérieur à l'anglais) peut rester identique en français.
     if (t.trim() === champ.texte.trim() && champ.texte.length > 40 && !(langue === 'fr' && dejaEnFrancais(champ.texte))) ecarts.push({ cle: champ.cle, code: 'non_traduit' });
     if (langue === 'he' && !/[֐-׿]/u.test(t)) ecarts.push({ cle: champ.cle, code: 'langue_non_conforme' });
+    // Défauts de génération relevés le 2026-12-15 ; un caractère déjà présent dans l'original est légitime.
+    const parasite = (t.match(PARASITE) ?? []).find((c) => !champ.texte.includes(c)) ?? (langue === 'he' ? t.match(MOT_COLLE)?.[0] : undefined);
+    if (parasite) ecarts.push({ cle: champ.cle, code: 'caractere_parasite', detail: parasite });
     for (const inv of invariants(champ.texte)) if (!t.includes(inv) && !siglePluriel(inv, t)) ecarts.push({ cle: champ.cle, code: 'invariant_absent', detail: inv });
     for (const lieu of lieuxAbsents(champ.texte.replace(URL, ' ').replace(CODE, ' '), t, langue)) ecarts.push({ cle: champ.cle, code: 'invariant_absent', detail: lieu });
     const avant = new Set(nombres(champ.texte));

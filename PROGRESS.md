@@ -1059,3 +1059,11 @@ Non vérifié : tout effet en ligne, la recherche de code `SKILL.md` avec le jet
 - Fait : `src/ressources/ordre.ts` (14 derniers jours d'abord ; un outil d'automatisation puis une autre ressource, par étoiles par jour ; listes de liens, revendeurs, contournements et doublons en dernier) ; `rediger --depots proprietaire/nom,…` pour un lot nommé. Les étoiles choisissent quoi lire d'abord, la grille `d1` décide toujours.
 - Vérifié : types OK, 1 197 tests (73 fichiers) ; nouvel ordre relu sur la base en ligne sans rien écrire.
 - Envoyé sur `main` le jour même avec l'accord de l'utilisateur (« Oui, tout »).
+- Publiés le 2026-12-15 (« Oui, tout ») : 10 posts (n° 679 à 688) : mobile-agent-testers, NeonClipping, OpenBot, Clipy, Browser Harness, claude-obsidian, LoopForge, n8n-mcp, geo-seo-claude, screenpipe. Images sur `main` (`c0b78bc`).
+- Origine des textes : 9 brouillons de l'agent du site, tous refusés ou « à vérifier » par les contrôles, puis corrigés par Claude Code à partir des pages capturées ; screenpipe rédigé par Claude Code (la grille de l'agent était invalide). Les 10 passent tous les contrôles. Aucun outil essayé.
+- Coupure réseau pendant le lot payant : les secondes versions de l'agent, déjà payées, ont été perdues avant l'import.
+- Traductions fr et he : 20 ; 6 corrigées à la main (texte d'image resté en anglais, caractères parasites, « iOS Simulator », mots collés ou illisibles en hébreu, que le contrôle n'avait pas tous signalés).
+- Dépense du lot : environ 0,06 $ (rédaction ≈ 0,05 $, traduction 0,011 $).
+- Vérifié sur le site public : 10 pages en fr, en et he, 10 images, présence dans le fil.
+- Contrôle des traductions : nouveau motif `caractere_parasite` (caractère illisible, écriture étrangère, mot anglais collé à l'hébreu), envoyé sur `main` avec l'accord de l'utilisateur (« Oui, corrige »).
+- 29 champs en hébreu corrigés à la main en ligne dans 20 anciens posts, sans appel payant ; recompte après écriture : 0. Restent signalés, pour un autre motif et non corrigés : 260 (« Google » écrit en hébreu, 2 champs), 576 (« TV », 1 champ), 637 (chiffres et « 3D »/« 2D », 2 champs).

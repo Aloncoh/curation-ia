@@ -75,6 +75,15 @@ describe('contrôle par le code', () => {
     expect(controlerTraduction(original, { accroche: 'Widget 2.1 יצא', description: 'מהיר יותר' }, 'he')).toEqual([]);
   });
 
+  it('refuse un caractère illisible, une écriture étrangère ou un mot anglais collé à l\'hébreu', () => {
+    const codes = (texte: string, t: string, langue: 'fr' | 'he' = 'he') => controlerTraduction([{ cle: 'a', texte }], { a: t }, langue).map((e) => e.code);
+    expect(codes('It runs coding agents', 'מריץ סוכני קודinto תהליכים')).toEqual(['caractere_parasite']);
+    expect(codes('Pending posts', 'תור ה\uFFFDposts הממתינים')).toEqual(['caractere_parasite']);
+    expect(codes('Data may have leaked', 'מידע 可能 דלף')).toEqual(['caractere_parasite']);
+    expect(codes('Remove it either way', 'Retirez-le либо ainsi', 'fr')).toEqual(['caractere_parasite']);
+    expect(codes('New animations', 'GIFים הם חדשים')).toEqual([]);
+    expect(codes('Named 可能 by its author', 'נקרא 可能 על ידי המחבר')).toEqual([]);
+  });
   it('lit la sortie JSON, même dans un bloc de code, et refuse une clé en double', () => {
     expect(lireSortie('```json\n{"champs":[{"cle":"accroche","texte":"Bonjour"}]}\n```')).toEqual({ accroche: 'Bonjour' });
     expect(lireSortie('{"champs":[{"cle":"a","texte":"x"},{"cle":"a","texte":"y"}]}')).toBeNull();
