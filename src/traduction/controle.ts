@@ -2,6 +2,7 @@
 // l'original doivent se retrouver tels quels dans la traduction, et aucun nombre ne doit apparaître. Ce contrôle ne
 // remplace pas la vérification mot pour mot, qui porte toujours sur l'original anglais et ses captures.
 import type { Champ } from './champs.ts';
+import { lieuxAbsents, separerLieux } from './lieux.ts';
 
 export type CodeEcart = 'champ_manquant' | 'champ_en_trop' | 'texte_vide' | 'non_traduit' | 'invariant_absent' | 'nombre_ajoute' | 'langue_non_conforme';
 
@@ -33,14 +34,15 @@ function nombres(texte: string): string[] {
 
 /**
  * Chaînes à garder telles quelles : adresses, code entre accents graves, nombres et versions, noms propres (majuscule
- * intérieure comme GitHub ou vLLM, chiffre dans le mot, ou majuscule initiale hors début de phrase).
+ * intérieure comme GitHub ou vLLM, chiffre dans le mot, ou majuscule initiale hors début de phrase). Les pays, langues et
+ * nationalités n'en font pas partie : ils se traduisent, sous le contrôle de `lieuxAbsents`.
  */
 export function invariants(texte: string): string[] {
   const trouves = new Set<string>();
   for (const u of texte.match(URL) ?? []) trouves.add(u.replace(/[.,;:]+$/, ''));
   for (const c of texte.match(CODE) ?? []) trouves.add(c.slice(1, -1));
   for (const n of nombres(texte)) trouves.add(n);
-  const nettoye = texte.replace(URL, ' ').replace(CODE, ' ');
+  const nettoye = separerLieux(texte.replace(URL, ' ').replace(CODE, ' ')).reste;
   const mots = [...nettoye.matchAll(MOT)].map((m, rang, tous) => ({
     // « HIPAA-enabled » → « HIPAA », « AI-generated » → « AI » : le mot courant après le trait d'union se traduit.
     mot: sansPossessif(m[0]).replace(/[._-]+$/, '').replace(/-\p{Ll}[\p{L}-]*$/u, ''),
@@ -64,6 +66,9 @@ export function invariants(texte: string): string[] {
 /** Indices d'un texte déjà en français : lettres accentuées ou mots outils courants. */
 export const dejaEnFrancais = (texte: string): boolean => /[éèêàçùôîœ]/iu.test(texte) || /\b(le|la|les|des|est|une|dans|pour|avec|qui)\b/iu.test(texte);
 
+/** « SDKs », « IDs » : le pluriel anglais d'un sigle tombe en français et en hébreu (« les SDK »). */
+const siglePluriel = (inv: string, traduit: string): boolean => /^\p{Lu}{2,}s$/u.test(inv) && new RegExp(`(?<![\\p{L}\\p{N}])${inv.slice(0, -1)}(?![\\p{L}\\p{N}])`, 'u').test(traduit);
+
 /** Écarts d'une traduction ; une liste vide signifie qu'elle peut être servie. */
 export function controlerTraduction(original: readonly Champ[], traduits: Record<string, string>, langue: 'fr' | 'he'): Ecart[] {
   const ecarts: Ecart[] = [];
@@ -76,7 +81,8 @@ export function controlerTraduction(original: readonly Champ[], traduits: Record
     // Un original déjà rédigé en français (défaut de données antérieur à l'anglais) peut rester identique en français.
     if (t.trim() === champ.texte.trim() && champ.texte.length > 40 && !(langue === 'fr' && dejaEnFrancais(champ.texte))) ecarts.push({ cle: champ.cle, code: 'non_traduit' });
     if (langue === 'he' && !/[֐-׿]/u.test(t)) ecarts.push({ cle: champ.cle, code: 'langue_non_conforme' });
-    for (const inv of invariants(champ.texte)) if (!t.includes(inv)) ecarts.push({ cle: champ.cle, code: 'invariant_absent', detail: inv });
+    for (const inv of invariants(champ.texte)) if (!t.includes(inv) && !siglePluriel(inv, t)) ecarts.push({ cle: champ.cle, code: 'invariant_absent', detail: inv });
+    for (const lieu of lieuxAbsents(champ.texte.replace(URL, ' ').replace(CODE, ' '), t, langue)) ecarts.push({ cle: champ.cle, code: 'invariant_absent', detail: lieu });
     const avant = new Set(nombres(champ.texte));
     for (const n of nombres(t)) if (!avant.has(n)) ecarts.push({ cle: champ.cle, code: 'nombre_ajoute', detail: n });
   }

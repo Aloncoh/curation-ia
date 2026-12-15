@@ -53,6 +53,21 @@ describe('contrôle par le code', () => {
     expect(ecarts.map((e) => `${e.code}:${e.detail}`)).toEqual(expect.arrayContaining(['invariant_absent:Widget', 'invariant_absent:2.1', 'invariant_absent:40', 'invariant_absent:GPU', 'nombre_ajoute:2.2', 'nombre_ajoute:3']));
   });
 
+  it('accepte un pays, une langue ou un sigle au pluriel traduits, et refuse un pays oublié ou remplacé', () => {
+    const codes = (texte: string, traduit: string, langue: 'fr' | 'he' = 'fr') => controlerTraduction([{ cle: 'a', texte }], { a: traduit }, langue).map((e) => e.detail);
+    expect(codes('Meta brings Muse to the UK and Australia', 'Meta lance Muse au Royaume-Uni et en Australie')).toEqual([]);
+    expect(codes('Not in the EEA, the UK, or Switzerland', 'Absent de l’EEE, du Royaume-Uni et de la Suisse')).toEqual([]);
+    expect(codes('Meta brings Muse to the UK', 'Meta משיקה את Muse בבריטניה', 'he')).toEqual([]);
+    expect(codes('It supports South Korean and Brazilian Portuguese', 'Il gère le sud-coréen et le portugais brésilien')).toEqual([]);
+    expect(codes('New SDKs for Claude', 'De nouveaux SDK pour Claude')).toEqual([]);
+    expect(codes('Meta brings Muse to the UK', 'Meta lance Muse au Canada')).toEqual(['UK']);
+    expect(codes('Meta brings Muse to Australia', 'Meta lance Muse')).toEqual(['Australia']);
+    expect(codes('With US-issued cards', 'Avec des cartes émises aux États-Unis')).toEqual([]);
+    // Une région d'un fournisseur reste telle quelle.
+    expect(codes('Available in AWS GovCloud US-West', 'Disponible dans AWS GovCloud États-Unis')).toEqual(['US-West']);
+    expect(invariants('Meta brings Muse to the UK')).toEqual(['Muse']);
+  });
+
   it('exige de l\'hébreu en hébreu, tous les champs et rien de plus', () => {
     const original = [{ cle: 'accroche', texte: 'Widget 2.1 is out' }, { cle: 'description', texte: 'Faster' }];
     const e = controlerTraduction(original, { accroche: 'Widget 2.1 is out', extra: 'x' }, 'he').map((x) => x.code);

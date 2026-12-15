@@ -1,6 +1,6 @@
 // Image d'un post sur un produit phare (2026-12-15) : le logo du produit et la miniature « annonce », quelle que soit la source.
 import { describe, expect, it } from 'vitest';
-import { sujetDe, titreAnnonce } from '../lib/sujet.ts';
+import { etiquetteDomaine, sujetDe, titreAnnonce } from '../lib/sujet.ts';
 
 type P = Parameters<typeof sujetDe>[0] & Parameters<typeof titreAnnonce>[0];
 const post = (titre: string, url: string, nature = 'actualite') =>
@@ -24,5 +24,15 @@ describe('image des produits phares', () => {
     expect(image(post('Vercel MCP', 'https://vercel.com/changelog/claude'))).toEqual(['Vercel', null]);
     expect(image(post('Musescore', 'https://techcrunch.com/x'))).toEqual(['techcrunch.com', null]);
     expect(image(post('Claude reflect', 'https://github.com/a/claude-reflect', 'ressource'))[1]).toBeNull();
+  });
+
+  it.each([
+    ['Claude Duet', 'https://claude.com/changelog/duet', 'P'], ['Artifacts', 'https://claude.com/changelog/artifacts', 'P'],
+    ['Claude Code 2.1.337', 'https://claude.com/changelog/code', 'P'], ['Muse', 'https://about.fb.com/news/muse', 'P'],
+    ['GPT-6.3 Astra', 'https://openai.com/index/astra', 'M'], ['Muse Ember 1.1', 'https://vercel.com/changelog/muse', 'M'], ['Claude Fable 5.2', 'https://www.anthropic.com/news/fable', 'M'],
+    ['North-Mini-Code-1.0', 'https://huggingface.co/blog/north', 'M'],
+  ])('étiquette de %s', (titre, url, attendue) => {
+    const p = post(titre, url); const s = sujetDe(p)!;
+    expect(etiquetteDomaine({ domaines: { modele: 'M' } as never, produitIa: 'P' }, s, titreAnnonce(p, s))).toBe(attendue);
   });
 });

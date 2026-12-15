@@ -58,3 +58,6 @@ export function prioriserModeles<T>(lignes: readonly T[], o: { titre: (l: T) => 
   }
   return [...deja, ...modeles, ...reste];
 }
+
+/** Le nom désigne-t-il un modèle (« GPT-6.3 Astra », « Muse Ember ») plutôt qu'un produit (« Claude Duet », « ChatGPT Wallet ») ? */
+export const nomDeModele = (nom: string): boolean => VERSIONNE.test(nom) || /\bmuse (?:ember|spark|wonder|glimmer)\b/i.test(nom);

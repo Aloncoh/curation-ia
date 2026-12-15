@@ -93,7 +93,8 @@ function Fleches({ graine }: { graine: number }) {
 export function Logo({ sujet }: { sujet: Sujet }) {
   const l = sujet.logo;
   if (l.type === 'svg') return <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={l.chemin} fill={sujet.couleur} /></svg>;
-  if (l.type === 'image') return <img src={l.src} alt="" width={160} height={160} loading="lazy" />;
+  // Pas de chargement différé : quelques fichiers de 2 à 13 Ko, réutilisés partout ; différés, ils laissaient une case blanche.
+  if (l.type === 'image') return <img src={l.src} alt="" width={160} height={160} />;
   return <span className="couv-monogramme" style={{ color: sujet.couleur }}>{l.lettres}</span>;
 }
 

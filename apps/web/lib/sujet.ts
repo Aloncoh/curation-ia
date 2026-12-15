@@ -6,6 +6,7 @@
 // identifie le sujet ; il n'affirme aucun partenariat.
 import { siAmd, siAnthropic, siApple, siBlender, siBroadcom, siClaude, siCloudflare, siCursor, siDatabricks, siDeepseek, siElevenlabs, siFigma, siGithub, siGoogle, siHuggingface, siIntel, siLg, siMeta, siMistralai, siN8n, siNotion, siNvidia, siQualcomm, siSamsung, siShopify, siSuno, siTesla, siVercel, siYoutube, type SimpleIcon } from 'simple-icons';
 import type { Publication } from '@curation/contrat';
+import { nomDeModele } from '../../../src/selection/modeles.ts';
 
 export interface Sujet {
   /** Nom affiché sur la couverture : l'éditeur, ou le dépôt. */
@@ -161,6 +162,17 @@ function hote(url: string): string | null {
   } catch {
     return null;
   }
+}
+
+/** Éditeurs qui publient des modèles et des produits : leur étiquette dépend du nom annoncé. */
+const MODELES_ET_PRODUITS = new Set(['OpenAI', 'Claude', 'Anthropic', 'Gemini', 'Google', 'Google DeepMind', 'Meta']);
+
+/**
+ * Étiquette de la couverture (2026-12-15) : Claude Duet, ChatGPT Wallet ou Artifacts sont des produits, pas des modèles.
+ * Les autres éditeurs et les couvertures sans titre gardent l'étiquette de leur domaine.
+ */
+export function etiquetteDomaine(textes: { domaines: Record<Domaine, string>; produitIa: string }, sujet: Sujet, titre: string | null): string {
+  return titre && MODELES_ET_PRODUITS.has(sujet.nom) && !nomDeModele(titre) ? textes.produitIa : textes.domaines[sujet.domaine];
 }
 
 /**

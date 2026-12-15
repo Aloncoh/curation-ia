@@ -1046,3 +1046,8 @@ Non vérifié : tout effet en ligne, la recherche de code `SKILL.md` avec le jet
 ## 2026-12-15 — Image à gros titre pour Muse, ChatGPT, Claude et Gemini
 
 - Une actualité dont le titre du média commence par un produit phare prend le logo de ce produit et la couverture « annonce », même racontée par TechCrunch, AWS ou le site de Meta. La source citée ne change pas. Couverture dessinée par le site, sans photo officielle. Fichier : `apps/web/lib/sujet.ts` (test : `apps/web/tests/sujet.test.ts`).
+
+## 2026-12-15 — Pays traduits, étiquette « Produit IA », logos affichés tout de suite
+
+- **Traductions** : le contrôle exigeait les noms de pays en anglais, et la consigne demandait au modèle de les garder. « Royaume-Uni » était refusé, « au UK » accepté. Pays, nationalités et langues se traduisent maintenant ; chacun doit se retrouver dans la traduction, sous son nom ou un équivalent listé (`src/traduction/lieux.ts`). Un pays oublié ou remplacé reste un écart. Pluriel des sigles accepté (« les SDK »). Consigne : version `t2`.
+- **Couverture** : « Produit IA » pour un produit (Claude Duet, ChatGPT Wallet), « Modèle IA » pour un modèle (`etiquetteDomaine`). Logos sans chargement différé.

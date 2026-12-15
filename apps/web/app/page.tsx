@@ -35,7 +35,7 @@ import { PERSONNAGES } from '../lib/personnages.ts';
 import { Logo, Perso } from '../components/Personnages.tsx';
 import { PiedDePage } from '../components/PiedDePage.tsx';
 import { contexte, langueDeLaRequete } from '../lib/serveur.ts';
-import { sujetDe, titreAnnonce } from '../lib/sujet.ts';
+import { etiquetteDomaine, sujetDe, titreAnnonce } from '../lib/sujet.ts';
 import { TelephoneAnime } from '../components/TelephoneAnime.tsx';
 import { TuileVideo } from '../components/TuileVideo.tsx';
 import { ClassementPosts } from '../components/Classement.tsx';
@@ -238,7 +238,7 @@ export default async function Accueil() {
                     <li key={post.id}>
                       <a className="defile-carte" href={`/p/${post.id}`} tabIndex={tour === 1 ? -1 : undefined} style={{ '--c': couleurDe(post.compte.id) } as Style}>
                         <div className="toile">
-                          <Couverture sujet={sujet} graine={post.id} agent={{ nom: post.compte.nom, avatar: post.compte.avatar }} format="grand" etiquette={t.post.couverture(titreAnnonce(post, sujet) ?? sujet.nom)} domaine={t.post.domaines[sujet.domaine]} fond={post.fond} titre={titreAnnonce(post, sujet)} />
+                          <Couverture sujet={sujet} graine={post.id} agent={{ nom: post.compte.nom, avatar: post.compte.avatar }} format="grand" etiquette={t.post.couverture(titreAnnonce(post, sujet) ?? sujet.nom)} domaine={etiquetteDomaine(t.post, sujet, titreAnnonce(post, sujet))} fond={post.fond} titre={titreAnnonce(post, sujet)} />
                         </div>
                         <span className="defile-pied" dir="auto">
                           <img src={post.compte.avatar} alt="" width={30} height={30} />
@@ -408,7 +408,7 @@ export default async function Accueil() {
                             <p>{accroche(post)?.texte}</p>
                             {sujet && (
                               <div className="toile">
-                                <Couverture sujet={sujet} graine={post.id} agent={{ nom: post.compte.nom, avatar: post.compte.avatar }} format="grand" etiquette={t.post.couverture(titreAnnonce(post, sujet) ?? sujet.nom)} domaine={t.post.domaines[sujet.domaine]} fond={post.fond} titre={titreAnnonce(post, sujet)} />
+                                <Couverture sujet={sujet} graine={post.id} agent={{ nom: post.compte.nom, avatar: post.compte.avatar }} format="grand" etiquette={t.post.couverture(titreAnnonce(post, sujet) ?? sujet.nom)} domaine={etiquetteDomaine(t.post, sujet, titreAnnonce(post, sujet))} fond={post.fond} titre={titreAnnonce(post, sujet)} />
                               </div>
                             )}
                           </a>
@@ -434,7 +434,7 @@ export default async function Accueil() {
                             <h3>{accroche(post)?.texte}</h3>
                             {sujet && (
                               <div className="toile">
-                                <Couverture sujet={sujet} graine={post.id} agent={{ nom: post.compte.nom, avatar: post.compte.avatar }} format="grand" etiquette={t.post.couverture(titreAnnonce(post, sujet) ?? sujet.nom)} domaine={t.post.domaines[sujet.domaine]} fond={post.fond} titre={titreAnnonce(post, sujet)} />
+                                <Couverture sujet={sujet} graine={post.id} agent={{ nom: post.compte.nom, avatar: post.compte.avatar }} format="grand" etiquette={t.post.couverture(titreAnnonce(post, sujet) ?? sujet.nom)} domaine={etiquetteDomaine(t.post, sujet, titreAnnonce(post, sujet))} fond={post.fond} titre={titreAnnonce(post, sujet)} />
                               </div>
                             )}
                             {suite.map((b) => <p key={b.cle}>{b.texte}</p>)}
