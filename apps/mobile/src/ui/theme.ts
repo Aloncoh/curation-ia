@@ -11,41 +11,30 @@
  * Aucune identité d'Anthropic.
  */
 
-import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
-import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
-import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
-import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
 import { useColorScheme, type TextStyle } from 'react-native';
 import { useEtatAppareilFacultatif } from '../appareil/etat';
 
 /**
- * Une seule famille, titres compris : Inter (demande de l'utilisateur du 2026-12-03, « je veux
- * police comme ChatGPT »). La police de ChatGPT elle-même (OpenAI Sans, et Söhne avant 2025) est
- * une police propriétaire : on ne peut pas l'embarquer. Inter est la linéale libre la plus proche
- * (sobre, droite, très lisible à l'écran). Licence SIL Open Font License 1.1, jointe dans le paquet
- * @expo-google-fonts/inter (LICENSE_FONT, lue le 2026-12-03). Une graisse = un fichier, importé
- * seul : pas de `fontWeight`, qui ferait épaissir la lettre une seconde fois. L'hébreu, absent de
- * cette police, retombe sur celle du système.
+ * Une seule famille, titres compris : la police du système, SF Pro sur iPhone et Roboto sur Android
+ * (demande de l'utilisateur du 2026-12-15 : « le type de police est horrible, il faut que ce soit
+ * comme ChatGPT »). L'application ChatGPT sur iPhone utilise, selon des sources secondaires
+ * concordantes, la police du système (SF Pro) ; OpenAI Sans est la police de la marque, propriétaire,
+ * et rien d'officiel ne dit qu'elle sert à l'interface (recherche du 2026-12-15). La police du système
+ * contient l'hébreu, s'ajuste à la taille du texte choisie sur le téléphone et ne se télécharge pas.
+ * Les graisses passent donc par `fontWeight`.
  *
- * Avant : Google Sans Flex pour le texte (2026-11-17) et Recursive « casual » pour les titres ; le
- * paquet et les fichiers restent dans le dépôt (assets/fonts) mais ne sont plus chargés.
+ * Avant : Inter (2026-12-03, première réponse à « police comme ChatGPT »), Google Sans Flex pour le
+ * texte (2026-11-17) et Recursive « casual » pour les titres. Les paquets restent installés mais ne
+ * sont plus chargés.
  */
 export const TYPO = {
-  titre: { fontFamily: 'Inter_700Bold' },
-  titreFort: { fontFamily: 'Inter_600SemiBold' },
-  titreMoyen: { fontFamily: 'Inter_500Medium' },
-  texte: { fontFamily: 'Inter_400Regular' },
-  texteMoyen: { fontFamily: 'Inter_500Medium' },
-  texteGras: { fontFamily: 'Inter_600SemiBold' },
+  titre: { fontWeight: '700' },
+  titreFort: { fontWeight: '600' },
+  titreMoyen: { fontWeight: '500' },
+  texte: { fontWeight: '400' },
+  texteMoyen: { fontWeight: '500' },
+  texteGras: { fontWeight: '600' },
 } as const satisfies Record<string, TextStyle>;
-
-/** Chargées au lancement (app/_layout.tsx) ; si le chargement échoue, la police du système prend le relais. */
-export const FICHIERS_POLICES = {
-  Inter_400Regular,
-  Inter_500Medium,
-  Inter_600SemiBold,
-  Inter_700Bold,
-};
 
 const clair = {
   /** Fond des écrans et du fil. */

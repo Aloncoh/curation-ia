@@ -1063,3 +1063,7 @@ Envoyé sur `main` avec l'accord de l'utilisateur (« Oui, envoie »).
 - Site : route `GET /api/v1/videos` et format `ReponseVideos` du contrat, mis en ligne sur `main` (commit `67b35eb`, accord « Oui, envoie ») après 1 087 tests, types et construction du site sur une copie propre de `main` ; la route en ligne renvoie 12 + 12 vidéos.
 - Vérifié : 161 tests de l'application, test de la route côté site, types ; simulateur iPhone 17 avec les vraies vidéos du site en ligne. Non vérifié : iPhone réel, Android, anglais, hébreu. Application : non commitée.
 
+## 2026-12-15 — Application mobile : police du système, comme ChatGPT
+
+- Demande : « le type de police est horrible, il faut que ce soit comme ChatGPT ». Inter remplacée par la police du système (SF Pro sur iPhone, Roboto sur Android), celle de l'application ChatGPT sur iPhone selon des sources secondaires ; détail dans [docs/mobile/M5.md](docs/mobile/M5.md).
+- Vérifié : types, 161 tests, simulateur iPhone 17. Non vérifié : iPhone réel, Android, hébreu. Commité sur `p3-brouillons`.
