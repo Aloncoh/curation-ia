@@ -67,6 +67,8 @@ describe('annonceProduit', () => {
     'ChatGPT agent is now available to Plus users',
     'Codex comes to the ChatGPT mobile app',
     'Google brings Gemini to Chrome on iOS',
+    'Meet Muse: Your Personal AI Agent, Now in the EU',
+    'Introducing Muse in the UK: A Personal AI Agent You Control',
   ])('reconnaît un lancement de produit phare : %s', (titre) => expect(annonceProduit(titre)).toBe(true));
 
   it.each([
@@ -78,6 +80,8 @@ describe('annonceProduit', () => {
     'How OpenAI’s Performance Factory keeps ChatGPT fast',
     'Personal Finance in Claude',
     'Claude Code 2.1.337',
+    'How I made Muse less forgetful',
+    'Podcast: Kimi K3.1 Pro, the new cyber reality, and Muse musings',
   ])("n'y voit pas un lancement : %s", (titre) => expect(annonceProduit(titre)).toBe(false));
 
   it('remonte un lancement de produit phare comme une sortie de modèle', () => {

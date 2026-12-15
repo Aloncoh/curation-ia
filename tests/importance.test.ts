@@ -93,6 +93,8 @@ describe('ordonnerParImportance', () => {
   });
   it('nomme l’entreprise, ou la source à défaut', () => {
     expect(entrepriseDe('Bringing dots to more people in ChatGPT', 'feed:openai-news')).toBe('openai');
+    expect(entrepriseDe('Muse Is Now Available in Australia', 'feed:techcrunch-ai')).toBe('meta');
+    expect(cleModele('Muse Spark 1.1 now available')).toBe('muse spark 1.1');
     expect(entrepriseDe('Introducing Supabase Knowledge Base', 'feed:supabase-blog')).toBe('source:feed:supabase-blog');
   });
 

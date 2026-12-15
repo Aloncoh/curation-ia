@@ -51,13 +51,13 @@ export const POINTS_CONTROLE = {
 
 export const QUOTAS = { parEntreprise: 4, parSource: 3 } as const;
 
-const FAMILLE = /\b(claude|opus|sonnet|haiku|fable|mythos|gemini|gemma|medgemma|gpt|grok|llama|mistral|magistral|devstral|deepseek|qwen|kimi|glm|minimax|nemotron|phi|olmo|molmo|ergo|seedance|seedream|flux|magi|muse ember|nano banana|wan|kling|sora|veo|imagen|codex|whisper|transcribe)[\s-]*((?:v|[a-z])?\d+(?:\.\d+)*)(?:[\s-]+([a-z][\w]*))?/i;
+const FAMILLE = /\b(claude|opus|sonnet|haiku|fable|mythos|gemini|gemma|medgemma|gpt|grok|llama|mistral|magistral|devstral|deepseek|qwen|kimi|glm|minimax|nemotron|phi|olmo|molmo|ergo|seedance|seedream|flux|magi|muse (?:ember|spark|glimmer)|nano banana|wan|kling|sora|veo|imagen|codex|whisper|transcribe)[\s-]*((?:v|[a-z])?\d+(?:\.\d+)*)(?:[\s-]+([a-z][\w]*))?/i;
 const MOTS_VIDES = new Set(['the', 'a', 'an', 'and', 'or', 'of', 'to', 'in', 'on', 'for', 'with', 'is', 'are', 'now', 'new', 'our', 'its', 'by', 'at', 'from', 'your', 'you', 'how', 'what', 'why', 'we', 'it', 'as', 'this', 'that', 'most', 'more', 'introducing', 'announcing', 'announces', 'available', 'launch', 'launches', 'launched', 'release', 'released', 'releases', 'unveils', 'meet', 'here', 'via', 'adds', 'gets', 'brings', 'bringing']);
 /** Mot de liaison, de statut ou de plateforme qui suit un numéro de modèle : jamais un nom de code. */
 const PAS_UN_NOM = new Set(['is', 'in', 'on', 'now', 'and', 'for', 'with', 'to', 'at', 'available', 'released', 'launches', 'model', 'models', 'api', 'beta', 'preview', 'open', 'weights', 'the', 'a', 'has', 'gets', 'comes', 'arrives', 'vs', 'by', 'from', 'support', 'update', 'live']);
 
 const DISTRIBUTION = /\b(?:now|is|are)\s+(?:generally\s+)?(?:available|live)\s+(?:for free\s+)?(?:in stealth\s+)?(?:for free\s+)?(?:on|in|via|through)\s+\S/i;
-const IA = /\b(?:ai|llms?|gpt[\w.-]*|chatgpt|claude|anthropic|openai|gemini|gemma|mistral|deepseek|qwen|kimi|grok|llama|codex|agents?|agentic|mcp|rag|diffusion|inference|fine-?tun\w*|embeddings?|neural|machine learning|copilot|hugging ?face|multimodal|models?|chatbots?|prompts?|skills?|robot\w*|humanoid|gpus?|text-to-\w+|speech|voice|benchmarks?)\b/i;
+const IA = /\b(?:ai|llms?|gpt[\w.-]*|chatgpt|claude|anthropic|openai|gemini|gemma|mistral|deepseek|qwen|kimi|grok|llama|muse|codex|agents?|agentic|mcp|rag|diffusion|inference|fine-?tun\w*|embeddings?|neural|machine learning|copilot|hugging ?face|multimodal|models?|chatbots?|prompts?|skills?|robot\w*|humanoid|gpus?|text-to-\w+|speech|voice|benchmarks?)\b/i;
 const INDUSTRIE = /\b(?:raises?|raised|funding|valuation|series [a-h]|acquires?|acquisition|acquired|partnership|partners? with|\$\d+(?:\.\d+)?\s?(?:[bm]|billion|million))\b/i;
 const INCIDENT = /\b(?:elevated errors?|degraded|outage|incident|investigating|partial(?:ly)? (?:outage|degraded)|latency|redeploying|maintenance)\b/i;
 const FONCTION = /\b(?:introducing|announcing|now available|generally available|ga|public preview|in beta|beta|launch(?:es|ed)?|rolls? out|rolling out|new feature|now supports?|adds? support|open[- ]sourc\w+|open weights)\b/i;
@@ -71,7 +71,7 @@ const ENTREPRISES: readonly [string, RegExp][] = [
   ['google', /\b(?:google|gemini|gemma|medgemma|deepmind|notebooklm|veo|imagen|nano banana|chrome|android)\b/i],
   ['microsoft', /\b(?:microsoft|azure|copilot|mai-\w+|phi-?\d|github)\b/i],
   ['amazon', /\b(?:amazon|aws|bedrock|agentcore|trainium|ergo)\b/i],
-  ['meta', /\b(?:meta|llama|muse ember)\b/i],
+  ['meta', /\b(?:meta|llama|muse)\b/i],
   ['nvidia', /\b(?:nvidia|nemotron)\b/i],
   ['apple', /\b(?:apple|siri)\b/i],
   ['xai', /\b(?:xai|grok)\b/i],
