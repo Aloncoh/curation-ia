@@ -227,7 +227,7 @@ function depuisActualite(a: MaquetteActualite): Omit<Publication, 'compte' | 'la
     bouton: url ? { type: 'source', url, cible: cibleCourte(url) } : null,
     media: { type: 'schema', titre: a.titre_media, elements: (a.reperes.length ? a.reperes : [a.accroche]).map((x) => x.texte), lang: 'en' },
     sources: {
-      origine: 'agent_site',
+      origine: a.redaction.origine,
       modele: a.redaction.modele || null,
       documents: [{ titre: a.titre, url, capture_le: a.source.capture_le }],
       passages: uniques(passages),

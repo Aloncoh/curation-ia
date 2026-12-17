@@ -92,6 +92,12 @@ describe('traductions servies', () => {
     expect(enFrancais.sources.passages.every((x) => x.trouve)).toBe(true);
   });
 
+  it('dit qui a rédigé une actualité : l\'agent du site, ou Claude Code pour un texte réécrit à la main', async () => {
+    expect((await publication(ctx(), ids[0]!.postId))!.sources.origine).toBe('agent_site');
+    await t.database.client.execute(`update post_draft set origine = 'claude_code_developpement', model = 'claude-code'`);
+    expect((await publication(ctx(), ids[0]!.postId))!.sources).toMatchObject({ origine: 'claude_code_developpement', modele: 'claude-code' });
+  });
+
   it('sert l\'original quand la traduction est en écart ou incomplète', async () => {
     await ajouterTraduction(t.database.client, ids[0]!.revisionId, 'he', { accroche: 'א', description: 'ב', ce_que_ca_permet: 'ג' }, 'ecart');
     await ajouterTraduction(t.database.client, ids[1]!.revisionId, 'he', { accroche: 'א' });

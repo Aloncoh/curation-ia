@@ -37,7 +37,7 @@ export interface MaquetteActualite {
   reperes: Cite[];
   source: { id: string; nom: string; url: string; capture_le: string };
   /** Modèle et version de prompt qui ont rédigé le brouillon. */
-  redaction: { modele: string; prompt: string };
+  redaction: { modele: string; prompt: string; origine: 'agent_site' | 'claude_code_developpement' };
 }
 
 type Lecteur = Client | Transaction;
@@ -50,7 +50,7 @@ export async function actualitesDeLaMaquette(executeur: Lecteur, ids?: readonly 
   if (ids && ids.length === 0) return { actualites: [], recherche: [] };
   const r = await executeur.execute({ args: ids ? [...ids] : [], sql: `
     select p.id, p.status, p.account_id, p.published_at, n.kind, n.title, rv.id as revision_id, rv.content,
-      pp.jour, pp.rang, pp.etat, pp.utilise_reserve, pp.priorite, dr.model, dr.prompt_version,
+      pp.jour, pp.rang, pp.etat, pp.utilise_reserve, pp.priorite, dr.model, dr.prompt_version, dr.origine,
       s.id as source_id, s.name as source_name, doc.url, c.title as capture_titre, c.content as capture, c.content_format, c.captured_at
     from post p
     join news_item n on n.id = p.news_item_id and n.kind in ('annonce', 'version')
@@ -108,7 +108,7 @@ export async function actualitesDeLaMaquette(executeur: Lecteur, ids?: readonly 
       ...champs,
       reperes,
       source: { id: String(row.source_id), nom: String(row.source_name), url: String(row.url), capture_le: String(row.captured_at) },
-      redaction: { modele: String(row.model ?? ''), prompt: String(row.prompt_version ?? '') },
+      redaction: { modele: String(row.model ?? ''), prompt: String(row.prompt_version ?? ''), origine: row.origine === 'claude_code_developpement' ? 'claude_code_developpement' : 'agent_site' },
     });
     recherche.push({ postId, revisionId, jour, motsCles: [], textes: [String(row.title), ...cites.map((x) => x.texte)] });
   }
