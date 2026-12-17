@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { createClient, type Client } from '@libsql/client';
 import { drizzle, type LibSQLDatabase } from 'drizzle-orm/libsql';
+import { lecturesReprises } from './retry.ts';
 import * as schema from './schema.ts';
 
 export type Db = LibSQLDatabase<typeof schema>;
@@ -24,7 +25,9 @@ export function openDatabase(url: string, busyTimeoutMs: number, authToken: stri
   }
   // `timeout` = attente maximale sur un verrou SQLite local, appliquée à chaque connexion du client.
   // Le mode de journalisation reste celui par défaut (pas de WAL) : voir docs/decisions/0002.
-  const client = createClient({ url, timeout: busyTimeoutMs, ...(authToken ? { authToken } : {}) });
+  const ouvert = createClient({ url, timeout: busyTimeoutMs, ...(authToken ? { authToken } : {}) });
+  // Base en ligne : une lecture coupée par le réseau est refaite (retry.ts).
+  const client = url.startsWith('file:') ? ouvert : lecturesReprises(ouvert);
   const db = drizzle(client, { schema });
   return { client, db, close: () => client.close() };
 }

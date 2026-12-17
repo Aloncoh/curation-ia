@@ -2,7 +2,7 @@
 // Une exécution = un lancement de cette commande. Aucune valeur par défaut : les plafonds sont décidés par l'utilisateur.
 // runCommand charge .env.local avant ces contrôles, vérifie le schéma de la base et masque les secrets dans les erreurs.
 // Modèle retenu par l'utilisateur le 2026-11-01 : DeepSeek V4.1 Flash (ADR 0009) ; un modèle Claude reste accepté.
-import { fournisseur, usdEnv } from '../analysis/fournisseur.ts';
+import { codeDeSortie, fournisseur, usdEnv } from '../analysis/fournisseur.ts';
 import { genererBrouillons } from '../analysis/pipeline.ts';
 import { TARIFS } from '../analysis/tarifs.ts';
 import { AGE_MAX_JOURS } from '../selection/consignes.ts';
@@ -28,5 +28,5 @@ await runCommand(async ({ database }) => {
     capRunMicroUsd: usd('CURATION_PLAFOND_EXECUTION_USD'), capTotalMicroUsd: usd('CURATION_PLAFOND_TOTAL_USD'),
   });
   console.log(JSON.stringify(r));
-  return r.statut === 'terminee' ? 0 : 1;
+  return codeDeSortie(r.statut);
 });

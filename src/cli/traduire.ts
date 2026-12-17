@@ -3,7 +3,7 @@
 // V4.1 Flash jusqu'au 2026-11-13, Claude Haiku 5.5 ensuite si l'utilisateur y passe.
 // Options : --langue=fr|he (les deux par défaut), --reprendre-ecarts (retraduit les traductions en écart),
 // --recontroler (sans appel : réapplique les règles de contrôle aux traductions stockées).
-import { fournisseur } from '../analysis/fournisseur.ts';
+import { codeDeSortie, fournisseur } from '../analysis/fournisseur.ts';
 import { TARIFS } from '../analysis/tarifs.ts';
 import { LANGUES_CIBLES, recontrolerTraductions, traduirePublications, type LangueCible } from '../traduction/traduire.ts';
 import { runCommand } from './shared.ts';
@@ -37,5 +37,5 @@ await runCommand(async ({ database }) => {
     estReprenable: f.reprenable, reprendreEcarts: process.argv.includes('--reprendre-ecarts'),
   });
   console.log(JSON.stringify(bilan, null, 2));
-  return bilan.statut === 'terminee' ? 0 : 1;
+  return codeDeSortie(bilan.statut);
 });

@@ -8,6 +8,13 @@ export function fournisseur(nomModele: string): { cle: string; client: (cle: str
   return null;
 }
 
+/**
+ * Code de sortie d'un lot payant. S'arrêter au plafond de dépense est le fonctionnement voulu, pas une panne (2026-12-17 :
+ * ces arrêts faisaient échouer le cycle GitHub Actions, avec un e-mail « run failed » à chaque fois). Le motif reste dans
+ * le bilan affiché et dans `llm_run`.
+ */
+export const codeDeSortie = (statut: string): 0 | 1 => (['terminee', 'arret_budget', 'arret_pause', 'lot_en_cours'].includes(statut) ? 0 : 1);
+
 /** Plafond en dollars lu dans l'environnement, en microdollars ; aucune valeur par défaut. */
 export function usdEnv(nom: string): number {
   const v = Number(process.env[nom]);

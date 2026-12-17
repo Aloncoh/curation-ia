@@ -2,7 +2,7 @@
 // Agent des découvertes (P6, bloc 2b ; agent-decouvertes.ts) : grille `d1` notée par le modèle, décision du code,
 // rédaction des dépôts retenus, puis chaîne des ressources (contrôles, visuel, lien, mots-clés, planning). Dépense
 // réelle : refuse de démarrer sans --confirmer, modèle, clé, nombre maximal et plafonds explicites.
-import { fournisseur, usdEnv } from '../../analysis/fournisseur.ts';
+import { codeDeSortie, fournisseur, usdEnv } from '../../analysis/fournisseur.ts';
 import { TARIFS } from '../../analysis/tarifs.ts';
 import { traiterDecouvertes } from '../agent-decouvertes.ts';
 import type { ContexteCommande } from './contexte.ts';
@@ -27,5 +27,5 @@ export async function rediger(args: string[], ctx: ContexteCommande): Promise<nu
   console.log(`Lot : ${bilan.statut}${bilan.motif ? ` (${bilan.motif})` : ''} ; ${bilan.evaluees} dépôt(s) noté(s).`);
   for (const d of bilan.decisions) console.log(`· ${d.slug} : ${d.decision} (${d.motif})`);
   for (const b of bilan.importees) console.log(`→ ${b.slug ?? b.fichier} : ${b.issue}${b.jour ? ` le ${b.jour}` : ''}${b.motifs.length ? ` — ${b.motifs.map((m) => m.code).join(', ')}` : ''}`);
-  return bilan.statut === 'terminee' || bilan.statut === 'lot_en_cours' ? 0 : 1;
+  return codeDeSortie(bilan.statut);
 }

@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { redactSecrets } from '../config.ts';
 import { isPaused } from '../control/settings.ts';
 import type { Database } from '../db/client.ts';
-import { withBusyRetry } from '../db/retry.ts';
+import { avecRepriseReseau, messageAvecCauses, withBusyRetry } from '../db/retry.ts';
 import { toPlainText } from '../maquette/data.ts';
 import { BudgetInsuffisant, marquerErreur, reserver, solder, type Plafonds } from './budget.ts';
 import { CODES_BLOQUANTS, controlerBrouillon, diapositivesDe, moinsDeTroisMots, type DiapositiveResolue } from './controles.ts';
@@ -303,6 +303,8 @@ export async function genererBrouillons(o: OptionsBrouillons) {
   const attendre = o.attente ?? sleep;
   // Une seule opération à la fois sur ce client : condition de withBusyRetry.
   const ecrire = <T>(operation: () => Promise<T>) => withBusyRetry(client, operation);
+  // Écritures sans effet si elles passent deux fois (mêmes valeurs, même ligne) : refaites aussi après une coupure réseau.
+  const ecrireReprise = <T>(operation: () => Promise<T>) => avecRepriseReseau(() => ecrire(operation));
   const runId = randomUUID();
   const plafonds: Plafonds = { runId, capRunMicroUsd: o.capRunMicroUsd, capTotalMicroUsd: o.capTotalMicroUsd };
   await ecrire(() => synchroniserComptes(client, now()));
@@ -310,7 +312,7 @@ export async function genererBrouillons(o: OptionsBrouillons) {
 
   /** Un lot clos par un autre pendant son absence s'arrête : il ne doit ni payer ni écrire. */
   const renouvelerBail = async () => {
-    const r = await ecrire(() => client.execute({ sql: `update llm_run set lease_expires_at = ? where id = ? and status = 'en_cours'`, args: [finDeBail(), runId] }));
+    const r = await ecrireReprise(() => client.execute({ sql: `update llm_run set lease_expires_at = ? where id = ? and status = 'en_cours'`, args: [finDeBail(), runId] }));
     if (r.rowsAffected === 0) throw new BailPerdu('bail perdu : exécution close par un autre lot');
   };
 
@@ -352,7 +354,7 @@ export async function genererBrouillons(o: OptionsBrouillons) {
       }
       try {
         const r = await appelSousBail(requete);
-        await ecrire(() => solder(client, id, o.nomModele, r.usage, r.stop, now()));
+        await ecrireReprise(() => solder(client, id, o.nomModele, r.usage, r.stop, now()));
         if (r.stop === 'refusal') return { ok: false, statut: 'refus' };
         if (r.stop === 'max_tokens') {
           if (attempt === MAX_TENTATIVES) return { ok: false, statut: 'sortie_tronquee' };
@@ -618,8 +620,8 @@ export async function genererBrouillons(o: OptionsBrouillons) {
     else if (e instanceof ArretPause) statut = 'arret_pause';
     else if (e instanceof BailPerdu) statut = 'interrompue';
     else statut = 'echec';
-    motif = redactSecrets(e instanceof Error ? e.message : String(e)).slice(0, 500);
+    motif = redactSecrets(messageAvecCauses(e)).slice(0, 500);
   }
-  await ecrire(() => client.execute({ sql: `update llm_run set status = ?, reason = ?, finished_at = ?, lease_expires_at = null where id = ? and status = 'en_cours'`, args: [statut, motif, now(), runId] }));
+  await ecrireReprise(() => client.execute({ sql: `update llm_run set status = ?, reason = ?, finished_at = ?, lease_expires_at = null where id = ? and status = 'en_cours'`, args: [statut, motif, now(), runId] }));
   return { runId, statut, motif, ...bilan };
 }
