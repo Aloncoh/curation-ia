@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Accueil · Curation AI</title>
-<meta name="description" content="Aperçu de Curation AI : un fil de publications sur les outils d’IA, rédigées par des agents à partir des sources.">
+<title>Accueil · Orbyt</title>
+<meta name="description" content="Aperçu de Orbyt : un fil de publications sur les outils d’IA, rédigées par des agents à partir des sources.">
 <link rel="icon" href="../assets/brand/mascotte-icone.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -479,9 +479,9 @@
 <a class="lien-evitement" href="#contenu">Aller au contenu</a>
 <div class="app">
   <aside class="barre-gauche" aria-label="Navigation">
-    <a class="marque" href="#/" aria-label="Curation AI, accueil">
+    <a class="marque" href="#/" aria-label="Orbyt, accueil">
       <img src="../assets/brand/mascotte-icone.png" alt="" width="36" height="36">
-      <span>Curation AI</span>
+      <span>Orbyt</span>
     </a>
     <nav class="nav" id="nav" aria-label="Navigation principale"></nav>
     <details class="plus" id="plus"></details>
@@ -983,7 +983,7 @@
   const vide = (titre, texteVide, niveau = 'p') => h('div', { class: 'vide-page' }, h(niveau === 'h1' ? 'h1' : 'strong', niveau === 'h1' ? { style: 'font-size:1.2rem;margin:0 0 4px;color:var(--encre)' } : null, titre), texteVide ? h('p', null, texteVide) : null);
 
   function vueAccueil() {
-    document.title = 'Accueil · Curation AI';
+    document.title = 'Accueil · Orbyt';
     const posts = POSTS();
     return [h('h1', { class: 'sr-only' }, T.accueil), posts.length ? posts.map((p) => post(p)) : vide(T.aucunePublication, null)];
   }
@@ -992,15 +992,15 @@
     const p = postDe(lien);
     const barre = h('div', { class: 'barre-retour' }, h('a', { href: '#/', 'aria-label': 'Retour à l’accueil' }, icone('retour', 20)), h('h1', null, 'Publication'));
     if (!p) {
-      document.title = 'Publication introuvable · Curation AI';
+      document.title = 'Publication introuvable · Orbyt';
       return [barre, vide('Publication introuvable', 'Le lien est peut-être ancien.')];
     }
-    document.title = `${compteDe(p.compte).nom} · ${p.paragraphes[0] || 'Publication'} · Curation AI`;
+    document.title = `${compteDe(p.compte).nom} · ${p.paragraphes[0] || 'Publication'} · Orbyt`;
     return [barre, post(p, { complet: true })];
   }
 
   function vueExplorer() {
-    document.title = 'Explorer · Curation AI';
+    document.title = 'Explorer · Orbyt';
     const avecVisuel = POSTS().filter((p) => p.vignette());
     return [
       h('h1', { class: 'titre-page' }, 'Explorer'),
@@ -1016,7 +1016,7 @@
     return c ? LIEU[c.champ] || 'Trouvé dans la publication' : null;
   }
   function vueRecherche(requete) {
-    document.title = `${requete ? `${requete} · ` : ''}${T.recherche} · Curation AI`;
+    document.title = `${requete ? `${requete} · ` : ''}${T.recherche} · Orbyt`;
     const titre = (t) => h('h1', { class: 'titre-page', id: 'resultats-titre', tabindex: '-1' }, t);
     if (!window.RECHERCHE) return [titre(T.recherche), vide(T.rechercheIndisponible, 'Rechargez la page.')];
     if (!requete) return [titre(T.recherche), vide(T.rechercheVide, null)];
@@ -1035,12 +1035,12 @@
   }
 
   function vueMessages() {
-    document.title = `${T.messages} · Curation AI`;
+    document.title = `${T.messages} · Orbyt`;
     return [h('h1', { class: 'titre-page' }, T.messages), vide(T.aucunMessage, T.messagesNote)];
   }
 
   function vueNotifications() {
-    document.title = 'Notifications · Curation AI';
+    document.title = 'Notifications · Orbyt';
     return [h('h1', { class: 'titre-page' }, T.notifications), vide(T.aucuneNotification, null)];
   }
 
@@ -1102,7 +1102,7 @@
   }
   const reelsValides = () => REELS.map((reel) => ({ reel, ex: EXEMPLES.find((e) => e.id === reel.exemple) })).filter(({ ex }) => ex && ex.statut === 'verifie');
   function vueReels() {
-    document.title = 'Reels · Curation AI';
+    document.title = 'Reels · Orbyt';
     const elements = reelsValides().map(({ reel, ex }) => {
       const c = compteDe(ex.compte);
       // Mêmes libellés que ceux dessinés dans la vidéo (anglais, 2026-11-03).
@@ -1123,7 +1123,7 @@
   // ——— Profil d'un agent ———
   function vueProfilAgent(id, onglet) {
     const c = compteDe(id);
-    document.title = `${c.nom} (@${c.identifiant}) · Curation AI`;
+    document.title = `${c.nom} (@${c.identifiant}) · Orbyt`;
     const posts = POSTS().filter((p) => p.compte === c.id);
     const reels = reelsValides().filter(({ ex }) => ex.compte === c.id);
     const contenu = onglet === 'reels'
@@ -1169,7 +1169,7 @@
     return dialogue;
   }
   function vueMoi(onglet) {
-    document.title = `${T.monProfil} · Curation AI`;
+    document.title = `${T.monProfil} · Orbyt`;
     const dialogue = dialogueProfil();
     const onglets = [['', T.publications], ['abonnements', T.abonnements], ['abonnes', T.abonnes]];
     // Abonnements et abonnés : vides, sans chiffre ni suggestion présentée comme un lien réel.
@@ -1227,7 +1227,7 @@
           h('span', null, 'Source : ', lienExterne(item.source.url, libelleSource(item.source))))));
   }
   function vueCollecte() {
-    document.title = 'Coulisses · Curation AI';
+    document.title = 'Coulisses · Orbyt';
     const items = DONNEES.news_items.filter((i) => etat.source === 'toutes' || i.source.id === etat.source);
     const versions = items.filter((i) => i.kind === 'version').length;
     const derniereCollecte = DONNEES.sources.map((s) => s.last_success_at).filter(Boolean).sort().pop();
@@ -1281,7 +1281,7 @@
     const barre = h('div', { class: 'barre-retour' }, h('a', { href: '#/collecte', 'aria-label': 'Retour aux coulisses' }, icone('retour', 20)), h('span', { style: 'font-weight:800' }, 'Actualité collectée'));
     if (!item) return [barre, vide('Actualité introuvable', 'Le lien est peut-être ancien.')];
     const produit = item.product ? DONNEES.products.find((p) => p.key === item.product.key) : null;
-    document.title = `${item.title} · Curation AI`;
+    document.title = `${item.title} · Orbyt`;
     const versions = produit ? produit.versions : [];
     const stables = versions.filter((v) => !v.is_prerelease);
     const pre = versions.filter((v) => v.is_prerelease);
@@ -1326,7 +1326,7 @@
       h('div', null, h(niveau, null, titre), texteEtat ? h('p', null, texteEtat) : null, action || null));
   }
   function vueEtats() {
-    document.title = 'États · Curation AI';
+    document.title = 'États · Orbyt';
     const n = DONNEES.news_items.length;
     return [
       h('h1', { class: 'titre-page' }, 'États de l’interface'),
@@ -1371,7 +1371,7 @@
         options.map(([valeur, nom]) => h('option', { value: valeur, selected: lirePref(cle, defaut) === valeur }, nom))));
   }
   function vueParametres() {
-    document.title = 'Paramètres · Curation AI';
+    document.title = 'Paramètres · Orbyt';
     return [
       h('h1', { class: 'titre-page' }, 'Paramètres'),
       h('section', { class: 'section', 'aria-labelledby': 'p-affichage' },

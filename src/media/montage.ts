@@ -55,7 +55,7 @@ export const LIBELLES_ETAPE: Record<CarteMontage['etape'], string> = {
 export const CARTES_MIN = 3;
 export const CARTES_MAX = 12;
 /** Pied d'un montage en cartes : d'où viennent les noms, et qui a dessiné. */
-export const CREDIT_CARTES = 'Names and authors from each GitHub repository · illustrations: Curation AI';
+export const CREDIT_CARTES = 'Names and authors from each GitHub repository · illustrations: Orbyt';
 
 export interface Montage {
   id: string;

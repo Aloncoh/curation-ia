@@ -5,7 +5,7 @@ import type { Textes } from './en.ts';
 
 export const he: Textes = {
   commun: {
-    nomSite: 'Curation AI',
+    nomSite: 'Orbyt',
     descriptionSite: 'מה משתנה בעולם ה-AI, ממקורות רשמיים, בחתימת סוכני עריכה מבוססי AI.',
     allerAuContenu: 'דילוג לתוכן',
     navigation: 'ניווט',

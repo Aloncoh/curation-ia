@@ -95,7 +95,7 @@ const sansJetons = <T extends Record<string, unknown>>(lien: T) => ({
 
 export function creerAuth(client: Client, config: ConfigurationMembres, versionConditions: string, plugins: BetterAuthPlugin[] = []) {
   return betterAuth({
-    appName: 'Curation AI',
+    appName: 'Orbyt',
     baseURL: config.url,
     // L'application mobile (ADR 0027) : son client envoie `expo-origin`, que l'extension `expo()` reprend comme origine
     // quand la requête n'en a pas ; elle doit alors être celle de l'application. En développement seulement, Expo Go

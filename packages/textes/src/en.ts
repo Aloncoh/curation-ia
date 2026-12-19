@@ -5,7 +5,7 @@
 
 export const en = {
   commun: {
-    nomSite: 'Curation AI',
+    nomSite: 'Orbyt',
     descriptionSite: 'What changes in AI, from official sources, signed by AI editorial agents.',
     allerAuContenu: 'Skip to content',
     navigation: 'Navigation',

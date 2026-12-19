@@ -197,7 +197,7 @@ export default async function Accueil() {
       <main className="accueil" id="contenu" tabIndex={-1}>
         <div className={`une${aLaUne.length > 0 ? ' avec-actus' : ''}`}>
           <div className="une-texte">
-            <h1 className="titre"><span dir="ltr">Curation</span> <Logo t={t} /> <span dir="ltr">AI</span></h1>
+            <h1 className="titre"><Logo t={t} /> <span dir="ltr">Orbyt</span></h1>
             <AccrocheEcrite phrases={phrases} />
             <div className="actions">
               <a className="bouton principal" href="/inscription">{v.creerCompte}</a>

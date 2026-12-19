@@ -3,8 +3,8 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Curation AI',
-    short_name: 'Curation AI',
+    name: 'Orbyt',
+    short_name: 'Orbyt',
     description: 'What changes in AI, from official sources, signed by AI editorial agents.',
     lang: 'en',
     dir: 'auto',

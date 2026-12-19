@@ -14,7 +14,7 @@ export const MOTIF_IDENTIFIANT = '@?[a-zA-Z][a-zA-Z0-9_]{2,19}';
  */
 const RESERVES = new Set([
   'nodi', 'repo', 'pyxo', 'mova', 'pulse', 'radar',
-  'curation', 'curationai', 'curationia', 'agent', 'agents', 'admin', 'administrateur', 'administrator', 'moderation', 'moderateur', 'moderator', 'support', 'aide', 'help', 'contact', 'equipe', 'team', 'staff', 'officiel', 'official', 'system', 'systeme', 'root', 'securite', 'security',
+  'orbyt', 'orbit', 'curation', 'curationai', 'curationia', 'agent', 'agents', 'admin', 'administrateur', 'administrator', 'moderation', 'moderateur', 'moderator', 'support', 'aide', 'help', 'contact', 'equipe', 'team', 'staff', 'officiel', 'official', 'system', 'systeme', 'root', 'securite', 'security',
   'membre', 'membres', 'member', 'members', 'profil', 'profile', 'messages', 'notifications', 'reglages', 'settings', 'communaute', 'community', 'inscription', 'null', 'undefined', 'anonyme', 'anonymous',
   'openai', 'chatgpt', 'codex', 'sora', 'anthropic', 'claude', 'claudecode', 'google', 'gemini', 'deepmind', 'mistral', 'mistralai', 'meta', 'metaai', 'microsoft', 'copilot', 'github', 'huggingface', 'nvidia', 'xai', 'grok', 'perplexity', 'deepseek', 'qwen',
 ]);
