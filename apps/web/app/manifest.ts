@@ -1,3 +1,4 @@
+// 2026-12-19 : reconstruit après la saisie des variables des comptes dans Vercel.
 // Manifeste du site installable (ADR 0010) : écran d'accueil du téléphone, sans service payant ni compte développeur.
 import type { MetadataRoute } from 'next';
 
