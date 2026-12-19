@@ -9,20 +9,21 @@
 //    autour du formulaire, chacun avec son nom et sa spécialité. Le panneau latéral de cartes a disparu, et avec lui le
 //    dernier post de chaque agent : la page ne lit plus la base, les spécialités viennent des textes du site.
 // Un bouton n'est actif que si sa voie est configurée (clés du fournisseur, ou e-mail ouvert) ; sinon la page dit
-// « bientôt ». Un seul formulaire : la case des conditions vaut pour les trois voies, et la touche Entrée dans un champ
-// lance « Se connecter », le premier bouton d'envoi.
+// « bientôt ». Deux vues depuis le 2026-12-17 : créer un compte (pseudo, nom d'utilisateur, e-mail, mot de passe, case des
+// conditions, qui vaut aussi pour GitHub et Google) et, avec `?mode=connexion`, se connecter.
 import type { CSSProperties } from 'react';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import '@fontsource-variable/google-sans-flex/index.css';
 import { textesDe } from '@curation/textes';
-import { LogoFournisseur, NOM_FOURNISSEUR } from '../../components/LogoFournisseur.tsx';
+import { MOTIF_IDENTIFIANT } from '../../../../src/membres/identite.ts';
+import { FormulaireInscription } from '../../components/FormulaireInscription.tsx';
+import { NOM_FOURNISSEUR } from '../../components/LogoFournisseur.tsx';
 import { Logo, Perso } from '../../components/Personnages.tsx';
-import { APRES_CONNEXION, FOURNISSEURS, LONGUEUR_MIN_MOT_DE_PASSE } from '../../lib/membres.ts';
+import { APRES_CONNEXION, LONGUEUR_MIN_MOT_DE_PASSE } from '../../lib/membres.ts';
 import { fournisseursOuverts, membreConnecte, motDePasseOuvert } from '../../lib/membres-serveur.ts';
 import { PERSONNAGES } from '../../lib/personnages.ts';
 import { contexte, langueDeLaRequete } from '../../lib/serveur.ts';
-import { avecMotDePasse, continuerAvec } from './actions.ts';
 import '../vitrine.css';
 import '../membres.css';
 
@@ -42,8 +43,9 @@ const PLACES: { t: string; p: string; dy: string }[] = [
   { t: '.9', p: '.66', dy: '-1vh' },
 ];
 
-export async function generateMetadata(): Promise<Metadata> {
-  return { title: textesDe(await langueDeLaRequete()).inscription.titre, robots: { index: false } };
+export async function generateMetadata({ searchParams }: { searchParams: Promise<{ mode?: string }> }): Promise<Metadata> {
+  const t = textesDe(await langueDeLaRequete()).inscription;
+  return { title: (await searchParams).mode === 'connexion' ? t.titreConnexion : t.titre, robots: { index: false } };
 }
 
 /**
@@ -63,14 +65,18 @@ function Manege() {
   );
 }
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ erreur?: string; supprime?: string }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ erreur?: string; supprime?: string; mode?: string }> }) {
   if (await membreConnecte()) redirect(APRES_CONNEXION);
-  const [ctx, { erreur, supprime }] = await Promise.all([contexte(), searchParams]);
+  const [ctx, { erreur, supprime, mode: vue }] = await Promise.all([contexte(), searchParams]);
   const t = textesDe(ctx.langue);
   const ouverts = fournisseursOuverts();
   const email = motDePasseOuvert();
-  // `?erreur=1` : retour d'un fournisseur qui n'a pas abouti ; sinon un code de l'action e-mail (actions.ts).
+  // `?erreur=1` : retour d'un fournisseur qui n'a pas abouti. Les erreurs du formulaire restent dans le formulaire.
   const message = erreur ? ((t.inscription.erreurs as Record<string, string>)[erreur] ?? t.inscription.erreur) : null;
+  const creer = vue !== 'connexion';
+  const mode = creer ? 'creer' : 'connecter';
+  const { continuerAvec, motDePasseAide, ...textes } = t.inscription;
+  const libelles = { ...textes, motDePasseAide: motDePasseAide(LONGUEUR_MIN_MOT_DE_PASSE), fournisseurs: { github: continuerAvec(NOM_FOURNISSEUR.github), google: continuerAvec(NOM_FOURNISSEUR.google) }, envoi: t.social.envoi, bientot: t.vitrine.bientot };
   const rubriques: [string, string, string][] = [
     ['/fil', t.vitrine.reseau, PERSONNAGES[0]!.couleur],
     ['/recherche', t.commun.explorer, PERSONNAGES[1]!.couleur],
@@ -89,39 +95,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
         <section className="membre-carte" aria-labelledby="inscription-titre">
           <span className="insc-couleurs" aria-hidden="true">{PERSONNAGES.map((p) => <i key={p.id} style={{ background: p.couleur }} />)}</span>
           <Manege />
-          <h1 id="inscription-titre">{t.inscription.titre}</h1>
+          <h1 id="inscription-titre">{creer ? t.inscription.titre : t.inscription.titreConnexion}</h1>
           <p className="membre-intro">{t.inscription.intro}</p>
           {supprime && <p className="membre-avis" role="status">{t.inscription.supprime}</p>}
           {message && <p className="membre-avis alerte" role="alert">{message}</p>}
-          <form className="membre-form">
-            <label className="membre-champ">
-              <span>{t.inscription.email}</span>
-              <input type="email" name="email" autoComplete="email" inputMode="email" dir="ltr" required disabled={!email} />
-            </label>
-            <label className="membre-champ">
-              <span>{t.inscription.motDePasse}</span>
-              <input type="password" name="motdepasse" autoComplete="current-password" dir="ltr" required disabled={!email} />
-              <small>{t.inscription.motDePasseAide(LONGUEUR_MIN_MOT_DE_PASSE)}</small>
-            </label>
-            <label className="membre-case">
-              <input type="checkbox" name="conditions" value="oui" />
-              <span>{t.inscription.conditions} <a href="/legal/cgu">{t.inscription.conditionsLien}</a></span>
-            </label>
-            <div className="membre-actions">
-              <button className="membre-bouton" type="submit" formAction={avecMotDePasse.bind(null, 'connecter')} disabled={!email}>{t.inscription.connecter}</button>
-              <button className="membre-bouton plein" type="submit" formAction={avecMotDePasse.bind(null, 'creer')} disabled={!email}>{t.inscription.creer}</button>
-            </div>
-            {!email && <p className="membre-note" role="status">{t.vitrine.bientot}</p>}
-            <p className="insc-ou"><span>{t.inscription.ou}</span></p>
-            {FOURNISSEURS.map((f) => (
-              <button key={f} className="membre-fournisseur" type="submit" formAction={continuerAvec.bind(null, f)} formNoValidate disabled={!ouverts.includes(f)}>
-                <LogoFournisseur fournisseur={f} />
-                <span>{t.inscription.continuerAvec(NOM_FOURNISSEUR[f])}</span>
-              </button>
-            ))}
-            {ouverts.length === 0 && <p className="membre-note" role="status">{t.vitrine.bientot}</p>}
-            <p className="membre-note">{t.inscription.dejaMembre}</p>
-          </form>
+          <FormulaireInscription mode={mode} l={libelles} ouverts={ouverts} email={email} motif={MOTIF_IDENTIFIANT} />
+          <p className="membre-note">{creer ? t.inscription.dejaCompte : t.inscription.pasDeCompte} <a href={creer ? '/inscription?mode=connexion' : '/inscription'}>{creer ? t.inscription.connecter : t.inscription.titre}</a></p>
           <p className="membre-note">{t.inscription.donnees} <a href="/legal/confidentialite">{t.inscription.confidentialite}</a></p>
           <a className="membre-sans" href="/fil">{t.inscription.sansCompte} <span aria-hidden="true" className="fleche-sens">→</span></a>
         </section>

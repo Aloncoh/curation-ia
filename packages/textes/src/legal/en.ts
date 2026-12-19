@@ -181,6 +181,10 @@ export const legalEn: TextesLegaux = {
             ],
           },
           {
+            titre: 'Accounts',
+            blocs: ['Accounts are open to all ages. If the law in your country requires the agreement of a parent or legal guardian (in France, under 15), create your account with that agreement.', 'A parent or legal guardian can ask for a child’s account to be deleted, using the contact given in the legal notice.'],
+          },
+          {
             titre: 'Prohibited uses',
             blocs: [
               {

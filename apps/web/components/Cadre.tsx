@@ -7,9 +7,13 @@ import type { CSSProperties, ReactNode } from 'react';
 import '@fontsource-variable/recursive/full.css';
 import '@fontsource-variable/google-sans-flex/index.css';
 import { LANGUES, NOMS_LANGUES, sensDe, textesDe, type Langue } from '@curation/textes';
+import { conversationsNonLues } from '../../../src/membres/messages.ts';
+import { bases, messagerieOuverte } from '../lib/messagerie.ts';
 import { choisirLangue } from '../app/actions.ts';
-import { membreDuCadre } from '../lib/membres-serveur.ts';
+import { membreDuCadre, socialOuvert } from '../lib/membres-serveur.ts';
+import { ID_CONFIG_SOCIAL } from './magasin-social.ts';
 import { PERSONNAGES } from '../lib/personnages.ts';
+import { base } from '../lib/serveur.ts';
 import { BoutonSuivre } from './Gouts.tsx';
 import { Icone, type NomIcone } from './Icone.tsx';
 import { PastilleNotifications } from './Notifications.tsx';
@@ -20,8 +24,9 @@ import '../app/vitrine.css';
 import '../app/actus.css';
 import '../app/gouts.css';
 import '../app/sombre.css';
+import '../app/social.css';
 
-export type Rubrique = 'accueil' | 'explorer' | 'recherche' | 'notifications' | 'messages' | 'reels' | 'videos' | 'comptes' | 'profil' | 'reglages' | null;
+export type Rubrique = 'accueil' | 'explorer' | 'recherche' | 'notifications' | 'messages' | 'reels' | 'videos' | 'comptes' | 'communaute' | 'profil' | 'reglages' | null;
 
 type Style = CSSProperties & Record<`--${string}`, string>;
 
@@ -40,16 +45,23 @@ export async function Cadre({ langue, rubrique, requete = '', large = false, chi
   const t = textesDe(langue);
   // Membre connecté (ADR 0022) : `null` tant que la connexion n'est pas configurée ou sans cookie de session.
   const membre = await membreDuCadre();
+  // Messages privés non lus (ADR 0028). Une lecture manquée ne doit pas empêcher la page de s'afficher.
+  const nonLus = membre && messagerieOuverte() ? await bases().then((b) => conversationsNonLues(b, membre.id)).catch(() => 0) : 0;
+  // Activité des membres (ADR 0026) : mode et libellés posés une fois dans la page pour les composants du navigateur.
+  // Rien n'est posé tant que les comptes sont fermés : ces composants gardent alors leur état d'avant.
+  const social = socialOuvert() ? JSON.stringify({ mode: membre ? 'membre' : 'visiteur', l: t.social }).replace(/</g, '\\u003c') : null;
   const lien = (href: string, nom: NomIcone, libelle: string, cle: Rubrique) => (
     <a key={href} className="ligne" href={href} aria-current={rubrique === cle ? 'page' : undefined}>
       <span className="icone-rond"><Icone nom={nom} taille={20} /></span>
       <b>{libelle}</b>
       {/* Nouveautés des agents et entreprises suivis (2026-12-06) : comptées dans le navigateur, sans compte. */}
       {cle === 'notifications' && <PastilleNotifications langue={langue} />}
+      {cle === 'messages' && nonLus > 0 && <span className="pastille">{nonLus}</span>}
     </a>
   );
   return (
     <div className="vitrine cadre-vivant">
+      {social && <script type="application/json" id={ID_CONFIG_SOCIAL} dangerouslySetInnerHTML={{ __html: social }} />}
       <div className="cadre-app">
         <aside className="cote" aria-label={t.commun.navigation}>
           <a className="marque-app" href="/" aria-label={`${t.commun.nomSite}, ${t.vitrine.titre}`}>
@@ -61,6 +73,7 @@ export async function Cadre({ langue, rubrique, requete = '', large = false, chi
             {lien('/notifications', 'notifications', t.commun.notifications, 'notifications')}
             {lien('/messages', 'messages', t.commun.messages, 'messages')}
             {lien('/videos', 'reels', t.videos.titre, 'videos')}
+            {social && lien('/communaute', 'comptes', t.social.communaute, 'communaute')}
             {lien('/profil', 'profil', t.commun.profil, 'profil')}
           </nav>
           <nav className="liste bas" aria-label={t.reglages.titre}>
@@ -75,8 +88,8 @@ export async function Cadre({ langue, rubrique, requete = '', large = false, chi
             {membre ? (
               <>
                 <h2 dir="auto">{membre.nom}</h2>
-                <p>{t.membre.aVenir}</p>
-                <a className="cadre-compte" href="/profil">{t.membre.titre}</a>
+                <p>{t.social.communauteTexte}</p>
+                <a className="cadre-compte" href="/communaute/ecrire">{t.social.ecrire}</a>
               </>
             ) : (
               <>

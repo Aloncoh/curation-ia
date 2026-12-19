@@ -4,6 +4,9 @@
 import { useEffect, useState } from 'react';
 import { AimerGarder, type LibellesGouts } from './Gouts.tsx';
 import { Icone } from './Icone.tsx';
+import { partagerLien } from './partage.ts';
+import { Commentaires } from './Social.tsx';
+import { useEtat, useSocial } from './magasin-social.ts';
 
 export interface LibellesActions {
   actions: string;
@@ -33,6 +36,10 @@ export function ActionsDuPost({ id, lien, libelles, pageSources = null, gouts = 
     return () => clearTimeout(minuteur);
   }, [note]);
   const [commentaires, setCommentaires] = useState(false);
+  // Comptes ouverts (ADR 0026) : commentaires réels de la publication, et leur nombre dès qu'il y en a un.
+  const social = useSocial();
+  const cible = gouts ? `p:${gouts.id}` : null;
+  const etat = useEtat(social.mode === 'ferme' ? null : cible);
   const [panneau, setPanneau] = useState(false);
   const [partage, setPartage] = useState<'rien' | 'copie' | 'manuel'>('rien');
   const [adresse, setAdresse] = useState(lien);
@@ -52,14 +59,9 @@ export function ActionsDuPost({ id, lien, libelles, pageSources = null, gouts = 
   }, [partage]);
 
   async function partager() {
-    const complete = new URL(lien, window.location.href).href;
-    setAdresse(complete);
-    try {
-      await navigator.clipboard.writeText(complete);
-      setPartage('copie');
-    } catch {
-      setPartage('manuel');
-    }
+    const r = await partagerLien(lien);
+    setAdresse(r.adresse);
+    setPartage(r.etat === 'partage' ? 'rien' : r.etat);
   }
 
   const libelleCommentaires = commentaires ? libelles.masquerCommentaires : libelles.afficherCommentaires;
@@ -68,6 +70,7 @@ export function ActionsDuPost({ id, lien, libelles, pageSources = null, gouts = 
       <div className="post-actions" role="group" aria-label={libelles.actions}>
         <button type="button" className="act-commenter" aria-expanded={commentaires} aria-controls={`${id}-commentaires`} aria-label={libelleCommentaires} title={libelleCommentaires} onClick={() => setCommentaires((x) => !x)}>
           <Icone nom="commenter" taille={19} />
+          {etat && etat.commentaires > 0 ? <span className="soc-compte">{etat.commentaires}</span> : null}
         </button>
         {gouts && <AimerGarder id={gouts.id} compte={gouts.compte} sujet={gouts.sujet} l={gouts.l} annoncer={setNote} />}
         <button type="button" className="act-partager" aria-label={libelles.partager} title={libelles.partager} onClick={partager}>
@@ -81,8 +84,7 @@ export function ActionsDuPost({ id, lien, libelles, pageSources = null, gouts = 
         </div>
       )}
       <div className="commentaires" id={`${id}-commentaires`} hidden={!commentaires}>
-        <p className="vide">{libelles.aucunCommentaire}</p>
-        <p className="discret">{libelles.commentairesFermes}</p>
+        {cible ? <Commentaires cible={cible} ouvert={commentaires} repli={{ aucun: libelles.aucunCommentaire, ferme: libelles.commentairesFermes }} /> : <><p className="vide">{libelles.aucunCommentaire}</p><p className="discret">{libelles.commentairesFermes}</p></>}
       </div>
       <p className="post-mention">
         {libelles.mentionIA}

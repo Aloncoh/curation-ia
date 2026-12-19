@@ -6,6 +6,8 @@
 import { useEffect, useState } from 'react';
 import { AimerGarder } from './Gouts.tsx';
 import { Icone } from './Icone.tsx';
+import { Commentaires } from './Social.tsx';
+import { useEtat, useSocial } from './magasin-social.ts';
 
 export interface LibellesBarre {
   actions: string;
@@ -24,6 +26,9 @@ export interface LibellesBarre {
 export function BarreActions({ id, compte, sujet, lien, titre, l }: { id: number; compte: string; sujet: string | null; lien: string; titre: string; l: LibellesBarre }) {
   const [message, setMessage] = useState<string | null>(null);
   const [commentaires, setCommentaires] = useState(false);
+  // Comptes ouverts (ADR 0026) : commentaires réels et leur nombre ; sinon l'état vide d'avant.
+  const social = useSocial();
+  const etat = useEtat(social.mode === 'ferme' ? null : `p:${id}`);
   useEffect(() => {
     if (!message) return;
     const m = setTimeout(() => setMessage(null), 2600);
@@ -48,6 +53,7 @@ export function BarreActions({ id, compte, sujet, lien, titre, l }: { id: number
       <div className="ba-boutons" role="group" aria-label={l.actions}>
         <button type="button" aria-label={l.commenter} aria-expanded={commentaires} onClick={() => setCommentaires((x) => !x)}>
           <Icone nom="commenter" taille={18} /><span>{l.commenter}</span>
+          {etat && etat.commentaires > 0 ? <span className="soc-compte">{etat.commentaires}</span> : null}
         </button>
         <AimerGarder id={id} compte={compte} sujet={sujet} l={{ jaime: l.jaime, enregistrer: l.enregistrer, surCetAppareil: l.surCetAppareil }} annoncer={setMessage} texte />
         <button type="button" aria-label={l.partager} onClick={partager}>
@@ -56,8 +62,7 @@ export function BarreActions({ id, compte, sujet, lien, titre, l }: { id: number
       </div>
       {commentaires && (
         <div className="ba-commentaires">
-          <p>{l.aucunCommentaire}</p>
-          <p className="discret">{l.avecCompte}</p>
+          <Commentaires cible={`p:${id}`} ouvert repli={{ aucun: l.aucunCommentaire, ferme: l.avecCompte }} />
         </div>
       )}
       <p className="ba-message" aria-live="polite">{message}</p>

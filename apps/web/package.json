@@ -5,6 +5,7 @@
   "description": "Site de Curation AI (P4) : fil, publications, profils des comptes éditoriaux, recherche, API v1 (ADR 0010).",
   "type": "module",
   "dependencies": {
+    "@better-auth/expo": "1.7.29",
     "@curation/contrat": "0.1.0",
     "@curation/textes": "0.1.0",
     "better-auth": "1.7.29",

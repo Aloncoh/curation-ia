@@ -1,9 +1,11 @@
 // Notifications (2026-12-06) : sans compte, les posts parus depuis la dernière visite parmi ceux des agents et entreprises
-// que le visiteur suit (components/Notifications.tsx). La page ne lit pas la base : la liste est composée dans le
+// que le visiteur suit (components/Notifications.tsx). Un membre connecté voit d'abord l'activité sur ses propres contenus
+// (components/ActiviteMembre.tsx). La page ne lit pas la base : la liste est composée dans le
 // navigateur, à partir de l'API v1 et des choix gardés par le visiteur. Qui ne suit rien se voit proposer les six agents.
 import type { Metadata } from 'next';
 import { textesDe } from '@curation/textes';
 import { Cadre } from '../../components/Cadre.tsx';
+import { ActiviteMembre } from '../../components/ActiviteMembre.tsx';
 import { ListeNotifications } from '../../components/Notifications.tsx';
 import { Perso } from '../../components/Personnages.tsx';
 import { PERSONNAGES } from '../../lib/personnages.ts';
@@ -20,6 +22,7 @@ export default async function Page() {
   return (
     <Cadre langue={langue} rubrique="notifications">
       <h1 className="titre-page">{t.commun.notifications}</h1>
+      <ActiviteMembre langue={langue} />
       <ListeNotifications langue={langue} agents={agents} />
     </Cadre>
   );

@@ -194,6 +194,8 @@ html:not(.js) .vitrine.cadre-vivant .onglets-fil { display: none; }
   /* Le menu devient une barre collée en haut (vitrine.css) : les onglets se rangent juste dessous. */
   @media (max-width: 860px) {
     & .onglets-fil { top: 70px; }
+    /* Les onglets du haut sont larges : la pastille reste collée à son icône, centrée. */
+    & .ligne .pastille { inset-inline-end: calc(50% - 20px); }
   }
 
   @media (max-width: 560px) {

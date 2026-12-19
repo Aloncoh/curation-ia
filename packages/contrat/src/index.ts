@@ -240,3 +240,111 @@ export type ResumeFaceAFace = z.infer<typeof ResumeFaceAFace>;
 
 export const ReponseFacesAFace = z.object({ paires: z.array(ResumeFaceAFace) });
 export type ReponseFacesAFace = z.infer<typeof ReponseFacesAFace>;
+
+// ─── Activité des membres : /api/v1/social (ADR 0026), lue aussi par l'application mobile (ADR 0027) ──────────────────
+// Les comptes fermés répondent 404 `{ erreur: { code: 'ferme' } }` ; les refus ont la forme `ErreurSociale`.
+
+export const ErreurSociale = z.object({
+  erreur: z.object({ code: z.enum(['ferme', 'origine', 'connexion', 'invalide', 'introuvable', 'interdit', 'trop_vite', 'pris', 'interne']), message: z.string() }),
+});
+export type ErreurSociale = z.infer<typeof ErreurSociale>;
+
+/** `p:<id>` : publication des agents ; `m:<id>` : post de membre. */
+export const Cible = z.string().regex(/^[pm]:[1-9]\d{0,9}$/);
+
+/** Compteurs réels, partis de zéro, et état du lecteur. */
+export const EtatCible = z.object({ likes: z.number().int().nonnegative(), commentaires: z.number().int().nonnegative(), aime: z.boolean(), enregistre: z.boolean() });
+export type EtatCible = z.infer<typeof EtatCible>;
+export const ReponseEtats = z.object({ connecte: z.boolean(), etats: z.record(z.string(), EtatCible) });
+export const ReponseReaction = z.object({ actif: z.boolean(), likes: z.number().int().nonnegative() });
+
+/** `identifiant` : nom d'utilisateur (2026-12-17) ; absent des réponses d'un site plus ancien. */
+const AuteurMembre = z.object({ id: z.string(), nom: z.string(), image: z.string().nullable(), identifiant: z.string().nullable().optional() });
+
+export const Commentaire = z.object({
+  id: z.number().int().positive(),
+  cible: Cible,
+  parent: z.number().int().positive().nullable(),
+  texte: z.string(),
+  le: z.string(),
+  auteur: AuteurMembre,
+  aMoi: z.boolean(),
+});
+export type Commentaire = z.infer<typeof Commentaire>;
+export const ReponseCommentaires = z.object({ connecte: z.boolean(), commentaires: z.array(Commentaire) });
+export const ReponseCommentaire = z.object({ commentaire: Commentaire });
+
+export const GenreDePost = z.enum(['decouverte', 'projet', 'test']);
+export type GenreDePost = z.infer<typeof GenreDePost>;
+/** Post de membre : contribution humaine, jamais une analyse de la plateforme. */
+export const PostDeMembre = z.object({
+  id: z.number().int().positive(),
+  cible: Cible,
+  genre: GenreDePost,
+  titre: z.string(),
+  texte: z.string(),
+  lien: z.string(),
+  le: z.string(),
+  auteur: AuteurMembre,
+  aMoi: z.boolean(),
+});
+export type PostDeMembre = z.infer<typeof PostDeMembre>;
+export const ReponsePostsDeMembres = z.object({ connecte: z.boolean(), posts: z.array(PostDeMembre) });
+export const ReponsePostDeMembre = z.object({ post: PostDeMembre });
+
+export const ReponseFait = z.object({ fait: z.literal(true) });
+
+/** Le membre connecté et les méthodes de connexion ouvertes sur le site. */
+export const ReponseMoi = z.object({
+  connecte: z.boolean(),
+  membre: z
+    .object({
+      id: z.string(),
+      nom: z.string(),
+      email: z.string(),
+      image: z.string().nullable(),
+      depuis: z.string(),
+      bio: z.string(),
+      identifiant: z.string().nullable().optional(),
+      messagesFermes: z.boolean().optional(),
+      fournisseurs: z.array(z.enum(['github', 'google'])),
+    })
+    .nullable(),
+  inscription: z.object({ motDePasse: z.boolean(), fournisseurs: z.array(z.enum(['github', 'google'])) }),
+});
+export type ReponseMoi = z.infer<typeof ReponseMoi>;
+export const ReponseProfilEnregistre = z.object({ nom: z.string(), bio: z.string(), identifiant: z.string().nullable().optional() });
+
+export const ReponseEnregistres = z.object({ connecte: z.boolean(), enregistres: z.array(z.object({ cible: Cible, titre: z.string() })) });
+export type ReponseEnregistres = z.infer<typeof ReponseEnregistres>;
+
+/** Ce que d'autres membres ont fait sur les contenus du lecteur, et les décisions de modération qui le concernent. */
+export const NotificationMembre = z.object({
+  cle: z.string(),
+  type: z.enum(['commentaire', 'reponse', 'jaime', 'masque']),
+  le: z.string(),
+  lue: z.boolean(),
+  nom: z.string().nullable(),
+  nombre: z.number().int().positive(),
+  extrait: z.string(),
+  motif: z.string().nullable(),
+  cible: Cible.nullable(),
+});
+export type NotificationMembre = z.infer<typeof NotificationMembre>;
+export const ReponseNotifications = z.object({ connecte: z.boolean(), nonLues: z.number().int().nonnegative(), notifications: z.array(NotificationMembre) });
+export type ReponseNotifications = z.infer<typeof ReponseNotifications>;
+
+// ─── Messages privés (ADR 0028) : visibles des deux membres de la conversation, de personne d'autre ───────────────────
+
+/** `recue` : demande reçue, à accepter ou refuser ; `envoyee` : demande envoyée, sans réponse ; `ouverte` : acceptée. */
+export const EtatConversation = z.enum(['recue', 'envoyee', 'ouverte']);
+export type EtatConversation = z.infer<typeof EtatConversation>;
+export const Conversation = z.object({ id: z.number().int().positive(), avec: AuteurMembre, etat: EtatConversation, extrait: z.string(), deMoi: z.boolean(), le: z.string(), nonLus: z.number().int().nonnegative() });
+export type Conversation = z.infer<typeof Conversation>;
+export const MessagePrive = z.object({ id: z.number().int().positive(), texte: z.string(), etat: z.enum(['visible', 'masque', 'supprime']), le: z.string(), deMoi: z.boolean() });
+export type MessagePrive = z.infer<typeof MessagePrive>;
+export const ReponseConversations = z.object({ connecte: z.boolean(), nonLus: z.number().int().nonnegative(), conversations: z.array(Conversation) });
+export type ReponseConversations = z.infer<typeof ReponseConversations>;
+/** `id` et `etat` sont `null` tant qu'aucun message n'a été échangé. `peutEcrire` est faux quand un envoi serait refusé. */
+export const ReponseFilPrive = z.object({ id: z.number().int().positive().nullable(), avec: AuteurMembre, etat: EtatConversation.nullable(), peutEcrire: z.boolean(), messages: z.array(MessagePrive) });
+export type ReponseFilPrive = z.infer<typeof ReponseFilPrive>;

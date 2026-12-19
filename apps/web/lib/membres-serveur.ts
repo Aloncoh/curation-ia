@@ -52,10 +52,21 @@ async function sessionLue() {
   return lue ? { a, entetes, user: lue.user } : null;
 }
 
-/** Ce que le cadre du réseau montre d'un membre connecté : son nom et son avatar, rien de plus. */
-export async function membreDuCadre(): Promise<{ nom: string; image: string | null } | null> {
+/** Vrai quand les comptes sont ouverts sur ce site : l'activité des membres (ADR 0026) n'est lue que dans ce cas. */
+export const socialOuvert = (): boolean => authMembres() !== null;
+
+export interface MembreDeSession { id: string; nom: string; image: string | null; email: string; emailVerifie: boolean }
+
+/** Le membre de la session, pour les actions (« J'aime », commentaire, post) ; `null` sans session. */
+export async function membreDeSession(): Promise<MembreDeSession | null> {
   const s = await sessionLue();
-  return s ? { nom: s.user.name, image: s.user.image ?? null } : null;
+  return s ? { id: s.user.id, nom: s.user.name, image: s.user.image ?? null, email: s.user.email, emailVerifie: s.user.emailVerified === true } : null;
+}
+
+/** Ce que le cadre du réseau montre d'un membre connecté : son nom et son avatar ; `id` sert à compter ses messages non lus. */
+export async function membreDuCadre(): Promise<{ id: string; nom: string; image: string | null } | null> {
+  const s = await sessionLue();
+  return s ? { id: s.user.id, nom: s.user.name, image: s.user.image ?? null } : null;
 }
 
 /** Le membre connecté avec ses liens de connexion, pour sa page de profil ; `null` sans session. */

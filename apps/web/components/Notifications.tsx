@@ -10,6 +10,7 @@ import { textesDe } from '@curation/textes';
 import { dateCourte } from '../lib/format.ts';
 import { MAX_NOUVEAUTES, THEMES, aChoisi, marquerVu, nouveautes, type Raison } from '../lib/gouts.ts';
 import { PERSONNAGES } from '../lib/personnages.ts';
+import { useActiviteNonLue } from './ActiviteMembre.tsx';
 import { ChoixGouts, type AgentDuFil } from './FilVivant.tsx';
 import { changerGouts, useGouts } from './magasin-gouts.ts';
 
@@ -30,7 +31,7 @@ function lireRecents(langue: Langue): Promise<Publication[]> {
   return lecture;
 }
 
-/** Nombre de nouveautés, dans le lien « Notifications » du menu ; rien tant qu'il n'y en a pas. */
+/** Nombre de nouveautés (posts suivis, et activité reçue par un membre connecté), dans le lien « Notifications » du menu. */
 export function PastilleNotifications({ langue }: { langue: Langue }) {
   const g = useGouts();
   const pret = aChoisi(g);
@@ -41,7 +42,8 @@ export function PastilleNotifications({ langue }: { langue: Langue }) {
     lireRecents(langue).then((p) => { if (actuel) setRecents(p); }, () => { /* pas de pastille sans lecture */ });
     return () => { actuel = false; };
   }, [pret, recents, langue]);
-  const n = pret && recents ? nouveautes(recents, g).length : 0;
+  const activite = useActiviteNonLue();
+  const n = (pret && recents ? nouveautes(recents, g).length : 0) + activite;
   if (n === 0) return null;
   return (
     <span className="pastille">

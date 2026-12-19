@@ -182,6 +182,10 @@ export const legalFr: TextesLegaux = {
             ],
           },
           {
+            titre: 'Comptes',
+            blocs: ['Les comptes sont ouverts à tout âge. Si la loi de votre pays exige l’accord d’un parent ou d’un responsable légal (en France, avant 15 ans), créez votre compte avec cet accord.', 'Un parent ou un responsable légal peut demander la suppression du compte d’un enfant par le contact indiqué dans les mentions légales.'],
+          },
+          {
             titre: 'Usages interdits',
             blocs: [
               {

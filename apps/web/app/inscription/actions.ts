@@ -9,6 +9,10 @@ import { LEGAL_MIS_A_JOUR } from '@curation/textes';
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { APRES_CONNEXION, COOKIE_CONDITIONS, DUREE_CONDITIONS_S, EN_CAS_D_ERREUR, estFournisseur } from '../../lib/membres.ts';
+import { choisirIdentifiant, identifiantLibre, identifiantValide } from '../../../../src/membres/identite.ts';
+import { ActionRefusee } from '../../../../src/membres/social.ts';
+import { base } from '../../lib/serveur.ts';
+import { nomAffiche } from '../../lib/social-requete.ts';
 import { authMembres, fournisseursOuverts, motDePasseOuvert } from '../../lib/membres-serveur.ts';
 
 /**
@@ -43,27 +47,50 @@ function codeDErreur(e: unknown): string {
   return 'echec';
 }
 
-/** E-mail et mot de passe : `creer` crée le compte (case des conditions exigée), tout autre mode connecte. */
-export async function avecMotDePasse(mode: string, donnees: FormData): Promise<void> {
-  const auth = authMembres();
-  if (!auth || !motDePasseOuvert()) redirect('/inscription?erreur=echec');
-  const email = String(donnees.get('email') ?? '').trim();
-  const motDePasse = String(donnees.get('motdepasse') ?? '');
-  if (!email || !motDePasse) redirect('/inscription?erreur=identifiants');
+export type EtatInscription = { erreur: string; saisie: { pseudo: string; identifiant: string; email: string; conditions: boolean } } | null;
 
+/**
+ * E-mail et mot de passe. `creer` crée le compte, avec pseudo et nom d'utilisateur (case des conditions exigée) ; tout
+ * autre mode connecte. Une erreur rend ce qui a été écrit, jamais le mot de passe ; rien ne passe par l'adresse de la page.
+ */
+export async function avecMotDePasse(mode: string, _avant: EtatInscription, donnees: FormData): Promise<EtatInscription> {
+  const lire = (cle: string) => { const v = donnees.get(cle); return typeof v === 'string' ? v.slice(0, 300) : ''; };
+  const saisie = { pseudo: lire('pseudo'), identifiant: lire('identifiant'), email: lire('email').trim(), conditions: donnees.get('conditions') === 'oui' };
+  const refuser = (erreur: string): EtatInscription => ({ erreur, saisie });
+  const auth = authMembres();
+  if (!auth || !motDePasseOuvert()) return refuser('echec');
+  const motDePasse = String(donnees.get('motdepasse') ?? '');
+  if (!saisie.email || !motDePasse) return refuser('identifiants');
+  const email = saisie.email;
   const entetes = await headers();
-  let erreur: string | null;
-  if (mode === 'creer') {
-    if (donnees.get('conditions') !== 'oui') redirect('/inscription?erreur=conditions');
-    // La case vient d'être cochée dans ce même envoi : on le dit à la bibliothèque comme le ferait le cookie posé pour
-    // GitHub et Google. Le nom affiché part de l'adresse ; il sera modifiable quand les profils ouvriront.
-    const avecConditions = new Headers(entetes);
-    avecConditions.set('cookie', [entetes.get('cookie'), `${COOKIE_CONDITIONS}=${LEGAL_MIS_A_JOUR}`].filter(Boolean).join('; '));
-    erreur = await auth.api
-      .signUpEmail({ body: { name: email.split('@')[0] || email, email, password: motDePasse }, headers: avecConditions })
-      .then(() => null, codeDErreur);
-  } else {
-    erreur = await auth.api.signInEmail({ body: { email, password: motDePasse }, headers: entetes }).then(() => null, codeDErreur);
+
+  if (mode !== 'creer') {
+    const erreur = await auth.api.signInEmail({ body: { email, password: motDePasse }, headers: entetes }).then(() => null, codeDErreur);
+    if (erreur) return refuser(erreur);
+    redirect(APRES_CONNEXION);
   }
-  redirect(erreur ? `/inscription?erreur=${erreur}` : APRES_CONNEXION);
+
+  const nom = nomAffiche(saisie.pseudo);
+  if (!nom) return refuser('pseudo');
+  let identifiant: string;
+  try {
+    identifiant = identifiantValide(saisie.identifiant);
+  } catch (e) {
+    return refuser(e instanceof ActionRefusee && e.code === 'pris' ? 'pris' : 'identifiant');
+  }
+  if (!saisie.conditions) return refuser('conditions');
+  if (!(await identifiantLibre(base(), identifiant))) return refuser('pris');
+  // La case vient d'être cochée dans ce même envoi : on le dit à la bibliothèque comme le ferait le cookie posé pour
+  // GitHub et Google.
+  const avecConditions = new Headers(entetes);
+  avecConditions.set('cookie', [entetes.get('cookie'), `${COOKIE_CONDITIONS}=${LEGAL_MIS_A_JOUR}`].filter(Boolean).join('; '));
+  let membreId: string;
+  try {
+    membreId = (await auth.api.signUpEmail({ body: { name: nom, email, password: motDePasse }, headers: avecConditions })).user.id;
+  } catch (e) {
+    return refuser(codeDErreur(e));
+  }
+  // Nom pris entre-temps : le compte existe, la page de profil demande d'en choisir un autre.
+  const choisi = await choisirIdentifiant(base(), membreId, identifiant, new Date().toISOString()).then(() => true, () => false);
+  redirect(choisi ? APRES_CONNEXION : `${APRES_CONNEXION}?profil=pris`);
 }

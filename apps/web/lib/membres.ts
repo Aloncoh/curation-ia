@@ -11,6 +11,7 @@
 //    et le navigateur ne sont jamais écrits en base ;
 //  - aucune télémétrie.
 import type { Client } from '@libsql/client';
+import { expo } from '@better-auth/expo';
 import { betterAuth, type BetterAuthPlugin } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { drizzle } from 'drizzle-orm/libsql';
@@ -22,6 +23,13 @@ export const estFournisseur = (x: unknown): x is Fournisseur => typeof x === 'st
 
 /** Cookie posé quand la case des conditions est cochée ; sa valeur est la version des pages légales acceptée. */
 export const COOKIE_CONDITIONS = 'curation_conditions';
+/**
+ * Même valeur, envoyée par l'application mobile quand la case des conditions est cochée sur son écran d'inscription :
+ * elle n'a pas de cookie de page à poser (ADR 0027).
+ */
+export const ENTETE_CONDITIONS = 'curation-conditions';
+/** Schéma de l'application mobile (apps/mobile/app.json) : son client de connexion se présente avec cette origine. */
+export const ORIGINE_APPLICATION = 'curationai://';
 /** Durée de ce cookie : le temps d'aller chez le fournisseur et d'en revenir. */
 export const DUREE_CONDITIONS_S = 10 * 60;
 export const APRES_CONNEXION = '/profil';
@@ -89,6 +97,10 @@ export function creerAuth(client: Client, config: ConfigurationMembres, versionC
   return betterAuth({
     appName: 'Curation AI',
     baseURL: config.url,
+    // L'application mobile (ADR 0027) : son client envoie `expo-origin`, que l'extension `expo()` reprend comme origine
+    // quand la requête n'en a pas ; elle doit alors être celle de l'application. En développement seulement, Expo Go
+    // se présente avec `exp://` suivi de l'adresse du poste.
+    trustedOrigins: [ORIGINE_APPLICATION, ...(process.env.NODE_ENV === 'development' ? ['exp://**'] : [])],
     secret: config.secret,
     telemetry: { enabled: false },
     database: drizzleAdapter(drizzle(client, { schema: tables }), {
@@ -115,13 +127,16 @@ export function creerAuth(client: Client, config: ConfigurationMembres, versionC
       storeStateStrategy: 'cookie',
       updateAccountOnSignIn: false,
     },
-    advanced: { cookiePrefix: 'curation' },
+    // Contrôle d'origine toujours actif : c'est déjà la valeur hors tests, mais la bibliothèque le coupe d'office
+    // pendant les tests ; l'écrire le garde vérifié par eux (tests/membres.test.ts).
+    advanced: { cookiePrefix: 'curation', disableOriginCheck: false },
     databaseHooks: {
       user: {
         create: {
           // Pas de compte sans conditions acceptées à l'instant : rendre `false` annule la création.
           before: async (membre, contexte) => {
-            if (contexte?.getCookie(COOKIE_CONDITIONS) !== versionConditions) return false;
+            const acceptees = contexte?.getCookie(COOKIE_CONDITIONS) ?? contexte?.headers?.get(ENTETE_CONDITIONS) ?? null;
+            if (acceptees !== versionConditions) return false;
             return { data: { ...membre, termsAcceptedAt: new Date(), termsVersion: versionConditions } };
           },
         },
@@ -146,7 +161,7 @@ export function creerAuth(client: Client, config: ConfigurationMembres, versionC
         update: { before: async (lien) => ({ data: sansJetons(lien) }) },
       },
     },
-    plugins,
+    plugins: [expo(), ...plugins],
   });
 }
 
