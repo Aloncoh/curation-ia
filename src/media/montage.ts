@@ -3,7 +3,7 @@
 import { MENTION_ILLUSTRATION } from '../analysis/publication.ts';
 import { COMPTES_MONTAGE, FEUILLE_DE_STYLE, FORMAT, type Compte } from './style.ts';
 
-export const GABARITS = ['photo_titre', 'fenetre_annotee', 'detourage_titre', 'avant_apres', 'loupe', 'terminal_annote', 'fiches', 'etapes', 'selection'] as const;
+export const GABARITS = ['photo_titre', 'fenetre_annotee', 'detourage_titre', 'avant_apres', 'loupe', 'terminal_annote', 'fiches', 'etapes', 'selection', 'photo_pleine', 'classement', 'duel'] as const;
 export type Gabarit = (typeof GABARITS)[number];
 
 export interface ImageMontage {
@@ -57,6 +57,38 @@ export const CARTES_MAX = 12;
 /** Pied d'un montage en cartes : d'où viennent les noms, et qui a dessiné. */
 export const CREDIT_CARTES = 'Names and authors from each GitHub repository · illustrations: Orbyt';
 
+/**
+ * Barre d'un classement (2026-12-20, demande de l'utilisateur : graphiques de comparaison). La valeur est celle publiée par
+ * l'auteur de la mesure, jamais mesurée par nous ; `logo` : adresse `data:` du logo de l'éditeur, ou null (monogramme).
+ */
+export interface BarreMontage {
+  nom: string;
+  editeur: string;
+  valeur: number;
+  logo: string | null;
+}
+
+/** Face-à-face : deux modèles, et une à quatre lignes de valeurs citées. `meilleur` : le côté mis en avant, ou null. */
+export interface DuelMontage {
+  a: { nom: string; editeur: string; logo: string | null };
+  b: { nom: string; editeur: string; logo: string | null };
+  lignes: { libelle: string; a: string; b: string; meilleur: 'a' | 'b' | null }[];
+}
+
+/** Couleur de barre par éditeur ; un éditeur inconnu prend le violet du projet. */
+export const COULEURS_EDITEUR: Record<string, string> = {
+  anthropic: '#c4785c', openai: '#1d1b23', google: '#4f9d55', meta: '#2f7fe0', mistral: '#f08a1c', xai: '#5b5b66', deepseek: '#4d6bfe', microsoft: '#0f8fd6', nvidia: '#76b900',
+};
+export const couleurEditeur = (editeur: string) => COULEURS_EDITEUR[editeur.toLowerCase()] ?? '#7a5cf0';
+export const BARRES_MIN = 3;
+export const BARRES_MAX = 10;
+export const LONGUEUR_MAX_NOM_BARRE = 34;
+export const LIGNES_DUEL_MAX = 4;
+export const LONGUEUR_MAX_VALEUR_DUEL = 14;
+export const LONGUEUR_MAX_LIBELLE_DUEL = 34;
+/** Crédit obligatoire d'un classement tiré d'Artificial Analysis (attribution exigée par leur API, lue le 2026-12-20). */
+export const CREDIT_ARTIFICIAL_ANALYSIS = 'Source: Artificial Analysis';
+
 export interface Montage {
   id: string;
   gabarit: Gabarit;
@@ -79,6 +111,12 @@ export interface Montage {
   cartes?: CarteMontage[];
   /** Mascotte de l'agent (adresse `data:`), dessinée dans chaque carte. */
   mascotte?: string;
+  /** Gabarit `classement` : 3 à 10 barres, de la plus haute à la plus basse. */
+  barres?: BarreMontage[];
+  /** Gabarit `classement` : nom exact de la mesure et de sa version, tel que son auteur le donne. */
+  mesure?: string;
+  /** Gabarit `duel`. */
+  duel?: DuelMontage;
   source: string;
   mention: string;
 }
@@ -116,6 +154,8 @@ export function tailleTitre(texte: string, gabarit?: Gabarit): number {
   if (gabarit === 'etapes') return Math.min(taille, n > 64 ? 64 : 92);
   // Une grille d'aperçus occupe presque toute la planche : le titre tient sur deux lignes au plus.
   if (gabarit === 'selection') return Math.min(taille, n > 40 ? 64 : 80);
+  if (gabarit === 'classement' || gabarit === 'duel') return Math.min(taille, n > 40 ? 64 : 80);
+  if (gabarit === 'photo_pleine') return Math.min(taille, n > 64 ? 72 : 104);
   return gabarit && ['fenetre_annotee', 'loupe', 'avant_apres'].includes(gabarit) ? Math.min(taille, 92) : taille;
 }
 
@@ -124,7 +164,7 @@ const enPourcentage = (v: number) => Number.isFinite(v) && v >= 0 && v <= 100;
 /** Défauts qui interdisent un montage : ils se contrôlent avant tout rendu. */
 export function defautsMontage(m: Montage): string[] {
   const defauts: string[] = [];
-  const avecImage = m.gabarit !== 'terminal_annote' && m.gabarit !== 'fiches' && m.gabarit !== 'etapes' && m.gabarit !== 'selection';
+  const avecImage = !['terminal_annote', 'fiches', 'etapes', 'selection', 'classement', 'duel'].includes(m.gabarit);
   if (!/^[a-z0-9-]+$/.test(m.id)) defauts.push('identifiant_invalide');
   if (!COMPTES_MONTAGE.includes(m.compte)) defauts.push('compte_inconnu');
   if (m.titre.trim().length === 0 || m.titre.length > LONGUEUR_MAX_TITRE) defauts.push('titre_hors_limites');
@@ -159,6 +199,28 @@ export function defautsMontage(m: Montage): string[] {
     if (a.some((x) => x.alt.trim().length === 0)) defauts.push('texte_alternatif_absent');
     if (!m.source.includes(CREDIT_APERCUS)) defauts.push('credit_absent');
   } else if ((m.apercus ?? []).length > 0) defauts.push('apercus_hors_gabarit');
+  const logoLocal = (l: string | null) => l === null || l.startsWith('data:image/');
+  if (m.gabarit === 'classement') {
+    const b = m.barres ?? [];
+    if (b.length < BARRES_MIN || b.length > BARRES_MAX) defauts.push('barres_hors_limites');
+    if (b.some((x) => x.nom.trim().length === 0 || x.nom.length > LONGUEUR_MAX_NOM_BARRE || x.editeur.trim().length === 0)) defauts.push('nom_barre_hors_limites');
+    if (b.some((x) => !Number.isFinite(x.valeur) || x.valeur < 0) || b.every((x) => x.valeur === 0)) defauts.push('valeur_invalide');
+    if (b.some((x, i) => i > 0 && x.valeur > b[i - 1]!.valeur)) defauts.push('barres_non_triees');
+    if (b.some((x) => !logoLocal(x.logo))) defauts.push('image_non_locale');
+    // Un chiffre sans sa mesure ni sa date de relevé ne dit rien : les deux sont exigés.
+    if (!m.mesure?.trim()) defauts.push('mesure_absente');
+    if (!m.surtitre?.trim()) defauts.push('releve_absent');
+  } else if ((m.barres ?? []).length > 0) defauts.push('barres_hors_gabarit');
+  if (m.gabarit === 'duel') {
+    const d = m.duel;
+    if (!d || [d.a, d.b].some((c) => c.nom.trim().length === 0 || c.nom.length > LONGUEUR_MAX_NOM_BARRE || c.editeur.trim().length === 0)) defauts.push('duel_incomplet');
+    else {
+      if (d.lignes.length === 0 || d.lignes.length > LIGNES_DUEL_MAX) defauts.push('lignes_duel_hors_limites');
+      if (d.lignes.some((l) => l.libelle.trim().length === 0 || l.libelle.length > LONGUEUR_MAX_LIBELLE_DUEL || [l.a, l.b].some((v) => v.trim().length === 0 || v.length > LONGUEUR_MAX_VALEUR_DUEL))) defauts.push('valeur_duel_hors_limites');
+      if (![d.a.logo, d.b.logo].every(logoLocal)) defauts.push('image_non_locale');
+    }
+    if (!m.surtitre?.trim()) defauts.push('releve_absent');
+  } else if (m.duel) defauts.push('duel_hors_gabarit');
   for (const image of [m.image, m.apres]) {
     if (image && !image.src.startsWith('data:image/')) defauts.push('image_non_locale');
     if (image && image.alt.trim().length === 0) defauts.push('texte_alternatif_absent');
@@ -246,9 +308,36 @@ function cartesHtml(m: Montage): string {
     .join('')}</ul>`;
 }
 
+const monogramme = (nom: string) => echapper(nom.trim().slice(0, 1).toUpperCase());
+const logoHtml = (c: { editeur: string; logo: string | null }) => `<span class="logo-editeur">${c.logo ? `<img src="${echapper(c.logo)}" alt="">` : monogramme(c.editeur)}</span>`;
+
+/** Barres horizontales : la première est la référence de largeur ; la valeur s'écrit dans la barre. */
+function classementHtml(m: Montage): string {
+  const b = m.barres ?? [];
+  const max = Math.max(...b.map((x) => x.valeur), 1);
+  return `<div class="heros classement" data-nombre="${b.length}"><p class="mesure">${echapper(m.mesure ?? '')}</p><ol class="barres">${b
+    .map((x, i) => `<li class="barre${i === 0 ? ' tete-de-liste' : ''}" style="--c:${couleurEditeur(x.editeur)}">${logoHtml(x)}<span class="nom-barre">${echapper(x.nom)}</span><span class="piste"><span class="plein-barre" style="width:${Math.max(14, Math.round((x.valeur / max) * 1000) / 10)}%"><b>${echapper(String(x.valeur))}</b></span></span></li>`)
+    .join('')}</ol></div>`;
+}
+
+function duelHtml(m: Montage): string {
+  const d = m.duel!;
+  const camp = (c: DuelMontage['a'], cote: string) => `<div class="camp ${cote}" style="--c:${couleurEditeur(c.editeur)}">${logoHtml(c)}<span class="nom-duel">${echapper(c.nom)}</span></div>`;
+  return `<div class="heros duel"><div class="camps">${camp(d.a, 'gauche')}<span class="vs" aria-hidden="true">VS</span>${camp(d.b, 'droite')}</div><ol class="lignes-duel">${d.lignes
+    .map((l) => `<li class="ligne-duel"><span class="valeur-duel${l.meilleur === 'a' ? ' gagne' : ''}">${echapper(l.a)}</span><span class="libelle-duel">${echapper(l.libelle)}</span><span class="valeur-duel${l.meilleur === 'b' ? ' gagne' : ''}">${echapper(l.b)}</span></li>`)
+    .join('')}</ol></div>`;
+}
+
 function heros(m: Montage): string {
   const annotations = m.etiquettes.length > 0 ? `${fils(m.etiquettes)}${etiquettesHtml(m.etiquettes)}${pile(m.etiquettes)}` : '';
   switch (m.gabarit) {
+    case 'photo_pleine':
+      // La photo occupe toute la planche ; le titre s'écrit dessus, sur un voile sombre qui garantit le contraste.
+      return `<div class="heros plein">${img(m.image!)}</div>`;
+    case 'classement':
+      return classementHtml(m);
+    case 'duel':
+      return duelHtml(m);
     case 'photo_titre':
       return `<div class="heros photo">${img(m.image!)}</div>`;
     case 'fenetre_annotee':
@@ -331,7 +420,9 @@ export const texteAlternatif = (m: Montage) =>
     ...(m.gabarit === 'etapes' ? m.etapes.map((e, i) => `Étape ${i + 1} : ${e}`) : []),
     ...(m.gabarit === 'selection' ? (m.apercus ?? []).map((x) => x.alt) : []),
     ...(m.gabarit === 'selection' ? (m.cartes ?? []).map((x) => `${LIBELLES_ETAPE[x.etape]} : ${x.nom}, par ${x.auteur}`) : []),
-    ...(m.gabarit === 'photo_titre' ? [] : m.etiquettes.map((e) => e.texte)),
+    ...(m.gabarit === 'classement' ? [m.mesure, ...(m.barres ?? []).map((x) => `${x.nom} (${x.editeur}) : ${x.valeur}`)] : []),
+    ...(m.gabarit === 'duel' && m.duel ? [`${m.duel.a.nom} face à ${m.duel.b.nom}`, ...m.duel.lignes.map((l) => `${l.libelle} : ${l.a} contre ${l.b}`)] : []),
+    ...(m.gabarit === 'photo_titre' || m.gabarit === 'photo_pleine' ? [] : m.etiquettes.map((e) => e.texte)),
   ]
     .filter(Boolean)
     .join('. ');

@@ -4,6 +4,8 @@
 import type { Client } from '@libsql/client';
 import type { ElementFiche, Fiche, SectionFiche } from '../../../packages/contrat/src/index.ts';
 import { champsDeLaFiche, partieServable, type Champ } from '../../traduction/champs.ts';
+import { phraseValeurCitee } from '../../comparaisons/artificial-analysis.ts';
+import { lireValeursCitees } from '../../comparaisons/valeurs.ts';
 import { lienSur, lireTraductions, publicationParId, type Contexte } from './publications.ts';
 
 type IdSection = SectionFiche['id'];
@@ -68,7 +70,17 @@ export async function ficheParId(ctx: Contexte, id: number): Promise<Fiche | nul
   const champs = champsDeLaFiche(publication.nature, contenu);
   const traduction = (await lireTraductions(ctx.client, ctx.langue, [publication.revision_id])).get(publication.revision_id);
   const traduite = ctx.langue !== 'en' && traduction !== undefined && partieServable(champs, traduction.champs, traduction.ecarts);
-  const original = sectionsDe(champs, {}, contenu);
+  // Valeur citée d'un tiers (2026-12-20) : ajoutée aux résultats rapportés, en anglais, avec son auteur ; le crédit exigé
+  // figure dans la phrase. Elle ne vient pas de la source du post : elle garde sa propre date de relevé.
+  const citee = (await lireValeursCitees(ctx.client))[String(id)];
+  const avecValeur = (sections: SectionFiche[]): SectionFiche[] => {
+    if (!citee) return sections;
+    const element: ElementFiche = { cle: 'valeur_citee', titre: citee.auteur, texte: phraseValeurCitee(citee), complement: null };
+    return sections.some((s) => s.id === 'attributions')
+      ? sections.map((s) => (s.id === 'attributions' ? { ...s, elements: [...s.elements, element] } : s))
+      : [...sections, { id: 'attributions', elements: [element] }];
+  };
+  const original = avecValeur(sectionsDe(champs, {}, contenu));
   const depot = objet(contenu.etat_depot);
   const revisions = await ctx.client.execute({ sql: 'select seq, created_at from post_revision where post_id = ? order by seq desc', args: [id] });
   const versionCible = chaine(contenu.version_cible);
@@ -76,7 +88,7 @@ export async function ficheParId(ctx: Contexte, id: number): Promise<Fiche | nul
     publication,
     langue: traduite ? ctx.langue : 'en',
     traduction: traduite ? { langue: ctx.langue, origine: traduction!.origine, modele: traduction!.modele, cree_le: traduction!.cree_le } : null,
-    sections: traduite ? sectionsDe(champs, traduction!.champs, contenu) : original,
+    sections: traduite ? avecValeur(sectionsDe(champs, traduction!.champs, contenu)) : original,
     original: traduite ? original : null,
     commande: publication.nature === 'ressource' ? chaine(objet(contenu.demarrage).commande) : null,
     // La licence compte pour une ressource : celle du dépôt, sinon la licence propre citée (section « Licence ») ; sans

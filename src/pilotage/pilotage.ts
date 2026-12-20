@@ -13,7 +13,7 @@ import { jourParis } from '../ressources/planification.ts';
 import { SOURCES } from '../sources.ts';
 
 export interface Etape {
-  nom: 'collecte' | 'approfondissement' | 'brouillons' | 'controles' | 'planification' | 'decouverte' | 'redaction_decouvertes' | 'traduction' | 'videos' | 'publication';
+  nom: 'collecte' | 'approfondissement' | 'brouillons' | 'controles' | 'planification' | 'decouverte' | 'redaction_decouvertes' | 'traduction' | 'videos' | 'valeurs_citees' | 'publication';
   script: string;
   args: string[];
   /** Variables exigées : sans elles, l'étape est sautée (étapes payantes). */
@@ -48,6 +48,9 @@ export const ETAPES: readonly Etape[] = [
   { nom: 'traduction', script: 'src/cli/traduire.ts', args: ['--confirmer'], exige: ['CURATION_MODELE', CLE_DU_MODELE, 'CURATION_MAX_TRADUCTIONS', 'CURATION_PLAFOND_EXECUTION_USD', 'CURATION_PLAFOND_TOTAL_USD', 'CURATION_PLAFOND_JOUR_USD'], payante: true },
   // Vidéo de la source rattachée aux posts récents (décision de l'utilisateur du 2026-11-10), avant leur publication.
   { nom: 'videos', script: 'src/cli/videos.ts', args: ['--confirmer'] },
+  // Notes d'Artificial Analysis citées dans la fiche des posts de modèles (2026-12-20) : gratuit, deux requêtes au plus,
+  // deux fois par jour (quota : 100 par 24 h) ; sautée tant que l'utilisateur n'a pas saisi la clé.
+  { nom: 'valeurs_citees', script: 'src/cli/valeurs-citees.ts', args: [], exige: ['ARTIFICIAL_ANALYSIS_API_KEY'], cadenceMinutes: 720 },
   { nom: 'publication', script: 'src/cli/publier.ts', args: ['--confirmer'] },
 ];
 

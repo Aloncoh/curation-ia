@@ -71,6 +71,37 @@ export const montagesDeBase = (): Montage[] => {
   ];
 };
 
+/**
+ * Démonstrations des comparaisons (2026-12-20) : valeurs d'exemple, annoncées comme telles sur l'image, et modèles fictifs.
+ * Aucun vrai score n'y figure : les vrais viendront de l'API de l'auteur de la mesure, avec son crédit.
+ */
+const EDITEURS_EXEMPLE = ['Anthropic', 'OpenAI', 'Google', 'Anthropic', 'Google', 'Mistral', 'OpenAI', 'Meta'];
+const logoEditeur = (editeur: string) => imageLocale(`apps/web/public/logos/${editeur.toLowerCase()}.svg`);
+export const montagesComparaison = (): Montage[] => [
+  base('exemple-gemini-4-carbon', {
+    id: 'demonstration-photo-pleine', gabarit: 'photo_pleine',
+    titre: texte('exemple-gemini-4-carbon', 0),
+    image: imageGoogle('maquette/medias/google-campus.jpg', 'Vue du campus Googleplex'),
+  }),
+  projet({
+    id: 'demonstration-classement', gabarit: 'classement', compte: 'nodi', titre: 'How a ranking looks in the feed', surtitre: 'Sample values, not real scores',
+    mesure: 'Sample index · made-up values',
+    barres: [62, 61, 59, 55, 55, 54, 52, 47].map((valeur, i) => ({ nom: `Sample model ${String.fromCharCode(65 + i)}`, editeur: EDITEURS_EXEMPLE[i]!, valeur, logo: logoEditeur(EDITEURS_EXEMPLE[i]!) })),
+  }),
+  projet({
+    id: 'demonstration-duel', gabarit: 'duel', compte: 'nodi', titre: 'Two models, side by side', surtitre: 'Sample values, not real scores',
+    duel: {
+      a: { nom: 'Sample model A', editeur: 'Anthropic', logo: logoEditeur('Anthropic') },
+      b: { nom: 'Sample model B', editeur: 'OpenAI', logo: logoEditeur('OpenAI') },
+      lignes: [
+        { libelle: 'Sample index', a: '62', b: '61', meilleur: 'a' },
+        { libelle: 'Price per 1M tokens', a: '$12', b: '$9', meilleur: 'b' },
+        { libelle: 'Tokens per second', a: '84', b: '110', meilleur: 'b' },
+      ],
+    },
+  }),
+];
+
 export const montagesDerives = (): Montage[] => [
   projet({
     id: 'demonstration-avant-apres', gabarit: 'avant_apres', compte: 'pulse', titre: 'The same story, composed for the feed',

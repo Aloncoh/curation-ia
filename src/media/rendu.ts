@@ -11,7 +11,7 @@ import { FORMAT } from './style.ts';
 
 // Chemin calculé, pas `new URL(gabarit, import.meta.url)` : le site (Turbopack) tenterait de résoudre le gabarit.
 const racine = (chemin: string) => join(dirname(fileURLToPath(import.meta.url)), '..', '..', chemin);
-const TYPES: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp' };
+const TYPES: Record<string, string> = { svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp' };
 
 /** Image locale en adresse `data:` : le rendu ne dépend d'aucune ressource distante. */
 export function imageLocale(chemin: string): string {
@@ -25,6 +25,7 @@ const police = (famille: string, fichier: string, poids: string) =>
 
 const polices = () => [
   police('Recursive', 'node_modules/@fontsource-variable/recursive/files/recursive-latin-full-normal.woff2', '300 1000'),
+  police('Inter', 'node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2', '100 900'),
   police('Atkinson', 'node_modules/@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2', '200 800'),
 ].join('');
 
@@ -49,6 +50,8 @@ export interface ControleMiseEnPage {
   fiches_hors_zone: boolean;
   /** Gabarit `etapes` : une case ou une flèche sort de la zone entre le titre et le pied. */
   etapes_hors_zone: boolean;
+  /** Gabarits `classement` et `duel` : une barre, une carte ou une ligne sort de la zone entre le titre et le pied. */
+  comparaison_hors_zone?: boolean;
   /** Gabarit `selection` : un aperçu sort de la zone entre le titre et le pied, ou son cadre est trop petit pour se lire. */
   apercus_hors_zone?: boolean;
   /** Le surtitre passe à la ligne : l'en-tête n'a plus sa hauteur d'une ligne. */
@@ -67,9 +70,10 @@ const mesurer = (page: Page): Promise<ControleMiseEnPage> =>
     const titre = document.querySelector<HTMLElement>('.titre')!;
     const basTitre = titre.getBoundingClientRect().bottom;
     const secants = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-    const textes = [...document.querySelectorAll<HTMLElement>('.etiquette, .fiche, .papier, .etape, .nom-site')];
+    const textes = [...document.querySelectorAll<HTMLElement>('.etiquette, .fiche, .papier, .etape, .nom-site, .mesure, .valeur-duel')];
     const fiches = [...document.querySelectorAll('.fiche')].map((f) => f.getBoundingClientRect());
     const etapes = [...document.querySelectorAll('.etape, .fleche')].map((f) => f.getBoundingClientRect());
+    const comparaisons = [...document.querySelectorAll('.barres, .barre, .camp, .lignes-duel, .ligne-duel, .nom-barre, .nom-duel')].map((f) => f.getBoundingClientRect());
     const apercus = [...document.querySelectorAll('.apercu')].map((f) => f.getBoundingClientRect());
     const cadres = [...document.querySelectorAll('.apercu .cadre')].map((f) => f.getBoundingClientRect());
     const surtitre = document.querySelector<HTMLElement>('.surtitre');
@@ -84,6 +88,7 @@ const mesurer = (page: Page): Promise<ControleMiseEnPage> =>
       etiquette_sur_commande: etiquettes.some((e) => commandes.some((c) => secants(e, c))),
       fiches_hors_zone: fiches.some(hors),
       etapes_hors_zone: etapes.some(hors),
+      comparaison_hors_zone: comparaisons.some((b) => b.left < 0 || b.right > largeur + 12 || b.top < basTitre - 4 || b.bottom > pied.top),
       apercus_hors_zone: apercus.some(hors) || cadres.some((c) => c.height < 160 || c.width < 300),
       surtitre_coupe: surtitre !== null && surtitre.getBoundingClientRect().height > parseFloat(getComputedStyle(surtitre).lineHeight) * 1.5,
       image_illisible: [...document.images].some((i) => i.naturalWidth === 0),
@@ -101,6 +106,7 @@ export const defautsMiseEnPage = (c: ControleMiseEnPage): string[] => [
   ...(c.etiquette_sur_commande ? ['etiquette_sur_commande'] : []),
   ...(c.fiches_hors_zone ? ['fiches_hors_zone'] : []),
   ...(c.etapes_hors_zone ? ['etapes_hors_zone'] : []),
+  ...(c.comparaison_hors_zone ? ['comparaison_hors_zone'] : []),
   ...(c.apercus_hors_zone ? ['apercus_hors_zone'] : []),
   ...(c.surtitre_coupe ? ['surtitre_coupe'] : []),
   ...(c.image_illisible ? ['image_illisible'] : []),

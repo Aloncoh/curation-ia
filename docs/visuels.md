@@ -21,6 +21,9 @@ Format maître : 1080 × 1350 (4:5), recommandé par Reddit pour ses annonces du
 | `detourage_titre` | un produit ou un objet qui sort du cadre | image détourée autorisée |
 | `terminal_annote` | une commande citée | aucun : reconstitution étiquetée |
 | `fiches` | deux ou trois repères cités | aucun : cas par défaut sans média |
+| `photo_pleine` (2026-12-20) | une annonce lue au premier coup d'œil : la photo couvre l'image, le titre est écrit dessus | photo autorisée |
+| `classement` (2026-12-20) | comparer 3 à 10 modèles sur une mesure publiée par un tiers | aucun : barres dessinées par nous |
+| `duel` (2026-12-20) | deux modèles face à face, une à quatre valeurs citées | aucun |
 
 La signature graphique vient de la mascotte en peluche : le feutre en fond et des étiquettes cousues, reliées par un fil à ce qu'elles montrent.
 
@@ -31,6 +34,17 @@ La signature graphique vient de la mascotte en peluche : le feutre en fond et de
 - **Mention** « Illustration — ne prouve pas le fonctionnement » sur chaque montage, crédit exigé par l'éditeur au pied.
 - **Refus automatique** : texte qui déborde, étiquettes qui se chevauchent, fiches hors zone, image distante ou illisible, crédit ou texte alternatif manquant, mention inexacte. L'image n'est pas produite.
 - **Pas de faux** : aucune interface recréée pour faire croire à une capture. Une commande reconstituée le dit sur l'image.
+- **Titre sur la photo** (`photo_pleine`, demande de l'utilisateur du 2026-12-20) : seule exception au « jamais de fond sombre » ; un voile sombre sous le titre blanc garantit le contraste, quelle que soit la photo.
+- **Comparaisons** (`classement`, `duel`) : les chiffres sont ceux de l'auteur de la mesure, jamais mesurés par nous. L'image porte le nom exact de la mesure, la date du relevé (surtitre) et le crédit de l'auteur au pied ; sans l'un des trois, elle est refusée. Barres triées, à la couleur de l'éditeur ; aucun graphique d'un tiers n'est recopié ni capturé.
+- **Artificial Analysis** (documentation de l'API et « Data Platform Terms » v1.1 du 19 août 2026, lues en entier le 2026-12-20 ; ces conditions couvrent le palier gratuit) :
+  - Technique : `GET https://artificialanalysis.ai/api/v2/language/models/free`, en-tête `x-api-key`, 100 requêtes par fenêtre de 24 h, indice v5.1. Code : `src/comparaisons/artificial-analysis.ts`, essai : `npm run comparaisons -- <dossier>`.
+  - Permis à tous les paliers (§2.3) : usage interne ; partage public de graphiques avec le logo d'Artificial Analysis visible (§5.1) ; brèves citations de valeurs isolées avec « Source: Artificial Analysis (artificialanalysis.ai) » et un lien, **sans** reproduire les données sous forme structurée ou en tableau.
+  - Réservé aux paliers payants : données dans des livrables externes et « données dérivées » diffusées à l'extérieur.
+  - Interdit : fichiers de données brutes redistribués ou intégrés à un produit (§2.4) ; produit dont l'objet principal est le classement ou la comparaison de modèles (§2.5) ; valeurs modifiées, ou sélection trompeuse (§3) ; données servant à entraîner ou améliorer un système d'IA (§2.6 d). Responsabilité non plafonnée en cas de manquement (§10.3).
+  - **Conséquence, à trancher par l'utilisateur** : un classement de huit valeurs ou un face-à-face en lignes, dessinés par nous et publiés, ne sont pas clairement couverts par le palier gratuit (ils reproduisent des valeurs sous forme structurée). Sûr sans rien demander : usage interne, et une valeur citée dans un post avec le crédit et le lien. Pour publier les graphiques : accord écrit d'Artificial Analysis ou palier payant. Tant que ce n'est pas tranché, rien n'est publié.
+  - **Décision de l'utilisateur (2026-12-20) : « Citer une valeur »**. Un post cite au plus une valeur isolée (nom exact du modèle chez Artificial Analysis, mesure et version, date du relevé, crédit, lien) — fonction `valeurCitee`. Les gabarits `classement` et `duel` restent pour l'usage interne et pour des mesures dont l'auteur autorise la reprise. Pas encore branché sur les posts.
+  - Par prudence, la réponse de l'API n'est ni enregistrée ni transmise au modèle de rédaction.
+- **Police** (2026-12-20, demande de l'utilisateur : l'ancienne faisait « trop brouillon ») : Inter partout (SIL OFL 1.1, paquet `@fontsource-variable/inter` 5.3.2), la plus proche de la police du système employée par le fil ; elle est embarquée dans l'image, donc le rendu est le même sur toute machine. Seul le terminal reconstitué garde une chasse fixe. Les images déjà publiées gardent l'ancienne police tant qu'elles ne sont pas régénérées.
 - **Annotation sans repérage** : sans humain ni modèle de vision, les étiquettes s'empilent sans fil, car le code ne sait pas où se trouve l'élément dans l'image.
 
 ## 4. Droits par éditeur

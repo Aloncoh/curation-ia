@@ -38,6 +38,8 @@ jobs:
       # Jeton intégré de l'exécution (lecture seule, permissions ci-dessus), envoyé seulement à api.github.com : 1 000
       # requêtes par heure au lieu de 60, recherche 30 par minute au lieu de 10 (documentation GitHub, 2026-11-10).
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Clé gratuite d'Artificial Analysis (2026-12-20), saisie par l'utilisateur ; absente : l'étape des valeurs citées est sautée.
+      ARTIFICIAL_ANALYSIS_API_KEY: ${{ secrets.ARTIFICIAL_ANALYSIS_API_KEY }}
       # Adresse de contact exigée par la SEC pour déclarer le client EDGAR (2026-11-05) ; absente : sources EDGAR différées.
       CURATION_CONTACT_SEC: ${{ secrets.CURATION_CONTACT_SEC }}
       # DeepSeek Flash (ADR 0009). Le 2026-11-14, l'utilisateur garde DeepSeek (« On change rien ») : le passage à

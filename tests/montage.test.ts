@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { composerMontage, defautsMontage, GABARITS, htmlMontage, LONGUEUR_MAX_ETIQUETTE, tailleTitre, texteAlternatif, type Montage } from '../src/media/montage.ts';
-import { montagesDeBase, montagesDerives } from '../src/media/demonstrations.ts';
+import { montagesComparaison, montagesDeBase, montagesDerives } from '../src/media/demonstrations.ts';
 import { defautsMiseEnPage } from '../src/media/rendu.ts';
 
 const IMAGE = { src: 'data:image/png;base64,AAAA', alt: 'Une capture', origine: 'editeur' as const, credit: 'Crédit' };
@@ -10,6 +10,8 @@ const montage = (m: Partial<Montage> = {}): Montage => ({
 });
 const html = (m: Montage) => htmlMontage(m, { avatar: 'data:image/png;base64,BBBB', polices: '', nomCompte: 'Repo' });
 const etiquette = { texte: 'Nouveau bouton', x: 10, y: 10, ancre: { x: 50, y: 50 } };
+const BARRES = [{ nom: 'Model A', editeur: 'Anthropic', valeur: 62, logo: null }, { nom: 'Model B', editeur: 'OpenAI', valeur: 61, logo: 'data:image/svg+xml;base64,AAAA' }, { nom: 'Model C', editeur: 'Google', valeur: 59, logo: null }];
+const DUEL = { a: { nom: 'Model A', editeur: 'Anthropic', logo: null }, b: { nom: 'Model B', editeur: 'OpenAI', logo: null }, lignes: [{ libelle: 'Sample index', a: '62', b: '61', meilleur: 'a' as const }] };
 const COMPLET: Record<(typeof GABARITS)[number], Partial<Montage>> = {
   photo_titre: {}, fenetre_annotee: {}, detourage_titre: {}, avant_apres: { apres: IMAGE }, loupe: { loupe: { x: 50, y: 50, zoom: 2 } }, terminal_annote: { image: null, lignes: ['acme run'], surtitre: 'Reconstructed from the quoted command' }, fiches: { image: null, etiquettes: [{ texte: 'Un repère', x: 4, y: 52, ancre: null }] },
   etapes: { image: null, etapes: ['Installer le skill', 'Lancer la commande'], surtitre: 'Getting started, per the documentation' },
@@ -18,6 +20,9 @@ const COMPLET: Record<(typeof GABARITS)[number], Partial<Montage>> = {
     apercus: ['Alpha', 'Beta', 'Gamma', 'Delta'].map((nom) => ({ src: 'data:image/jpeg;base64,AAAA', nom, alt: `Page d’accueil de ${nom}` })),
     source: 'Screenshots of the cited sites, © their owners · captured 2 November 2026',
   },
+  photo_pleine: {},
+  classement: { image: null, surtitre: 'As of 20 December 2026', mesure: 'Sample index v1', barres: BARRES },
+  duel: { image: null, surtitre: 'As of 20 December 2026', duel: DUEL },
 };
 
 describe('contrôle d’un montage avant rendu', () => {
@@ -165,9 +170,48 @@ describe('choix de la composition, sans modèle', () => {
   });
 });
 
+describe('comparaisons : classement et face-à-face (2026-12-20)', () => {
+  const classement = (m: Partial<Montage> = {}) => montage({ gabarit: 'classement', ...COMPLET.classement, ...m });
+  const duel = (m: Partial<Montage> = {}) => montage({ gabarit: 'duel', ...COMPLET.duel, ...m });
+  it('un classement exige 3 à 10 barres triées, nommées, chiffrées, avec la mesure et la date du relevé', () => {
+    expect(defautsMontage(classement({ barres: BARRES.slice(0, 2) }))).toContain('barres_hors_limites');
+    expect(defautsMontage(classement({ barres: [...BARRES].reverse() }))).toContain('barres_non_triees');
+    expect(defautsMontage(classement({ barres: BARRES.map((b) => ({ ...b, valeur: Number.NaN })) }))).toContain('valeur_invalide');
+    expect(defautsMontage(classement({ barres: BARRES.map((b) => ({ ...b, nom: ' ' })) }))).toContain('nom_barre_hors_limites');
+    expect(defautsMontage(classement({ mesure: ' ' }))).toContain('mesure_absente');
+    expect(defautsMontage(classement({ surtitre: null }))).toContain('releve_absent');
+    expect(defautsMontage(classement({ barres: BARRES.map((b) => ({ ...b, logo: 'https://exemple.test/logo.svg' })) }))).toContain('image_non_locale');
+    expect(defautsMontage(montage({ barres: BARRES }))).toContain('barres_hors_gabarit');
+  });
+  it('un face-à-face exige deux modèles nommés, une à quatre lignes courtes et la date du relevé', () => {
+    expect(defautsMontage(duel({ duel: undefined }))).toContain('duel_incomplet');
+    expect(defautsMontage(duel({ duel: { ...DUEL, lignes: [] } }))).toContain('lignes_duel_hors_limites');
+    expect(defautsMontage(duel({ duel: { ...DUEL, lignes: [{ ...DUEL.lignes[0]!, a: 'x'.repeat(15) }] } }))).toContain('valeur_duel_hors_limites');
+    expect(defautsMontage(duel({ surtitre: null }))).toContain('releve_absent');
+    expect(defautsMontage(montage({ duel: DUEL }))).toContain('duel_hors_gabarit');
+  });
+  it('le classement écrit la mesure, chaque nom et chaque valeur ; la plus haute barre fait toute la largeur', () => {
+    const h = html(classement());
+    expect(h).toContain('Sample index v1');
+    expect(h).toContain('style="width:100%"><b>62</b>');
+    expect(h).toMatch(/Model C<\/span>.*width:95\.2%/);
+    expect(texteAlternatif(classement())).toContain('Model B (OpenAI) : 61');
+  });
+  it('un nom collecté reste du texte, et le côté mis en avant est le seul entouré', () => {
+    const h = html(duel({ duel: { ...DUEL, a: { ...DUEL.a, nom: '<b>A</b>' } } }));
+    expect(h).toContain('&lt;b&gt;A&lt;/b&gt;');
+    expect(h.match(/valeur-duel gagne/g)).toHaveLength(1);
+    expect(texteAlternatif(duel())).toContain('Sample index : 62 contre 61');
+  });
+  it('le titre s’écrit sur la photo dans le gabarit photo_pleine, sans étiquette dans le texte alternatif', () => {
+    expect(html(montage({ gabarit: 'photo_pleine' }))).toContain('data-gabarit="photo_pleine"');
+    expect(html(montage({ gabarit: 'photo_pleine' }))).toContain('class="heros plein"');
+  });
+});
+
 describe('montages de démonstration', () => {
   it('sont tous signalés comme exemples et passent les contrôles', () => {
-    for (const m of [...montagesDeBase(), ...montagesDerives()]) {
+    for (const m of [...montagesDeBase(), ...montagesComparaison(), ...montagesDerives()]) {
       expect(m.source).toMatch(/^Example · /);
       expect(defautsMontage(m)).toEqual([]);
     }
@@ -186,6 +230,7 @@ describe('contrôle de la mise en page rendue', () => {
     [{ etiquette_sur_commande: true }, 'etiquette_sur_commande'],
     [{ fiches_hors_zone: true }, 'fiches_hors_zone'],
     [{ etapes_hors_zone: true }, 'etapes_hors_zone'],
+    [{ comparaison_hors_zone: true }, 'comparaison_hors_zone'],
     [{ surtitre_coupe: true }, 'surtitre_coupe'],
     [{ image_illisible: true }, 'image_illisible'],
     [{ image_sur_titre: true }, 'image_sur_titre'],

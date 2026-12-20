@@ -14,7 +14,7 @@ beforeEach(async () => {
 });
 afterEach(() => t.cleanup());
 
-const PLAFONDS = { CURATION_MODELE: 'deepseek-flash', DEEPSEEK_API_KEY: 'cle-de-test', CURATION_MAX_ACTUALITES: '20', CURATION_MAX_TRADUCTIONS: '40', CURATION_MAX_DECOUVERTES: '3', CURATION_PLAFOND_EXECUTION_USD: '0.05', CURATION_PLAFOND_TOTAL_USD: '3.99', CURATION_PLAFOND_JOUR_USD: '0.20' };
+const PLAFONDS = { CURATION_MODELE: 'deepseek-flash', DEEPSEEK_API_KEY: 'cle-de-test', ARTIFICIAL_ANALYSIS_API_KEY: 'cle-de-test', CURATION_MAX_ACTUALITES: '20', CURATION_MAX_TRADUCTIONS: '40', CURATION_MAX_DECOUVERTES: '3', CURATION_PLAFOND_EXECUTION_USD: '0.05', CURATION_PLAFOND_TOTAL_USD: '3.99', CURATION_PLAFOND_JOUR_USD: '0.20' };
 
 function faux(codes: Partial<Record<Etape['nom'], number>> = {}) {
   const appels: { nom: string; env: Record<string, string> }[] = [];
