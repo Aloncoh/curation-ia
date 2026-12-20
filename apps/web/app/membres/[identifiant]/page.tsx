@@ -5,7 +5,8 @@ import { notFound } from 'next/navigation';
 import { textesDe } from '@curation/textes';
 import { pageDeMembre } from '../../../../../src/membres/identite.ts';
 import { postsDeMembres } from '../../../../../src/membres/social.ts';
-import { BoutonBloquer, BoutonPartager } from '../../../components/BoutonsMembre.tsx';
+import { compteursAbonnements } from '../../../../../src/membres/abonnements.ts';
+import { BoutonBloquer, BoutonPartager, BoutonSAbonner } from '../../../components/BoutonsMembre.tsx';
 import { Cadre } from '../../../components/Cadre.tsx';
 import { PostMembre } from '../../../components/PostMembre.tsx';
 import { Avatar } from '../../../components/Social.tsx';
@@ -25,7 +26,11 @@ export default async function Page({ params }: { params: Promise<{ identifiant: 
   if (!p) notFound();
   const t = textesDe(ctx.langue);
   const m = p.membre;
-  const posts = await postsDeMembres(base(), lecteur?.id ?? null, { auteur: m.id, limite: 30 });
+  const [posts, compteurs] = await Promise.all([
+    postsDeMembres(base(), lecteur?.id ?? null, { auteur: m.id, limite: 30 }),
+    compteursAbonnements(base(), m.id, lecteur?.id ?? null),
+  ]);
+  const chemin = `/membres/${m.identifiant}`;
   return (
     <Cadre langue={ctx.langue} rubrique="communaute">
       <section className="soc-post page-membre" aria-labelledby="membre-nom">
@@ -34,6 +39,12 @@ export default async function Page({ params }: { params: Promise<{ identifiant: 
           <div><h1 id="membre-nom" dir="auto">{m.nom}</h1><p><bdi dir="ltr">@{m.identifiant}</bdi></p></div>
         </header>
         {p.bio && <p className="soc-texte" dir="auto">{p.bio}</p>}
+        <div className="soc-ligne">
+          {p.aMoi || p.bloque
+            ? <a className="soc-compteur" href={`${chemin}/abonnes`}>{compteurs.abonnes === 1 ? t.social.abonnesUn : t.social.abonnes.replace('{n}', String(compteurs.abonnes))}</a>
+            : <BoutonSAbonner id={m.id} abonne={compteurs.jeSuis} abonnes={compteurs.abonnes} chemin={chemin} />}
+          <a className="soc-compteur" href={`${chemin}/abonnements`}>{t.social.abonnements.replace('{n}', String(compteurs.abonnements))}</a>
+        </div>
         <div className="soc-ligne">
           {p.aMoi ? <a className="soc-bouton" href="/profil">{t.membre.titre}</a> : !p.bloque && messagerieOuverte() && <a className="soc-bouton plein" href={lecteur ? `/messages/${m.identifiant}` : '/inscription?mode=connexion'}>{t.social.ecrireMessage}</a>}
           <BoutonPartager chemin={`/membres/${m.identifiant}`} />

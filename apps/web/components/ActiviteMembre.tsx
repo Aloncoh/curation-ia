@@ -32,11 +32,12 @@ export function useActiviteNonLue(): number {
 
 function phrase(l: LibellesSocial, n: NotificationMembre): string {
   if (n.type === 'masque') return l.aMasque;
+  if (n.type === 'abonne') return l.aSabonner.replace('{nom}', n.nom ?? '');
   if (n.type === 'jaime') return l.aAime.replace('{n}', String(n.nombre));
   return (n.type === 'reponse' ? l.aRepondu : l.aCommente).replace('{nom}', n.nom ?? '');
 }
 
-const lienDe = (cible: string) => (cible.startsWith('m:') ? `/communaute/${cible.slice(2)}` : `/p/${cible.slice(2)}`);
+const lienDe = (cible: string) => (cible.startsWith('u:') ? `/membres/${cible.slice(2)}` : cible.startsWith('m:') ? `/communaute/${cible.slice(2)}` : `/p/${cible.slice(2)}`);
 
 export function ActiviteMembre({ langue }: { langue: Langue }) {
   const { mode, l } = useSocial();
@@ -70,7 +71,7 @@ export function ActiviteMembre({ langue }: { langue: Langue }) {
                   {n.motif && <span dir="auto">{l.aMasqueMotif.replace('{motif}', n.motif)}</span>}
                 </>
               );
-              return <li key={n.cle}>{n.cible ? <a href={lienDe(n.cible)}>{corps}</a> : <div>{corps}<a href="/legal/mentions-legales">{l.contester}</a></div>}</li>;
+              return <li key={n.cle}>{n.cible ? <a href={lienDe(n.cible)}>{corps}</a> : <div>{corps}{n.type === 'masque' && <a href="/legal/mentions-legales">{l.contester}</a>}</div>}</li>;
             })}
           </ul>
         )}

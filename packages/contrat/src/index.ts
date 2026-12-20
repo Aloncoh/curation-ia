@@ -321,7 +321,7 @@ export type ReponseEnregistres = z.infer<typeof ReponseEnregistres>;
 /** Ce que d'autres membres ont fait sur les contenus du lecteur, et les décisions de modération qui le concernent. */
 export const NotificationMembre = z.object({
   cle: z.string(),
-  type: z.enum(['commentaire', 'reponse', 'jaime', 'masque']),
+  type: z.enum(['commentaire', 'reponse', 'jaime', 'masque', 'abonne']),
   le: z.string(),
   lue: z.boolean(),
   nom: z.string().nullable(),

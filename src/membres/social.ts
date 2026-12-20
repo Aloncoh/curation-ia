@@ -235,7 +235,11 @@ export async function bloquer(client: Client, membreId: string, autre: unknown, 
     return;
   }
   if ((await nombre(client, `select count(*) as n from member where id = ?`, [cible])) === 0) throw new ActionRefusee('introuvable', 'Membre introuvable.');
-  await client.execute({ sql: `insert into member_block (member_id, blocked_member_id, created_at) values (?, ?, ?) on conflict do nothing`, args: [membreId, cible, maintenant] });
+  // Un blocage retire les abonnements entre les deux membres, dans les deux sens.
+  await client.batch([
+    { sql: `insert into member_block (member_id, blocked_member_id, created_at) values (?, ?, ?) on conflict do nothing`, args: [membreId, cible, maintenant] },
+    { sql: `delete from member_follow where (member_id = ? and followed_member_id = ?) or (member_id = ? and followed_member_id = ?)`, args: [membreId, cible, cible, membreId] },
+  ], 'write');
 }
 
 /** Modérateurs : adresses listées dans `CURATION_MODERATEURS` (séparées par des virgules), dont l'adresse est vérifiée. */
@@ -362,5 +366,6 @@ export async function effacerActivite(client: Client, membreId: string, prive: C
     ...['member_like', 'member_save', 'member_comment'].map((t) => ({ sql: `delete from ${t} where target in (${sesPosts})`, args: [membreId] })),
     ...tables.map((t) => ({ sql: `delete from ${t} where member_id = ?`, args: [membreId] })),
     { sql: `delete from member_block where member_id = ? or blocked_member_id = ?`, args: [membreId, membreId] },
+    { sql: `delete from member_follow where member_id = ? or followed_member_id = ?`, args: [membreId, membreId] },
   ], 'write');
 }

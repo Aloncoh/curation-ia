@@ -21,6 +21,34 @@ export function BoutonBloquer({ id, bloque }: { id: string; bloque: boolean }) {
   return <><button type="button" className="soc-bouton discret" disabled={occupe} onClick={changer}>{bloque ? l.debloquer : l.bloquer}</button>{erreur && <span className="soc-erreur" role="alert">{erreur}</span>}</>;
 }
 
+/** S'abonner à un membre ou se désabonner. Un visiteur est envoyé vers la connexion. */
+export function BoutonSAbonner({ id, abonne, abonnes, chemin }: { id: string; abonne: boolean; abonnes: number; chemin: string }) {
+  const { mode, l } = useSocial();
+  const [etat, setEtat] = useState({ abonne, abonnes });
+  const [erreur, setErreur] = useState('');
+  const [occupe, setOccupe] = useState(false);
+  if (mode === 'ferme') return null;
+  const compteur = <a className="soc-compteur" href={`${chemin}/abonnes`}>{etat.abonnes === 1 ? l.abonnesUn : l.abonnes.replace('{n}', String(etat.abonnes))}</a>;
+  if (mode !== 'membre') return <><a className="soc-bouton plein" href="/inscription?mode=connexion">{l.sAbonner}</a>{compteur}</>;
+  async function changer() {
+    setOccupe(true);
+    setErreur('');
+    const r = await appel('POST', 'abonnements', { membre: id, abonne: !etat.abonne });
+    setOccupe(false);
+    if (r.ok) setEtat(r.data as { abonne: boolean; abonnes: number });
+    else setErreur(messageErreur(l, r.code));
+  }
+  return (
+    <>
+      <button type="button" className={etat.abonne ? 'soc-bouton' : 'soc-bouton plein'} aria-pressed={etat.abonne} disabled={occupe} onClick={changer} title={etat.abonne ? l.seDesabonner : undefined}>
+        {etat.abonne ? l.abonne : l.sAbonner}
+      </button>
+      {compteur}
+      {erreur && <span className="soc-erreur" role="alert">{erreur}</span>}
+    </>
+  );
+}
+
 export function BoutonPartager({ chemin }: { chemin: string }) {
   const { mode, l } = useSocial();
   const [note, setNote] = useState('');

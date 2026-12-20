@@ -10,7 +10,7 @@ import { ActionRefusee, lireBio } from './social.ts';
  * `commentaire` : sous un post du membre ; `reponse` : à l'un de ses commentaires ; `jaime` : nombre de « J'aime » d'un
  * de ses posts ; `masque` : un de ses contenus masqué, avec le motif. `cible` est `null` quand il n'y a plus rien à ouvrir.
  */
-export interface NotificationMembre { cle: string; type: 'commentaire' | 'reponse' | 'jaime' | 'masque'; le: string; lue: boolean; nom: string | null; nombre: number; extrait: string; motif: string | null; cible: string | null }
+export interface NotificationMembre { cle: string; type: 'commentaire' | 'reponse' | 'jaime' | 'masque' | 'abonne'; le: string; lue: boolean; nom: string | null; nombre: number; extrait: string; motif: string | null; cible: string | null }
 
 const LIMITE = 50;
 const extrait = (t: unknown) => {
@@ -26,7 +26,7 @@ async function vuesLe(client: Client, membreId: string): Promise<string> {
 /** Ce que d'autres ont fait sur les contenus du membre, du plus récent au plus ancien. */
 export async function notificationsDe(client: Client, membreId: string, limite = LIMITE, prive: Client | null = null): Promise<{ nonLues: number; notifications: NotificationMembre[] }> {
   const vue = await vuesLe(client, membreId);
-  const [reponses, sousPosts, jaimes, masques] = await client.batch([
+  const [reponses, sousPosts, jaimes, masques, abonnes] = await client.batch([
     {
       sql: `select r.id, r.created_at, r.body, r.target, m.name from member_comment mien
             join member_comment r on r.target = mien.target and r.parent_id = mien.id join member m on m.id = r.member_id
@@ -56,6 +56,12 @@ export async function notificationsDe(client: Client, membreId: string, limite =
             from member_moderation d where d.member_id = ? order by d.id desc limit ?`,
       args: [membreId, limite],
     },
+    {
+      sql: `select s.member_id, s.created_at, m.name, f.username from member_follow s join member m on m.id = s.member_id
+            left join member_profile f on f.member_id = m.id where s.followed_member_id = ? and ${pasBloque('s.member_id')}
+            order by s.created_at desc limit ?`,
+      args: [membreId, membreId, limite],
+    },
   ], 'read');
   // Un message privé masqué : son texte est relu dans la base des messages, pour son auteur seulement.
   const prives = masques!.rows.filter((r) => String(r.subject).startsWith('d:')).map((r) => Number(String(r.subject).slice(2)));
@@ -69,6 +75,8 @@ export async function notificationsDe(client: Client, membreId: string, limite =
   for (const r of sousPosts!.rows) if (!dites.has(`c:${r.id}`)) liste.push({ ...base, cle: `c:${r.id}`, type: 'commentaire', le: String(r.created_at), nom: String(r.name), extrait: extrait(r.body), cible: String(r.target) });
   for (const r of jaimes!.rows) liste.push({ ...base, cle: `j:${r.id}`, type: 'jaime', le: String(r.le), nombre: Number(r.n), extrait: extrait(r.title), cible: `m:${r.id}` });
   for (const r of masques!.rows) liste.push({ ...base, cle: `x:${r.id}`, type: 'masque', le: String(r.created_at), motif: String(r.reason), extrait: extrait(String(r.subject).startsWith('d:') ? textes.get(Number(String(r.subject).slice(2))) : r.contenu), cible: null });
+  // Nouvel abonné : lien vers sa page quand il a un nom d'utilisateur (`u:<nom>`).
+  for (const r of abonnes!.rows) liste.push({ ...base, cle: `a:${r.member_id}`, type: 'abonne', le: String(r.created_at), nom: String(r.name), extrait: '', cible: r.username ? `u:${r.username}` : null });
   const notifications = liste.sort((a, b) => b.le.localeCompare(a.le)).slice(0, limite).map((x) => ({ ...x, lue: x.le <= vue }));
   return { nonLues: notifications.filter((x) => !x.lue).length, notifications };
 }
@@ -98,6 +106,7 @@ export async function exporterMembre(client: Client, membreId: string, maintenan
     commentaires: await lignes(`select id, target as cible, parent_id as reponse_a, body as texte, status as etat, created_at as le from member_comment where member_id = ? order by id`),
     posts: await lignes(`select id, kind as type, title as titre, body as texte, url as lien, status as etat, created_at as le from member_post where member_id = ? order by id`),
     signalements_faits: await lignes(`select subject as objet, reason as motif, status as etat, created_at as le, decided_at as decide_le from member_report where member_id = ? order by id`),
+    abonnements: await lignes(`select followed_member_id as membre, created_at as le from member_follow where member_id = ? order by created_at`),
     membres_bloques: await lignes(`select blocked_member_id as membre, created_at as le from member_block where member_id = ? order by created_at`),
     decisions_de_moderation: await lignes(`select subject as objet, reason as motif, created_at as le from member_moderation where member_id = ? order by id`),
     messages_prives_envoyes: prive ? (await prive.execute({ sql: `select conversation_id as conversation, body as texte, status as etat, created_at as le from member_message where member_id = ? order by id`, args: [membreId] })).rows.map((r) => Object.fromEntries(Object.entries(r))) : [],
