@@ -1,0 +1,32 @@
+# Migration des tables des membres sur la base en ligne (drizzle-membres/, ADR 0022).
+# Lancée seulement à la main (« Run workflow »), après l'accord de l'utilisateur pour chaque nouvelle migration :
+# l'adresse et le jeton de la base en ligne ne sont que dans les secrets du dépôt, pas sur le poste de travail.
+# La commande n'applique que les migrations absentes du journal `__membres_migrations` ; relancée, elle ne fait rien.
+name: Migrer les tables des membres
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chaine-curation
+  cancel-in-progress: false
+
+jobs:
+  migrer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+      DATABASE_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Appliquer les migrations des membres
+        run: npm run membres:migrate -- --base-en-ligne

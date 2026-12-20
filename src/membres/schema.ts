@@ -162,6 +162,16 @@ export const blocages = sqliteTable('member_block', { memberId: membre(), bloque
   uniqueIndex('member_block_uq').on(t.memberId, t.bloqueId),
 ]);
 
+/**
+ * Abonnement d'un membre (`member_id`) à un autre (`followed_member_id`), demande de l'utilisateur du 2026-12-21.
+ * Les compteurs partent de zéro et ne comptent que ces lignes ; un blocage, dans un sens ou dans l'autre, les retire.
+ */
+export const abonnements = sqliteTable(
+  'member_follow',
+  { memberId: membre(), suiviId: membre('followed_member_id'), createdAt: cree() },
+  (t) => [uniqueIndex('member_follow_uq').on(t.memberId, t.suiviId), index('member_follow_followed_idx').on(t.suiviId, t.createdAt)],
+);
+
 // ─── Suites de l'activité (2026-12-16, ADR 0026, révision) ───────────────────────────────────────────────────────────
 
 /** Décision de modération communiquée à l'auteur (`member_id`) d'un contenu masqué : ce qui a été masqué, et pourquoi. */
