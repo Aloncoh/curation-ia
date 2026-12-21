@@ -13,7 +13,7 @@ import { jourParis } from '../ressources/planification.ts';
 import { SOURCES } from '../sources.ts';
 
 export interface Etape {
-  nom: 'collecte' | 'approfondissement' | 'brouillons' | 'controles' | 'planification' | 'decouverte' | 'redaction_decouvertes' | 'traduction' | 'videos' | 'valeurs_citees' | 'publication';
+  nom: 'collecte' | 'approfondissement' | 'brouillons' | 'controles' | 'planification' | 'decouverte' | 'redaction_decouvertes' | 'collections' | 'traduction' | 'videos' | 'valeurs_citees' | 'publication';
   script: string;
   args: string[];
   /** Variables exigées : sans elles, l'étape est sautée (étapes payantes). */
@@ -45,6 +45,7 @@ export const ETAPES: readonly Etape[] = [
   // Découvertes (P6) : recherche GitHub toutes les 6 heures (plafond de l'API sans jeton), grille d1 et rédaction ensuite.
   { nom: 'decouverte', script: 'src/cli/ressources.ts', args: ['decouvrir', '--capturer'], cadenceMinutes: 360 },
   { nom: 'redaction_decouvertes', script: 'src/cli/ressources.ts', args: ['rediger', '--confirmer'], exige: ['CURATION_MODELE', CLE_DU_MODELE, 'CURATION_MAX_DECOUVERTES', 'CURATION_PLAFOND_EXECUTION_USD', 'CURATION_PLAFOND_TOTAL_USD', 'CURATION_PLAFOND_JOUR_USD'], payante: true },
+  { nom: 'collections', script: 'src/cli/ressources.ts', args: ['collections', '--creer'], cadenceMinutes: 1440 },
   { nom: 'traduction', script: 'src/cli/traduire.ts', args: ['--confirmer'], exige: ['CURATION_MODELE', CLE_DU_MODELE, 'CURATION_MAX_TRADUCTIONS', 'CURATION_PLAFOND_EXECUTION_USD', 'CURATION_PLAFOND_TOTAL_USD', 'CURATION_PLAFOND_JOUR_USD'], payante: true },
   // Vidéo de la source rattachée aux posts récents (décision de l'utilisateur du 2026-11-10), avant leur publication.
   { nom: 'videos', script: 'src/cli/videos.ts', args: ['--confirmer'] },
