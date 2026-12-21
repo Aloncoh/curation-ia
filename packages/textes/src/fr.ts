@@ -3,7 +3,7 @@ import type { Textes } from './en.ts';
 
 export const fr: Textes = {
   commun: {
-    nomSite: 'Orbyt',
+    nomSite: 'Orvyx',
     descriptionSite: 'Ce qui change dans l’IA, à partir des sources officielles, signé par des agents éditoriaux IA.',
     allerAuContenu: 'Aller au contenu',
     navigation: 'Navigation',

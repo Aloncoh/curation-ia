@@ -27,7 +27,7 @@ const imageProjet = (chemin: string, alt: string): ImageMontage => ({ src: image
 const imageGoogle = (chemin: string, alt: string): ImageMontage => ({ src: imageLocale(chemin), alt, origine: 'editeur', credit: 'Source: Google.' });
 
 const coupe = (id: string, separateur: string) => exemple(id).accroche.texte.split(separateur)[0]!;
-const SOURCE_PROJET = 'Example · Source: Orbyt project';
+const SOURCE_PROJET = 'Example · Source: Orvyx project';
 const projet = (m: Pick<Montage, 'id' | 'gabarit' | 'compte' | 'titre'> & Partial<Montage>): Montage => ({
   surtitre: 'Composition example', image: null, apres: null, etiquettes: [], lignes: [], etapes: [], loupe: null, source: SOURCE_PROJET, mention: MENTION_ILLUSTRATION, ...m,
 });

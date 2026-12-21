@@ -65,7 +65,7 @@ export async function Cadre({ langue, rubrique, requete = '', large = false, chi
       <div className="cadre-app">
         <aside className="cote" aria-label={t.commun.navigation}>
           <a className="marque-app" href="/" aria-label={`${t.commun.nomSite}, ${t.vitrine.titre}`}>
-            <Logo t={t} /><span dir="ltr">Orbyt</span>
+            <Logo t={t} /><span dir="ltr">Orvyx</span>
           </a>
           <nav className="liste" aria-label={t.commun.navigationPrincipale}>
             {lien('/fil', 'accueil', t.vitrine.reseau, 'accueil')}

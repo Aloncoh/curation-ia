@@ -537,7 +537,7 @@ describe('page de la maquette (maquette/index.html)', () => {
     expect([...ordre].sort((a, b) => a - b)).toEqual(ordre);
     const marque = gauche.slice(gauche.indexOf('<a class="marque"'), gauche.indexOf('</a>'));
     expect(marque).toContain('mascotte-icone.png');
-    expect(marque.replace(/<[^>]+>/g, '').trim()).toBe('Orbyt');
+    expect(marque.replace(/<[^>]+>/g, '').trim()).toBe('Orvyx');
     // La recherche est la première chose de la colonne principale.
     expect(page).toMatch(/<div class="centre">\s*<div class="recherche-haut" id="recherche-haut"><\/div>/);
     // Le profil de l'utilisateur, cliquable, ouvre la page profil.
