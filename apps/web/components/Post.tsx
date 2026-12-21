@@ -8,6 +8,7 @@ import { dateCourte, dateLongue, hrefSur } from '../lib/format.ts';
 import { ActionsDuPost } from './ActionsDuPost.tsx';
 import { Carrousel } from './Carrousel.tsx';
 import { Couverture } from './Couverture.tsx';
+import { FichesCollection } from './FichesCollection.tsx';
 import { etiquetteDomaine, sujetDe, titreAnnonce } from '../lib/sujet.ts';
 import { Icone } from './Icone.tsx';
 import { TexteDuPost } from './TexteDuPost.tsx';
@@ -134,6 +135,7 @@ export function Post({ p, t, langue, complet = false, raison = null }: { p: Publ
           {p.badge && <span className={`badge${p.badge === 'nouvelle_sortie' || p.badge === 'nouvelle_version' ? ' nouveau' : p.badge === 'a_verifier' ? ' verifier' : ''}`}>{t.post.badges[p.badge]}</span>}
         </header>
         {format === 'grand' && couverture('grand')}
+        {format === 'grille' && <FichesCollection p={p} marqueIA={t.commun.marqueIA} />}
         <div className="post-texte-ligne">
         <TexteDuPost
           contenu={p.contenu}

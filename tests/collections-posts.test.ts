@@ -68,7 +68,7 @@ describe('collections publiées', () => {
   it('crée une collection en attente et planifiée, liens vérifiés, élément au lien cassé écarté', async () => {
     const transport = faux(['https://github.com/studio-a/motion-kit', 'https://github.com/studio-b/figma-bridge', 'https://github.com/studio-d/brand-slides']);
     const [b] = await creerCollections({ database: t.database, userAgent: 'curation-ai-tests', horloge, transport, resolve: PUBLIQUE });
-    expect(b).toMatchObject({ elements: 3, motif: null, titre: '3 dépôts pour le design et la vidéo', ecartes: [{ depot: 'studio-c/video-cuts', motif: expect.stringMatching(/^lien_/) }] });
+    expect(b).toMatchObject({ elements: 3, motif: null, titre: '3 skills pour le design et la vidéo', ecartes: [{ depot: 'studio-c/video-cuts', motif: expect.stringMatching(/^lien_/) }] });
     expect(transport.appels).toHaveLength(4);
     const post = await t.database.client.execute({ sql: 'select status, account_id from post where id = ?', args: [b!.postId] });
     expect(post.rows[0]).toMatchObject({ status: 'en_attente', account_id: 'repo' });
@@ -77,7 +77,7 @@ describe('collections publiées', () => {
     // Affichée par le même chemin qu'une sélection : nom cliquable vers le dépôt, explication = accroche citée du post.
     const { selections } = await selectionsDeLaMaquette(t.database.client, MAINTENANT.toISOString(), [b!.postId!]);
     expect(selections).toHaveLength(1);
-    expect(selections[0]!.accroche.texte).toBe('Les 3 dépôts à garder sous la main pour le design et la vidéo. Chaque lien mène au dépôt officiel.');
+    expect(selections[0]!.accroche.texte).toBe('Les 3 skills à garder sous la main pour le design et la vidéo. Chaque lien mène au dépôt officiel.');
     expect(selections[0]!.ressources.map((r) => r.url)).toEqual(expect.arrayContaining(['https://github.com/studio-a/motion-kit']));
     expect(selections[0]!.ressources.every((r) => r.explication.passages.length > 0)).toBe(true);
   });

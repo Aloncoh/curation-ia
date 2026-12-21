@@ -181,7 +181,10 @@ export async function creerCollections(o: OptionsCollections): Promise<BilanColl
     }
     bilan.elements = retenus.length;
     if (retenus.length < MIN_ELEMENTS) { bilan.motif = 'elements_insuffisants'; continue; }
-    const titre = c.titre.replace(/^\d+/, String(retenus.length));
+    // « skills » quand chaque élément retenu est classé « MCP et skills » par son post ; sinon le titre du thème.
+    const skills = retenus.filter((x) => x.d.categorie === 'MCP et skills').length;
+    const quoi = skills === retenus.length ? 'skills' : skills === 0 ? 'dépôts' : 'skills et dépôts';
+    const titre = c.titre.replace(/^\d+\s+(?:skills et dépôts|skills|dépôts)/, `${retenus.length} ${quoi}`);
     bilan.titre = titre;
     if (o.essai) continue;
 

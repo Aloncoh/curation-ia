@@ -600,3 +600,34 @@ html.mouvement-reduit::view-transition-group(*), html.mouvement-reduit::view-tra
   .couv-agent img { width: 22px; height: 22px; }
   .couv-vignette { width: 76px; }
 }
+
+/* Post groupé « Les N skills pour … » (2026-12-21) : planche de fiches dessinée par le site, aux couleurs de l'agent. */
+.fiches-collection {
+  container-type: inline-size; margin: 10px 0 8px; padding: 18px; border-radius: 18px; color: #fff; overflow: hidden;
+  background:
+    radial-gradient(70% 90% at 100% 0%, color-mix(in srgb, var(--agent) 70%, transparent) 0%, transparent 60%),
+    radial-gradient(60% 80% at 0% 100%, color-mix(in srgb, #6c47e8 60%, transparent) 0%, transparent 65%),
+    #12091f;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08);
+}
+.fc-tete { display: flex; align-items: center; gap: 8px; font: 700 .86rem/1 var(--texte); }
+.fc-tete img { width: 30px; height: 30px; border-radius: 50%; box-shadow: 0 0 0 2px var(--agent); }
+.fc-badge { padding: 3px 8px; border-radius: 999px; background: rgba(255, 255, 255, .14); font-size: .72rem; }
+.fc-titre { margin: 14px 0 16px; font: 800 clamp(1.3rem, 6.2cqw, 2.1rem)/1.08 var(--display); letter-spacing: -.015em; text-wrap: balance; }
+.fc-grille { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.fc-grille[data-nombre="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fc-fiche {
+  display: grid; gap: 4px; align-content: start; min-width: 0; padding: 12px; border-radius: 14px;
+  background: #fff; color: #1d1b23; box-shadow: 0 10px 24px -14px rgba(0, 0, 0, .6);
+}
+.fc-monogramme {
+  display: grid; place-items: center; width: 34px; height: 34px; margin-bottom: 4px; border-radius: 10px; color: #fff;
+  background: hsl(var(--teinte, 260) 62% 48%); font: 800 1.05rem/1 var(--display);
+}
+.fc-nom { font: 800 clamp(.8rem, 2.6cqw, .95rem)/1.15 var(--texte); overflow-wrap: break-word; hyphens: auto; }
+.fc-createur { font: 600 .76rem/1.2 var(--texte); color: #615b72; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fc-reste { place-items: center; align-content: center; background: rgba(255, 255, 255, .12); color: #fff; box-shadow: none; }
+.fc-plus { font: 800 1.6rem/1 var(--display); }
+@container (max-width: 420px) {
+  .fc-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
