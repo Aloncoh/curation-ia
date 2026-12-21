@@ -61,12 +61,16 @@ jobs:
       # 0,10 $ par cycle (30 actualités et 5 relances tiennent), 0,40 $ par jour. Le total autorisé reste une variable du dépôt.
       # Plafond du jour ramené à 0,16 $ le 2026-12-06, à la demande de l'utilisateur (« pas plus de 5 par mois ») : 31 jours
       # × 0,16 $ = 4,96 $. Un quart de ce plafond est réservé à la traduction (src/pilotage/pilotage.ts).
+      # Relevé à 0,25 $ le 2026-12-21 par l'utilisateur : la rédaction s'arrêtait chaque jour sur le plafond (« arret_budget »,
+      # 4 annonces importantes en attente depuis plus de 48 h). C'est un maximum, pas un objectif : « pas besoin de toujours
+      # arriver à 0,25 ».
       CURATION_PLAFOND_EXECUTION_USD: '0.10'
-      CURATION_PLAFOND_JOUR_USD: '0.16'
+      CURATION_PLAFOND_JOUR_USD: '0.25'
       # Plafond par mois civil (Europe/Paris), tenu par le code depuis le 2026-12-06 (« 5 dollars par mois max total »,
       # « fais-toi un auto plafond sans modifier ») : il remplace le plafond cumulé de la variable de dépôt
       # CURATION_PLAFOND_TOTAL_USD, qu'il fallait relever à la main et qui n'est plus lue. Le compteur repart de zéro le 1er.
-      CURATION_PLAFOND_MOIS_USD: '5.00'
+      # Relevé à 7,50 $ le 2026-12-21 avec le plafond du jour (choix de l'utilisateur : 0,25 $ par jour, environ 7,50 $ par mois).
+      CURATION_PLAFOND_MOIS_USD: '7.50'
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
