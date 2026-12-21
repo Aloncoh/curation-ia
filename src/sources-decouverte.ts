@@ -52,6 +52,9 @@ export const SOURCES_DECOUVERTE: SourceDefinition[] = [
   // relevés le 2026-12-21, robots.txt « Allow: / » (claude.com) et seul /api/ interdit (platform.claude.com).
   // Articles de claude.com (produits, guides, témoignages) : flux RSS officiel, 49 entrées datées.
   flux('claude-articles', 'Claude — articles officiels de claude.com (flux RSS)', 'https://claude.com/resources/articles/rss.xml', 'claude.com', 'nodi', 180),
+  // Le flux ci-dessus tarde (2026-12-22 : dernier article du 18 décembre) : la page de lancement de Claude 3D Builds,
+  // demandée par l'utilisateur, est lue directement par le plan du site, sans <lastmod> ; sa date vient de la page.
+  plan('claude-3d-builds', 'Claude — lancement de Claude 3D Builds (page officielle)', 'https://claude.com/sitemap.xml', 'claude.com', ['/resources/articles/claude-3d-builds'], 'nodi'),
   // Notes de version de la plateforme Claude (modèles, API, outils) : une date par titre h3, une entrée par élément de
   // liste titré (`data-note-title`). La page pèse environ 1,4 Mo.
   page('claude-notes-plateforme', 'Claude Platform — notes de version officielles (page suivie)', 'https://platform.claude.com/docs/en/release-notes/overview', 'platform.claude.com', 'nodi', { entrees: 'li', dates: true }, { octets: 4 * 1024 * 1024 }),
