@@ -56,19 +56,25 @@ export function parsePageSuivie(body: string, config: Pick<FeedConfig, 'url' | '
   const entrees: Entree[] = [];
   let date: string | null = null;
   let ouverteDepuisDate = false;
-  for (const m of zone.matchAll(/<(h[1-6]|time)\b([^>]*)>([\s\S]*?)<\/\1>/gi)) {
+  // `li` (2026-12-21, notes de version de la documentation Claude) : chaque élément de liste qui porte un titre déclaré
+  // (`data-note-title`) est une entrée, sous la dernière date lue dans un titre ; les autres listes de la page sont ignorées.
+  const motif = niveau === 'li' ? /<(h[1-6]|time|li)\b([^>]*)>([\s\S]*?)<\/\1>/gi : /<(h[1-6]|time)\b([^>]*)>([\s\S]*?)<\/\1>/gi;
+  for (const m of zone.matchAll(motif)) {
     const attributs = m[2] ?? '';
-    const texte = texteDe(m[3] ?? '');
-    const lue = dateSeule(/\bdatetime\s*=\s*["']([^"']+)["']/i.exec(attributs)?.[1] ?? '') ?? dateSeule(texte);
+    const element = m[1]!.toLowerCase();
+    const titreDeclare = element === 'li' ? texteDe(/\bdata-note-title\s*=\s*["']([^"']*)["']/i.exec(attributs)?.[1] ?? '') : null;
+    if (element === 'li' && !titreDeclare) continue;
+    const texte = titreDeclare ?? texteDe(m[3] ?? '');
+    const lue = element === 'li' ? null : dateSeule(/\bdatetime\s*=\s*["']([^"']+)["']/i.exec(attributs)?.[1] ?? '') ?? dateSeule(texte);
     // `uneParDate` : un titre du même niveau à l'intérieur d'une entrée déjà ouverte depuis la dernière date est du texte.
-    const titre = !lue && m[1]!.toLowerCase() === niveau && !(config.page.uneParDate && ouverteDepuisDate);
+    const titre = !lue && element === niveau && !(config.page.uneParDate && ouverteDepuisDate);
     if (!lue && !titre) continue;
     // Une date ou un titre d'entrée ferme l'entrée en cours.
     const derniere = entrees.at(-1);
     if (derniere && derniere.fin < 0) derniere.fin = m.index;
     if (lue) { date = lue; ouverteDepuisDate = false; }
     else if (!texte) refuser('titre_vide');
-    else if ((ouverteDepuisDate = true)) entrees.push({ titre: texte, ancre: /\bid\s*=\s*["']([^"']+)["']/i.exec(attributs)?.[1] ?? null, date, debut: m.index + m[0].length, fin: -1 });
+    else if ((ouverteDepuisDate = true)) entrees.push({ titre: texte, ancre: /\bid\s*=\s*["']([^"']+)["']/i.exec(attributs)?.[1] ?? null, date, debut: element === 'li' ? m.index : m.index + m[0].length, fin: -1 });
   }
   const derniere = entrees.at(-1);
   if (derniere && derniere.fin < 0) derniere.fin = zone.length;

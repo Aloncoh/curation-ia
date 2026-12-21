@@ -50,6 +50,20 @@ describe('page suivie', () => {
     expect(documents[1]!.content).not.toContain('Checkout with');
   });
 
+  it('entrees li : un élément de liste titré par data-note-title est une entrée, sous la date du titre qui le précède', () => {
+    const page = `<main><nav><ul><li>Menu</li><li>Models</li></ul></nav>
+      <h3 id="december-21-2026">December 21, 2026</h3>
+      <ul><li id="claude-opus-5-6" data-note-title="Claude Opus 5.6">We’ve launched <strong>Claude Opus 5.6</strong> for long-running agentic coding.</li>
+      <li id="structured" data-note-title="Structured outputs">Structured outputs can now stop with a new stop reason for schemas.</li></ul>
+      <h3>December 18, 2026</h3>
+      <ul><li id="academy" data-note-title="Claude Academy enrollments">Claude Academy enrollments are now listed in the Admin API.</li></ul></main>`;
+    const { documents } = parsePageSuivie(page, { url: URL_PAGE, maxItems: 10, page: { entrees: 'li', dates: true } });
+    expect(documents.map((d) => [d.title, d.announcedAt?.slice(0, 10)])).toEqual([['Claude Opus 5.6', '2026-12-21'], ['Structured outputs', '2026-12-21'], ['Claude Academy enrollments', '2026-12-18']]);
+    expect(documents[0]!.url).toBe(`${URL_PAGE}#claude-opus-5-6`);
+    expect(documents[0]!.content).toContain('long-running agentic coding');
+    expect(documents[0]!.content).not.toContain('Structured outputs can now');
+  });
+
   it('garde la même identité et change d’empreinte quand le texte d’une entrée est modifié', () => {
     const avant = parsePageSuivie(AVEC_TIME, dates).documents[1]!;
     const apres = parsePageSuivie(AVEC_TIME.replace('about twice as fast', 'about three times as fast'), dates).documents[1]!;

@@ -48,6 +48,13 @@ export const SOURCES_DECOUVERTE: SourceDefinition[] = [
   // xAI et Perplexity : entrées sans date (titres de mois seulement) ; datées du jour où elles sont vues, jamais à la première collecte.
   page('xai-notes', 'xAI — notes de version officielles de l’API (page suivie)', 'https://docs.grok.com/developers/release-notes', 'docs.grok.com', 'pyxo', { entrees: 'h3', dates: false }),
   page('perplexity-changelog', 'Perplexity — changelog officiel de l’API (page suivie)', 'https://docs.perplexity.ai/docs/resources/changelog', 'docs.perplexity.ai', 'pyxo', { entrees: 'h3', dates: false }),
+  // Claude, hors anthropic.com (demande de l'utilisateur du 2026-12-21, lancement de Claude 3D Builds et d'Opus 5.6) :
+  // relevés le 2026-12-21, robots.txt « Allow: / » (claude.com) et seul /api/ interdit (platform.claude.com).
+  // Articles de claude.com (produits, guides, témoignages) : flux RSS officiel, 49 entrées datées.
+  flux('claude-articles', 'Claude — articles officiels de claude.com (flux RSS)', 'https://claude.com/resources/articles/rss.xml', 'claude.com', 'nodi', 180),
+  // Notes de version de la plateforme Claude (modèles, API, outils) : une date par titre h3, une entrée par élément de
+  // liste titré (`data-note-title`). La page pèse environ 1,4 Mo.
+  page('claude-notes-plateforme', 'Claude Platform — notes de version officielles (page suivie)', 'https://platform.claude.com/docs/en/release-notes/overview', 'platform.claude.com', 'nodi', { entrees: 'li', dates: true }, { octets: 4 * 1024 * 1024 }),
   // Lot du 2026-12-13 (second cahier des charges « Améliore le moteur de découverte et de publication ») : entreprises
   // nommées par l'utilisateur et couvertes seulement par leur catalogue Hugging Face. Relevées le 2026-12-13 avec le
   // client déclaré : réponse 200, robots.txt « Allow: / », dernières entrées des 7 au 12 décembre.

@@ -42,7 +42,7 @@ export interface FeedConfig {
    * date) et une entrée sans date est refusée ; sinon l'entrée est datée du jour où elle est vue pour la première fois.
    */
   page?: {
-    entrees: 'h2' | 'h3' | 'h4';
+    entrees: 'h2' | 'h3' | 'h4' | 'li';
     dates: boolean;
     /**
      * Chaque entrée est précédée de sa propre date (changelog ChatGPT et Codex) : seul le premier titre après une date

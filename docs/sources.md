@@ -974,3 +974,10 @@ Non intégrées, refus non contournés : Reddit, YouTube RSS, The Decoder, arXiv
 | Google AI Studio — changelog | `aistudio.google.com/docs/changelog` | — | non intégrée : page rendue côté navigateur |
 | Mistral — notes de version | `docs.mistral.ai/resources/release-notes` | — | non intégrée : aucun titre dans la page reçue |
 | Registre MCP officiel | API `registry.modelcontextprotocol.io/v0/servers` | — | accessible ; reportée au lot 3 |
+
+### Claude hors anthropic.com (2026-12-21)
+
+Ajoutées à la demande de l'utilisateur (lancement de Claude 3D Builds et d'Opus 5.6). Relevé du 2026-12-21 : `claude.com/robots.txt` « Allow: / » ; `platform.claude.com/robots.txt` n'interdit que `/api/`.
+
+- `feed:claude-articles` : flux RSS officiel des articles de claude.com (49 entrées datées). Les plans de site de claude.com et de la documentation n'ont pas de date (`<lastmod>`) et ne permettent pas de repérer une page nouvelle.
+- `feed:claude-notes-plateforme` : notes de version de la plateforme Claude, page suivie ; une entrée par élément de liste titré (`data-note-title`) sous la date du titre h3. Essai réel : 12 entrées, dont Claude Opus 5.6 et Claude Sonnet 5.6 datées du 21 décembre 2026.
