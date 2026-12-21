@@ -120,6 +120,11 @@ export const PREFIXE_SKILLS = 'skills:';
 /** Candidats venus du moteur de skills par passage, comptés à part. */
 export const MAX_CANDIDATS_SKILLS = 4;
 
+/** Préfixe du sujet d'un dépôt transmis par l'utilisateur (transmis.ts), suivi de la mention de provenance. */
+export const PREFIXE_TRANSMIS = 'transmis:';
+/** Dépôts transmis repris par passage, comptés à part ; la liste entière passe en quelques passages (un toutes les 6 h). */
+export const MAX_CANDIDATS_TRANSMIS = 5;
+
 /**
  * Dépôts indésirables (2026-12-11) : du spam passait le seuil d'étoiles (« virtual-card-usdt-… », clones « ai--manus »).
  * Motifs sur le nom et la description, versionnés ici ; un dépôt écarté est compté, jamais supprimé d'ailleurs.
@@ -139,7 +144,8 @@ export function etoilesParJour(d: Pick<DepotTrouve, 'stargazers_count' | 'create
 
 /** Mention de provenance d'un candidat, selon sa porte d'entrée : recherche par sujet, registre MCP ou classement public. */
 export const provenance = (sujet: string): string =>
-  sujet.startsWith(PREFIXE_SKILLS) ? `moteur de skills (${sujet.slice(PREFIXE_SKILLS.length)} ; fichier SKILL.md vérifié dans le dépôt, jamais exécuté)`
+  sujet.startsWith(PREFIXE_TRANSMIS) ? sujet.slice(PREFIXE_TRANSMIS.length)
+    : sujet.startsWith(PREFIXE_SKILLS) ? `moteur de skills (${sujet.slice(PREFIXE_SKILLS.length)} ; fichier SKILL.md vérifié dans le dépôt, jamais exécuté)`
     : sujet.startsWith(PREFIXE_REGISTRE) ? `registre officiel MCP (serveur « ${sujet.slice(PREFIXE_REGISTRE.length)} »)`
     : sujet.startsWith(PREFIXE_CLASSEMENT) ? `classement public « ${sujet.slice(PREFIXE_CLASSEMENT.length)} »`
       : `recherche GitHub sur le sujet « ${sujet} »`;
@@ -159,6 +165,12 @@ const Depot = z.object({
 });
 export type DepotTrouve = z.infer<typeof Depot>;
 const Reponse = z.object({ items: z.array(z.unknown()) });
+
+/** Lit la réponse de l'API pour un seul dépôt (`/repos/propriétaire/dépôt`) ; null si elle ne suit pas le schéma. */
+export function lireDepot(corps: string): DepotTrouve | null {
+  const d = Depot.safeParse(JSON.parse(corps));
+  return d.success ? d.data : null;
+}
 
 export const urlRecherche = (sujet: string, seuil: number, depuis: string): string =>
   `https://api.github.com/search/repositories?q=${encodeURIComponent(`topic:${sujet} stars:>=${seuil} created:>=${depuis}`)}&sort=stars&order=desc&per_page=10`;
@@ -234,7 +246,7 @@ export function versEntree(c: Candidat): EntreeRessource {
     depot: c.depot.full_name,
     chemins: ['README.md'],
     compte: c.compte ?? 'repo',
-    decouverteVia: `Découverte automatique : ${provenance(c.sujet)}, ${c.depot.stargazers_count} étoiles relevées le ${c.releveLe.slice(0, 10)} (information, pas un critère de qualité)`,
+    decouverteVia: `${c.sujet.startsWith(PREFIXE_TRANSMIS) ? 'Transmis par l\'utilisateur' : 'Découverte automatique'} : ${provenance(c.sujet)}, ${c.depot.stargazers_count} étoiles relevées le ${c.releveLe.slice(0, 10)} (information, pas un critère de qualité)`,
     decouverteAuto: true,
   };
 }

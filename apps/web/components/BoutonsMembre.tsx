@@ -1,6 +1,6 @@
 'use client';
 // Boutons de la page d'un membre : partager sa page, le bloquer ou le débloquer (ADR 0026 et 0028).
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Icone } from './Icone.tsx';
 import { appel, messageErreur, useSocial } from './magasin-social.ts';
 import { partagerLien } from './partage.ts';
@@ -22,20 +22,36 @@ export function BoutonBloquer({ id, bloque }: { id: string; bloque: boolean }) {
 }
 
 /** S'abonner à un membre ou se désabonner. Un visiteur est envoyé vers la connexion. */
-export function BoutonSAbonner({ id, abonne, abonnes, chemin }: { id: string; abonne: boolean; abonnes: number; chemin: string }) {
+/** Nombre d'abonnés de l'en-tête du profil : suit les clics du bouton « S'abonner » de la même page. */
+export function CompteurAbonnes({ abonnes, chemin }: { abonnes: number; chemin: string }) {
+  const { l } = useSocial();
+  const [n, setN] = useState(abonnes);
+  useEffect(() => {
+    const suivre = (e: Event) => setN((e as CustomEvent<number>).detail);
+    window.addEventListener('abonnes-change', suivre);
+    return () => window.removeEventListener('abonnes-change', suivre);
+  }, []);
+  return <a className="stat-membre" href={`${chemin}/abonnes`}><b>{n}</b> {n === 1 ? l.statAbonnesUn : l.statAbonnes}</a>;
+}
+
+export function BoutonSAbonner({ id, abonne, abonnes, chemin, sansCompteur = false }: { id: string; abonne: boolean; abonnes: number; chemin: string; sansCompteur?: boolean }) {
   const { mode, l } = useSocial();
   const [etat, setEtat] = useState({ abonne, abonnes });
   const [erreur, setErreur] = useState('');
   const [occupe, setOccupe] = useState(false);
   if (mode === 'ferme') return null;
-  const compteur = <a className="soc-compteur" href={`${chemin}/abonnes`}>{etat.abonnes === 1 ? l.abonnesUn : l.abonnes.replace('{n}', String(etat.abonnes))}</a>;
+  const compteur = sansCompteur ? null : <a className="soc-compteur" href={`${chemin}/abonnes`}>{etat.abonnes === 1 ? l.abonnesUn : l.abonnes.replace('{n}', String(etat.abonnes))}</a>;
   if (mode !== 'membre') return <><a className="soc-bouton plein" href="/inscription?mode=connexion">{l.sAbonner}</a>{compteur}</>;
   async function changer() {
     setOccupe(true);
     setErreur('');
     const r = await appel('POST', 'abonnements', { membre: id, abonne: !etat.abonne });
     setOccupe(false);
-    if (r.ok) setEtat(r.data as { abonne: boolean; abonnes: number });
+    if (r.ok) {
+      const d = r.data as { abonne: boolean; abonnes: number };
+      setEtat(d);
+      window.dispatchEvent(new CustomEvent('abonnes-change', { detail: d.abonnes }));
+    }
     else setErreur(messageErreur(l, r.code));
   }
   return (

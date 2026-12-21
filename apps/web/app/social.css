@@ -121,6 +121,33 @@ a.soc-signaler:hover { color: var(--f-texte, inherit); text-decoration: underlin
 }
 
 /* Abonnements entre membres (2026-12-21) : compteurs cliquables et liste des membres. */
+/* En-tête de profil façon Instagram : avatar, nom, puis « posts · abonnés · abonnements » ; onglets Posts / J'aime. */
+.profil-tete { display: flex; gap: 20px; align-items: center; }
+.profil-identite { min-width: 0; }
+.profil-identite h1 { margin: 0; }
+.profil-identite p { margin: 2px 0 0; opacity: .75; }
+.profil-stats { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 12px; }
+.stat-membre { color: inherit; text-decoration: none; white-space: nowrap; }
+.stat-membre b { font-weight: 800; font-size: 1.05em; }
+.stat-membre:hover, .stat-membre:focus-visible { text-decoration: underline; }
+.profil-onglets { display: flex; gap: 4px; margin: 0 0 16px; border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+.profil-onglets a { padding: 10px 16px; color: inherit; text-decoration: none; font-weight: 700; opacity: .6; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.profil-onglets a[aria-current='page'] { opacity: 1; border-bottom-color: currentColor; }
+.profil-onglets a:hover, .profil-onglets a:focus-visible { opacity: 1; }
+.profil-aimes { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; text-align: start; }
+.profil-aimes li { text-align: start; }
+.profil-aimes a { display: block; padding: 14px 16px; border-radius: 14px; background: color-mix(in srgb, currentColor 6%, transparent); color: inherit; font-weight: 600; text-decoration: none; }
+.profil-aimes a:hover, .profil-aimes a:focus-visible { background: color-mix(in srgb, currentColor 11%, transparent); }
+@media (max-width: 520px) { .profil-tete { gap: 14px; } .profil-stats { gap: 12px; font-size: .92rem; } }
+/* Messages : bouton « + » à côté du titre ; le panneau du nouveau message s'ouvre au clic (ancre), sans script. */
+.msg-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.msg-plus { display: inline-grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; font: 700 1.6rem/1 var(--v-texte, inherit); text-decoration: none; color: inherit; border: 1.5px solid currentColor; flex: none; }
+.msg-plus:hover, .msg-plus:focus-visible { background: color-mix(in srgb, currentColor 12%, transparent); }
+.msg-composer { display: none; margin-bottom: 18px; }
+.msg-composer.ouvert, .msg-composer:target { display: block; }
+.msg-suggestions { list-style: none; padding: 0; margin: 8px 0 0; display: flex; gap: 14px; overflow-x: auto; }
+.msg-suggestions a { display: grid; justify-items: center; gap: 4px; width: 72px; color: inherit; text-decoration: none; font-size: .8rem; text-align: center; }
+.msg-suggestions span { max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .soc-compteur { color: inherit; font-weight: 600; text-decoration: none; }
 .soc-compteur:hover, .soc-compteur:focus-visible { text-decoration: underline; }
 .soc-liste-membres { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 4px; }

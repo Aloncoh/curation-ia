@@ -1,14 +1,14 @@
 // Ce qu'un membre a enregistré avec son compte, avec un titre lisible (ADR 0026) : pour sa page de profil sur le site
 // et pour l'application mobile (/api/v1/social/enregistres, ADR 0027).
 import type { Contexte } from '../../../src/api/v1/index.ts';
-import { enregistres, postDeMembre } from '../../../src/membres/social.ts';
+import { aimes, enregistres, postDeMembre } from '../../../src/membres/social.ts';
 import { publication } from './lectures.ts';
 
 export interface Garde { cible: string; titre: string }
 
 /** Une publication retirée ou un post supprimé depuis n'est simplement plus listé. */
-export async function gardesDe(ctx: Contexte, membreId: string, limite = 30): Promise<Garde[]> {
-  const cibles = await enregistres(ctx.client, membreId, limite);
+export async function gardesDe(ctx: Contexte, membreId: string, limite = 30, quoi: 'enregistres' | 'aimes' = 'enregistres'): Promise<Garde[]> {
+  const cibles = await (quoi === 'aimes' ? aimes : enregistres)(ctx.client, membreId, limite);
   const gardes = await Promise.all(cibles.map(async (cible): Promise<Garde | null> => {
     const id = Number(cible.slice(2));
     if (cible.startsWith('m:')) {

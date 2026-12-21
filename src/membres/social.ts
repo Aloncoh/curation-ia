@@ -108,6 +108,16 @@ export async function etats(client: Client, membreId: string | null, cibles: unk
   return sortie;
 }
 
+/** Cibles aimées par le membre, les plus récentes d'abord (onglet « J'aime » de son profil, visible de lui seul). */
+export async function aimes(client: Client, membreId: string, limite = 100): Promise<string[]> {
+  return (await client.execute({ sql: `select target from member_like where member_id = ? order by created_at desc, rowid desc limit ?`, args: [membreId, limite] })).rows.map((r) => String(r.target));
+}
+
+/** Nombre de posts visibles d'un membre, pour l'en-tête de son profil. */
+export async function nombrePostsDe(client: Client, membreId: string): Promise<number> {
+  return nombre(client, `select count(*) as n from member_post where member_id = ? and status = 'visible'`, [membreId]);
+}
+
 /** Cibles enregistrées par le membre, les plus récentes d'abord. */
 export async function enregistres(client: Client, membreId: string, limite = 100): Promise<string[]> {
   return (await client.execute({ sql: `select target from member_save where member_id = ? order by created_at desc, rowid desc limit ?`, args: [membreId, limite] })).rows.map((r) => String(r.target));

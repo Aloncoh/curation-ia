@@ -6,7 +6,8 @@ import { ecrireReglageTexte, lireReglageEntier, lireReglageTexte } from '../../c
 import { workerId } from '../../cli/shared.ts';
 import { executerCapture } from '../capture.ts';
 import { chercherClassements } from '../classements.ts';
-import { chercherPlan, JOURS_DEFAUT, MAX_CANDIDATS_CLASSEMENTS, MAX_CANDIDATS_PAR_COMPTE, MAX_CANDIDATS_REGISTRE, MAX_CANDIDATS_SKILLS, trierCandidats, versEntree } from '../decouverte.ts';
+import { chercherPlan, JOURS_DEFAUT, MAX_CANDIDATS_CLASSEMENTS, MAX_CANDIDATS_PAR_COMPTE, MAX_CANDIDATS_REGISTRE, MAX_CANDIDATS_SKILLS, MAX_CANDIDATS_TRANSMIS, trierCandidats, versEntree } from '../decouverte.ts';
+import { chercherTransmis } from '../transmis.ts';
 import { DEPOTS_CONTROLE } from '../controle-decouverte.ts';
 import { chercherRegistreMcp } from '../registre-mcp.ts';
 import { chercherSkills, CLE_ETAT, lireEtat } from '../skills.ts';
@@ -77,9 +78,14 @@ export async function decouvrir(args: string[], ctx: ContexteCommande): Promise<
   const moteur = await chercherSkills({ userAgent: ctx.config.userAgent, maintenant, etat: lireEtat(await lireReglageTexte(database.db, CLE_ETAT)), connus, echeance: debutRecherches + ECHEANCE_SKILLS_MS, ...(ctx.transport ? { transport: ctx.transport, attendre: async () => {}, jeton: false } : {}), ...(ctx.resolve ? { resolve: ctx.resolve } : {}) });
   const parSkills = trierCandidats(moteur.trouves, { seuil: 0, connus, max: MAX_CANDIDATS_SKILLS, releveLe: maintenant });
   if (capturer) await ecrireReglageTexte(database, CLE_ETAT, JSON.stringify(moteur.etat), maintenant);
-  const candidats = [...parSujet.candidats, ...parRegistre.candidats, ...parClassements.candidats, ...parSkills.candidats];
-  const ecartes = [...parSujet.ecartes, ...parRegistre.ecartes, ...parClassements.ecartes, ...parSkills.ecartes];
-  erreurs.push(...registre.erreurs, ...classements.erreurs, ...moteur.erreurs);
+  // Dépôts transmis par l'utilisateur (2026-12-21, transmis.ts) : quelques-uns par passage, sans seuil, comptés à part.
+  for (const c of parSkills.candidats) connus.add(c.depot.full_name.toLowerCase());
+  const transmis = await chercherTransmis({ userAgent: ctx.config.userAgent, connus, max: MAX_CANDIDATS_TRANSMIS, ...(ctx.transport ? { transport: ctx.transport } : {}), ...(ctx.resolve ? { resolve: ctx.resolve } : {}) });
+  const parTransmis = trierCandidats(transmis.trouves, { seuil: 0, connus, max: MAX_CANDIDATS_TRANSMIS, releveLe: maintenant });
+  console.log(`Dépôts transmis par l'utilisateur : ${transmis.trouves.length} lu(s), ${transmis.restants} restant(s) pour les passages suivants.`);
+  const candidats = [...parSujet.candidats, ...parRegistre.candidats, ...parClassements.candidats, ...parSkills.candidats, ...parTransmis.candidats];
+  const ecartes = [...parSujet.ecartes, ...parRegistre.ecartes, ...parClassements.ecartes, ...parSkills.ecartes, ...parTransmis.ecartes];
+  erreurs.push(...registre.erreurs, ...classements.erreurs, ...moteur.erreurs, ...transmis.erreurs);
 
   const reportes = [reportees ? `plan par agent ${reportees} sur ${requetes}` : '', registre.reportees ? `registre ${registre.reportees}` : '', classements.reportees ? `classements ${classements.reportees}` : '', ...moteur.reportees.map((r) => `skills : ${r}`)].filter(Boolean);
   if (reportes.length) console.log(`Budget de temps atteint, requêtes reportées au prochain passage : ${reportes.join(', ')}.`);
