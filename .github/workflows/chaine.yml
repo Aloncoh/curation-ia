@@ -13,6 +13,11 @@ on:
   schedule:
     - cron: '4-59/15 * * * *'
   workflow_dispatch:
+    inputs:
+      actualite:
+        description: Identifiant d’une seule actualité à rédiger (vide = cycle complet)
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -65,12 +70,15 @@ jobs:
       # 4 annonces importantes en attente depuis plus de 48 h). C'est un maximum, pas un objectif : « pas besoin de toujours
       # arriver à 0,25 ».
       CURATION_PLAFOND_EXECUTION_USD: '0.10'
-      CURATION_PLAFOND_JOUR_USD: '0.25'
+      # 0,50 $ le 2026-12-22 seulement (accord de l'utilisateur), pour rédiger Claude 3D Builds ; retour à 0,25 $ ensuite.
+      CURATION_PLAFOND_JOUR_USD: '0.50'
       # Plafond par mois civil (Europe/Paris), tenu par le code depuis le 2026-12-06 (« 5 dollars par mois max total »,
       # « fais-toi un auto plafond sans modifier ») : il remplace le plafond cumulé de la variable de dépôt
       # CURATION_PLAFOND_TOTAL_USD, qu'il fallait relever à la main et qui n'est plus lue. Le compteur repart de zéro le 1er.
       # Relevé à 7,50 $ le 2026-12-21 avec le plafond du jour (choix de l'utilisateur : 0,25 $ par jour, environ 7,50 $ par mois).
       CURATION_PLAFOND_MOIS_USD: '7.50'
+      # Vide pour un cycle normal ; validé par src/cli/brouillons.ts (chiffres seulement).
+      CURATION_ACTUALITE: ${{ inputs.actualite }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

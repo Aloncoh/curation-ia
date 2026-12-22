@@ -32,6 +32,13 @@ describe('cycle', () => {
     expect((await lireCycle(t.database.client))!.debut).toBe('2026-11-03T09:02:00.000Z');
   });
 
+  it('cycle ciblé : ni collecte ni découverte, seulement la rédaction et ce qui la publie', async () => {
+    const f = faux();
+    const bilan = await lancerCycle({ database: t.database, executer: f.executer, env: { ...PLAFONDS, CURATION_ACTUALITE: '11208' }, confirme: true });
+    expect(f.appels.map((a) => a.nom)).toEqual(['brouillons', 'controles', 'planification', 'publication', 'traduction', 'publication']);
+    expect(bilan.etapes.find((e) => e.nom === 'collecte')).toMatchObject({ statut: 'sautee', motif: 'cycle ciblé sur une actualité' });
+  });
+
   it('enregistre un bilan partiel après chaque étape : un cycle coupé garde la cadence de la découverte', async () => {
     let pendantLaTraduction: Awaited<ReturnType<typeof lireCycle>> = null;
     const executer = async (e: Etape) => {

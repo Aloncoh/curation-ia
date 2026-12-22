@@ -55,6 +55,12 @@ export const ETAPES: readonly Etape[] = [
   { nom: 'publication', script: 'src/cli/publier.ts', args: ['--confirmer'] },
 ];
 
+/**
+ * Cycle ciblé (2026-12-22) : avec CURATION_ACTUALITE, seule cette actualité est rédigée, puis contrôlée, planifiée,
+ * traduite et publiée comme les autres. Ni collecte, ni découverte : rien d'autre ne dépense que la traduction.
+ */
+export const ETAPES_CIBLEES: readonly Etape['nom'][] = ['brouillons', 'controles', 'planification', 'traduction', 'publication'];
+
 /** Intervalle par défaut d'une source sans intervalle déclaré. */
 export const INTERVALLE_DEFAUT_MINUTES = 60;
 export const CLE_CYCLE = 'chaine.dernier_cycle';
@@ -162,6 +168,7 @@ export async function lancerCycle(o: OptionsCycle): Promise<BilanCycle> {
   };
 
   let soldeEpuise = false;
+  const ciblee = Boolean(o.env.CURATION_ACTUALITE?.trim());
   for (const etape of ETAPES) {
     const resultat =(statut: ResultatEtape['statut'], motif: string | null, code: number | null = null, depart: string | null = null, duree: number | null = null) =>
       bilan.etapes.push({ nom: etape.nom, statut, motif, code, debut: depart, duree_ms: duree });
@@ -169,6 +176,7 @@ export async function lancerCycle(o: OptionsCycle): Promise<BilanCycle> {
       bilan.statut = 'pause';
       break;
     }
+    if (ciblee && !ETAPES_CIBLEES.includes(etape.nom)) { resultat('sautee', 'cycle ciblé sur une actualité'); continue; }
     // Avec un plafond par mois, le plafond total n'est plus une variable à fournir : le cycle le calcule pour chaque étape.
     const parMois = Boolean(o.env.CURATION_PLAFOND_MOIS_USD?.trim());
     const manquantes = (etape.exige ?? []).map((v) => variableExigee(v, o.env)).filter((v) => !o.env[v]?.trim() && !(parMois && v === 'CURATION_PLAFOND_TOTAL_USD'));

@@ -90,6 +90,11 @@ export interface OptionsBrouillons {
   maxItems: number;
   /** Seulement ces sources (identifiants du registre) ; toutes sinon. */
   sources?: readonly string[];
+  /**
+   * Seulement ces actualités (`npm run brouillons -- --id N`, 2026-12-15), pour des posts ciblés demandés par l'utilisateur :
+   * ni tri des titres, ni relance d'autres brouillons (celui de l'actualité demandée, s'il est « à vérifier », est relancé). La sélection, les contrôles et les plafonds restent les mêmes.
+   */
+  ids?: readonly number[];
   capRunMicroUsd: number;
   capTotalMicroUsd: number;
   /** Au-delà de cet âge à la première vue, l'entrée vient de l'historique d'un flux : écartée sans appel. Sans valeur, aucun filtre. */
@@ -269,7 +274,8 @@ async function ouvrirExecution(client: Client, o: OptionsBrouillons, runId: stri
  * Avec `sources`, seulement ceux de ces sources (2026-11-22) : un lot restreint à quelques sources ne dépense plus son
  * plafond à relancer les brouillons des autres.
  */
-async function aRelancer(client: Client, limite: number, sources?: readonly string[]) {
+async function aRelancer(client: Client, limite: number, sources?: readonly string[], ids?: readonly number[]) {
+  const cibles = ids?.length ? `and d.news_item_id in (${ids.map(() => '?').join(', ')})` : '';
   const seulement = sources && sources.length > 0 ? `and doc.source_id in (${sources.map(() => '?').join(', ')})` : '';
   const r = await client.execute({
     sql: `select d.id, d.news_item_id, d.snapshot_id, d.information_type, d.content, n.title, n.announced_at, v.version, pr.name as produit,
@@ -286,9 +292,10 @@ async function aRelancer(client: Client, limite: number, sources?: readonly stri
           where d.status = 'a_verifier' and d.content is not null
             and not exists (select 1 from llm_call x where x.news_item_id = d.news_item_id and x.stage = 'relance')
             ${seulement}
+            ${cibles}
           order by d.created_at desc, d.id desc
           limit ?`,
-    args: [...(seulement ? sources! : []), limite],
+    args: [...(seulement ? sources! : []), ...(cibles ? ids! : []), limite],
   });
   return r.rows;
 }
@@ -383,61 +390,67 @@ export async function genererBrouillons(o: OptionsBrouillons) {
   let motif: string | null = null;
   const bilan = { relances: 0, relances_publiables: 0, revisions_gardees: 0, ecartees: 0, anciennes: 0, a_approfondir: 0, invalides: 0, tronquees: 0, refus: 0, rejetees: 0, a_verifier: 0, controlees: 0, sans_texte: 0, trop_longues: 0, qualifications_reprises: 0, tri_titres: 0, tri_retenus: 0, tri_echec: null as string | null };
   try {
-    // Relance (décision de l'utilisateur du 2026-11-05) : avant les nouveaux sujets, quelques brouillons restés « à
-    // vérifier » reçoivent une seconde révision guidée par leurs écarts. Elle n'est gardée que si elle passe tous les
+    // Relance (décision de l'utilisateur du 2026-11-05) : quelques brouillons restés « à vérifier » reçoivent une seconde
+    // révision guidée par leurs écarts. Elle n'est gardée que si elle passe tous les
     // contrôles, au besoin après élagage des champs secondaires ; sinon rien ne change. Un brouillon n'est relancé qu'une fois.
-    for (const row of await aRelancer(client, MAX_RELANCES_PAR_LOT, o.sources)) {
-      const newsItemId = Number(row.news_item_id);
-      const { date_annonce, nature, categories, produit: produitBrouillon, version_cible, niveau_preuve, ...reste } = JSON.parse(String(row.content)) as Record<string, unknown>;
-      const lu = Brouillon.safeParse(reste);
-      if (!lu.success) continue;
-      const titreCapture = String(row.snapshot_title);
-      const texte = toPlainText(String(row.capture), String(row.content_format));
-      const produitCatalogue = row.produit === null ? null : String(row.produit);
-      const version = row.version === null ? null : String(row.version);
-      const def = SOURCES.find((x) => x.name === String(row.source_nom));
-      const attribution = attributionDe(def);
-      const doc = documentUtilisateur(titreCapture, texte, produitCatalogue, { source: String(row.source_nom), annonce: row.announced_at === null ? null : String(row.announced_at), attribution });
-      const contexteControle = {
-        typeInformation: row.information_type === null ? undefined : String(row.information_type),
-        produit: produitCatalogue ?? (produitBrouillon as string | null),
-        produitCatalogue: produitCatalogue !== null,
-        dateAnnonce: row.announced_at === null ? null : String(row.announced_at),
-        autresCaptures: await autresCaptures(client, newsItemId, Number(row.snapshot_id)),
-        source: String(row.source_nom),
-        externe: attribution,
-        comparatif: nature === 'comparatif_de_modeles',
-      };
-      const controler = (x: Brouillon) => controlerBrouillon(x, [titreCapture, texte], String(row.title), version, contexteControle);
-      const controles = controler(lu.data);
-      if (controles.length === 0 || controles.some((c) => CODES_BLOQUANTS.has(c.code))) continue;
-      bilan.relances++;
-      const relance = await appeler(newsItemId, 'relance', systemeRedaction(typeof nature === 'string' ? nature : null), messageRevision(doc, lu.data, controles), Brouillon);
-      if (!relance.ok) continue;
-      const apres = controler(relance.valeur);
-      const elague = apres.length > 0 ? elaguer(relance.valeur, apres) : null;
-      const final = apres.length === 0 ? relance.valeur : elague && controler(elague.brouillon).length === 0 ? elague.brouillon : null;
-      if (!final) {
-        // Relance non gardée : ses écarts restants sont notés sur l'appel, pour savoir ce qui bloque encore.
-        const restants = [...new Set(apres.map((c) => `${c.champ}:${c.code}`))].join(', ');
-        await ecrire(() => client.execute({
-          sql: `update llm_call set error = ? where id = (select max(id) from llm_call where run_id = ? and news_item_id = ? and stage = 'relance')`,
-          args: [`relance non gardée, écarts restants : ${restants}`.slice(0, 500), runId, newsItemId],
-        }));
-        continue;
+    // Après les nouveautés depuis le 2026-12-22 (accord de l'utilisateur) : au cycle 156, 8 relances sans aucun résultat
+    // publiable avaient pris l'essentiel du plafond du lot. La liste est lue avant, pour ne relancer que les lots passés.
+    const voulues = o.ids?.length ? new Set(o.ids) : null;
+    const aReprendre = await aRelancer(client, MAX_RELANCES_PAR_LOT, o.sources, o.ids);
+    const relancer = async () => {
+      for (const row of aReprendre) {
+        const newsItemId = Number(row.news_item_id);
+        const { date_annonce, nature, categories, produit: produitBrouillon, version_cible, niveau_preuve, ...reste } = JSON.parse(String(row.content)) as Record<string, unknown>;
+        const lu = Brouillon.safeParse(reste);
+        if (!lu.success) continue;
+        const titreCapture = String(row.snapshot_title);
+        const texte = toPlainText(String(row.capture), String(row.content_format));
+        const produitCatalogue = row.produit === null ? null : String(row.produit);
+        const version = row.version === null ? null : String(row.version);
+        const def = SOURCES.find((x) => x.name === String(row.source_nom));
+        const attribution = attributionDe(def);
+        const doc = documentUtilisateur(titreCapture, texte, produitCatalogue, { source: String(row.source_nom), annonce: row.announced_at === null ? null : String(row.announced_at), attribution });
+        const contexteControle = {
+          typeInformation: row.information_type === null ? undefined : String(row.information_type),
+          produit: produitCatalogue ?? (produitBrouillon as string | null),
+          produitCatalogue: produitCatalogue !== null,
+          dateAnnonce: row.announced_at === null ? null : String(row.announced_at),
+          autresCaptures: await autresCaptures(client, newsItemId, Number(row.snapshot_id)),
+          source: String(row.source_nom),
+          externe: attribution,
+          comparatif: nature === 'comparatif_de_modeles',
+        };
+        const controler = (x: Brouillon) => controlerBrouillon(x, [titreCapture, texte], String(row.title), version, contexteControle);
+        const controles = controler(lu.data);
+        if (controles.length === 0 || controles.some((c) => CODES_BLOQUANTS.has(c.code))) continue;
+        bilan.relances++;
+        const relance = await appeler(newsItemId, 'relance', systemeRedaction(typeof nature === 'string' ? nature : null), messageRevision(doc, lu.data, controles), Brouillon);
+        if (!relance.ok) continue;
+        const apres = controler(relance.valeur);
+        const elague = apres.length > 0 ? elaguer(relance.valeur, apres) : null;
+        const final = apres.length === 0 ? relance.valeur : elague && controler(elague.brouillon).length === 0 ? elague.brouillon : null;
+        if (!final) {
+          // Relance non gardée : ses écarts restants sont notés sur l'appel, pour savoir ce qui bloque encore.
+          const restants = [...new Set(apres.map((c) => `${c.champ}:${c.code}`))].join(', ');
+          await ecrire(() => client.execute({
+            sql: `update llm_call set error = ? where id = (select max(id) from llm_call where run_id = ? and news_item_id = ? and stage = 'relance')`,
+            args: [`relance non gardée, écarts restants : ${restants}`.slice(0, 500), runId, newsItemId],
+          }));
+          continue;
+        }
+        const contenu = { ...final, date_annonce, nature, categories, produit: produitBrouillon, version_cible, niveau_preuve };
+        // La relance réussie remplace le contenu du brouillon ; les écarts de la version précédente restent, marqués retirés.
+        const ecarts = [...controles, ...(elague && apres.length > 0 ? apres : [])].map((c) => ({ ...c, retire: true }));
+        const revision = await revisionElaguee(client, newsItemId, Number(row.id), final, now());
+        await ecrire(() => client.batch([
+          { sql: `update post_draft set status = 'controle_automatique', content = ?, checks = ?, rejection_reason = null where id = ? and status = 'a_verifier'`, args: [JSON.stringify(contenu), JSON.stringify(ecarts), Number(row.id)] },
+          ...revision,
+          { sql: `update post set status = 'brouillon' where news_item_id = ? and status = 'a_verifier'`, args: [newsItemId] },
+        ], 'write'));
+        bilan.relances_publiables++;
       }
-      const contenu = { ...final, date_annonce, nature, categories, produit: produitBrouillon, version_cible, niveau_preuve };
-      // La relance réussie remplace le contenu du brouillon ; les écarts de la version précédente restent, marqués retirés.
-      const ecarts = [...controles, ...(elague && apres.length > 0 ? apres : [])].map((c) => ({ ...c, retire: true }));
-      const revision = await revisionElaguee(client, newsItemId, Number(row.id), final, now());
-      await ecrire(() => client.batch([
-        { sql: `update post_draft set status = 'controle_automatique', content = ?, checks = ?, rejection_reason = null where id = ? and status = 'a_verifier'`, args: [JSON.stringify(contenu), JSON.stringify(ecarts), Number(row.id)] },
-        ...revision,
-        { sql: `update post set status = 'brouillon' where news_item_id = ? and status = 'a_verifier'`, args: [newsItemId] },
-      ], 'write'));
-      bilan.relances_publiables++;
-    }
-    const attente = await fileAttente(client, o.sources);
+    };
+    const attente = (await fileAttente(client, o.sources)).filter((row) => voulues === null || voulues.has(Number(row.id)));
     let file = attente;
     const choisisParTri = new Set<number>();
     // Sujet vu depuis `jours` au plus et que la règle d'âge laisse passer : seul candidat au tri et à la priorité des modèles.
@@ -446,7 +459,7 @@ export async function genererBrouillons(o: OptionsBrouillons) {
       && (o.ageMaxJours === undefined || !preselection({ annonceLe: row.announced_at === null ? null : String(row.announced_at), vuLe: String(row.first_seen_at) }, o.ageMaxJours));
     // Tri des titres (2026-11-12, ADR 0015) : quand la file dépasse le lot, un seul appel choisit l'ordre d'examen des
     // nouveaux titres récents. Il ne décide rien d'autre ; s'il échoue, l'ordre habituel reste.
-    if (o.tri && attente.length > o.maxItems) {
+    if (o.tri && voulues === null && attente.length > o.maxItems) {
       const connus = attente.filter((row) => row.etat !== null);
       const recents = attente.filter((row) => row.etat === null && recent(row, FENETRE_TRI_JOURS));
       const places = o.maxItems - connus.length;
@@ -615,6 +628,7 @@ export async function genererBrouillons(o: OptionsBrouillons) {
       else if (controles.length > 0) bilan.a_verifier++;
       else bilan.controlees++;
     }
+    await relancer();
   } catch (e) {
     if (e instanceof BudgetInsuffisant) statut = 'arret_budget';
     else if (e instanceof ArretPause) statut = 'arret_pause';

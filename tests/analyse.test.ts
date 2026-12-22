@@ -1080,6 +1080,36 @@ describe('budget et pipeline, sans réseau', () => {
     expect(await lot([source])).toMatchObject({ relances: 1, relances_publiables: 1 });
   });
 
+  it('relance : les nouveautés passent d’abord, un brouillon à vérifier n’est relancé qu’ensuite', async () => {
+    const client = t.database.client;
+    await lancer(faux(redige(() => 'ce passage inventé est absent de la capture')), 10_000_000, 10_000_000, { maxItems: 1 });
+    const avant = Number((await client.execute(`select max(id) as n from llm_call`)).rows[0]!.n);
+    const m = faux(async (r) => (r.systeme === SYSTEME_QUALIFICATION ? reponse(ecarte) : redige(debut)(r)));
+    await genererBrouillons({ database: t.database, modele: m, nomModele: 'claude-opus-5-5', maxItems: 1, capRunMicroUsd: 10_000_000, capTotalMicroUsd: 10_000_000 });
+    const etapes = (await client.execute({ sql: `select stage from llm_call where id > ? order by id`, args: [avant] })).rows.map((x) => x.stage);
+    expect(etapes).toEqual(['qualification', 'relance']);
+  });
+
+  it('lot ciblé (--id) : un brouillon « à vérifier » demandé est relancé', async () => {
+    const client = t.database.client;
+    await lancer(faux(redige(() => 'ce passage inventé est absent de la capture')), 10_000_000, 10_000_000, { maxItems: 1 });
+    const id = Number((await client.execute(`select news_item_id from post_draft where status = 'a_verifier'`)).rows[0]!.news_item_id);
+    const r = await genererBrouillons({ database: t.database, modele: faux(redige(debut)), nomModele: 'claude-opus-5-5', maxItems: 5, ids: [id], capRunMicroUsd: 10_000_000, capTotalMicroUsd: 10_000_000 });
+    expect(r).toMatchObject({ relances: 1, relances_publiables: 1 });
+  });
+
+  it('lot ciblé (--id) : seule l’actualité demandée est examinée, sans relance d’un autre brouillon', async () => {
+    const client = t.database.client;
+    await lancer(faux(redige(() => 'ce passage inventé est absent de la capture')), 10_000_000, 10_000_000, { maxItems: 1 });
+    const dejaVue = Number((await client.execute(`select news_item_id from post_draft where status = 'a_verifier'`)).rows[0]!.news_item_id);
+    const voulue = Number((await client.execute({ sql: `select min(id) as id from news_item where id <> ?`, args: [dejaVue] })).rows[0]!.id);
+    const avant = Number((await client.execute(`select coalesce(max(id), 0) as n from llm_call`)).rows[0]!.n);
+    const r = await genererBrouillons({ database: t.database, modele: faux(async () => reponse(ecarte)), nomModele: 'claude-opus-5-5', maxItems: 5, ids: [voulue], capRunMicroUsd: 10_000_000, capTotalMicroUsd: 10_000_000 });
+    expect(r).toMatchObject({ relances: 0 });
+    const vues = (await client.execute({ sql: `select distinct news_item_id from llm_call where id > ?`, args: [avant] })).rows.map((x) => Number(x.news_item_id));
+    expect(vues).toEqual([voulue]);
+  });
+
   const executionActive = async (bail: string) => {
     await t.database.client.execute({ sql: `insert into llm_run (id, started_at, status, lease_expires_at, max_items, cap_run_micro_usd, cap_total_micro_usd) values ('ancien', '2026-10-31T10:00:00.000Z', 'en_cours', ?, 1, 1, 1)`, args: [bail] });
     await t.database.client.execute(`insert into llm_call (run_id, news_item_id, stage, attempt, model, prompt_version, status, reserved_micro_usd, started_at)
