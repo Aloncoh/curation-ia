@@ -50,8 +50,10 @@ export async function Cadre({ langue, rubrique, requete = '', large = false, chi
   // Activité des membres (ADR 0026) : mode et libellés posés une fois dans la page pour les composants du navigateur.
   // Rien n'est posé tant que les comptes sont fermés : ces composants gardent alors leur état d'avant.
   const social = socialOuvert() ? JSON.stringify({ mode: membre ? 'membre' : 'visiteur', l: t.social }).replace(/</g, '\\u003c') : null;
-  const lien = (href: string, nom: NomIcone, libelle: string, cle: Rubrique) => (
-    <a key={href} className="ligne" href={href} aria-current={rubrique === cle ? 'page' : undefined}>
+  // Sur téléphone (demande du 2026-12-22), les rubriques principales sont en bas de l'écran, sous le pouce, comme dans
+  // l'application ; Notifications et Vidéos passent en haut, à côté des réglages. `ordi` et `tel` disent où un lien se voit.
+  const lien = (href: string, nom: NomIcone, libelle: string, cle: Rubrique, ou: '' | ' ordi' | ' tel' = '') => (
+    <a key={href + ou} className={`ligne${ou}`} href={href} aria-current={rubrique === cle ? 'page' : undefined}>
       <span className="icone-rond"><Icone nom={nom} taille={20} /></span>
       <b>{libelle}</b>
       {/* Nouveautés des agents et entreprises suivis (2026-12-06) : comptées dans le navigateur, sans compte. */}
@@ -70,13 +72,15 @@ export async function Cadre({ langue, rubrique, requete = '', large = false, chi
           <nav className="liste" aria-label={t.commun.navigationPrincipale}>
             {lien('/fil', 'accueil', t.vitrine.reseau, 'accueil')}
             {lien('/recherche', 'explorer', t.commun.rechercher, 'recherche')}
-            {lien('/notifications', 'notifications', t.commun.notifications, 'notifications')}
+            {lien('/notifications', 'notifications', t.commun.notifications, 'notifications', ' ordi')}
             {lien('/messages', 'messages', t.commun.messages, 'messages')}
-            {lien('/videos', 'reels', t.videos.titre, 'videos')}
+            {lien('/videos', 'reels', t.videos.titre, 'videos', social ? ' ordi' : '')}
             {social && lien('/communaute', 'comptes', t.social.communaute, 'communaute')}
             {lien('/profil', 'profil', t.commun.profil, 'profil')}
           </nav>
           <nav className="liste bas" aria-label={t.reglages.titre}>
+            {social && lien('/videos', 'reels', t.videos.titre, 'videos', ' tel')}
+            {lien('/notifications', 'notifications', t.commun.notifications, 'notifications', ' tel')}
             {lien('/reglages', 'reglages', t.reglages.titre, 'reglages')}
           </nav>
         </aside>
