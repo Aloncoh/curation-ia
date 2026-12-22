@@ -444,3 +444,15 @@ export async function syncDifferees(database: Database, now: string, definitions
 export function findDefinition(id: string, definitions: SourceDefinition[] = SOURCES): SourceDefinition | undefined {
   return definitions.find((def) => def.id === id);
 }
+
+/**
+ * Sources lues en premier à chaque cycle (2026-12-22) : annonces officielles des produits que l'utilisateur veut voir couverts
+ * sans délai (Claude, ChatGPT, Codex, Gemini, Grok, Mistral, DeepSeek). Liste courte à dessein : elle prend des places
+ * aux autres sources, que la durée maximale de la collecte limite déjà.
+ */
+export const SOURCES_PRIORITAIRES: readonly string[] = [
+  'feed:anthropic-plan', 'feed:claude-changelog', 'feed:claude-articles', 'feed:claude-notes-plateforme', 'feed:claude-3d-builds', 'github-releases:anthropics/claude-code',
+  'feed:openai-news', 'feed:chatgpt-changelog', 'github-releases:openai/codex',
+  'feed:google-gemini', 'feed:gemini-notes', 'feed:deepmind-blog',
+  'feed:xai-plan', 'feed:mistral', 'feed:deepseek-plan',
+];

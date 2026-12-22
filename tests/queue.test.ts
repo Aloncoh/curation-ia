@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { setPaused } from '../src/control/settings.ts';
 import { attachRun, claimNextJob, completeJob, enqueueCollectJobs, failJob, recoverExpiredLeases } from '../src/jobs/queue.ts';
 import { insertRun } from '../src/jobs/runs.ts';
-import { SOURCES, syncSources } from '../src/sources.ts';
+import { SOURCES, SOURCES_PRIORITAIRES, syncSources } from '../src/sources.ts';
 import { runCollect } from '../src/worker/collect.ts';
 import { CLAUDE_CODE, createTestDb, fakeFetcher, readFixture, scalar, type TestDb } from './helpers/db.ts';
 
@@ -34,6 +34,22 @@ describe('file de jobs', () => {
     const ordre: string[] = [];
     for (let i = 0; i < 3; i++) ordre.push((await claimNextJob(client, 'w', at(1), 60_000, [a, b, c]))!.sourceId);
     expect(ordre).toEqual([c, b, a]);
+  });
+
+  it('réserve les sources prioritaires avant une source jamais collectée (2026-12-22)', async () => {
+    const [a, b, c] = SOURCES.slice(0, 3).map((s) => s.id) as [string, string, string];
+    const client = t.database.client;
+    await client.execute({ sql: 'update source set last_success_at = ? where id = ?', args: [at(-1000), a] });
+    await client.execute({ sql: 'update source set last_success_at = ? where id = ?', args: [at(-5000), b] });
+    await enqueueCollectJobs(client, [a, b, c], at(0), 3);
+    const ordre: string[] = [];
+    for (let i = 0; i < 3; i++) ordre.push((await claimNextJob(client, 'w', at(1), 60_000, [a, b, c], [a]))!.sourceId);
+    expect(ordre).toEqual([a, c, b]);
+  });
+
+  it('chaque source prioritaire existe et est collectée', () => {
+    const actives = new Set(SOURCES.filter((s) => !s.differee).map((s) => s.id));
+    expect(SOURCES_PRIORITAIRES.filter((id) => !actives.has(id))).toEqual([]);
   });
 
   it('la pause empêche la réservation dans la même instruction, même appelée directement', async () => {

@@ -66,6 +66,8 @@ export async function recoverExpiredLeases(client: Client, now: string): Promise
  *
  * Ordre (2026-11-11) : d'abord les sources jamais collectées, puis celles collectées il y a le plus longtemps. Un cycle
  * ne traite qu'une partie de la file avant son échéance ; dans l'ordre d'arrivée, une source ajoutée attendait plusieurs cycles.
+ * `prioritaires` (2026-12-22) : ces sources passent avant toutes les autres, dans le même ordre entre elles. Mesuré ce jour-là :
+ * 118 sources reportées en un cycle, dont Anthropic, Claude Code et ChatGPT, alors que Kubernetes et Kotlin étaient lus.
  */
 export async function claimNextJob(
   client: Client,
@@ -73,6 +75,7 @@ export async function claimNextJob(
   now: string,
   leaseMs: number,
   sourceIds?: readonly string[],
+  prioritaires: readonly string[] = [],
 ): Promise<ClaimedJob | null> {
   const onlySources = sourceIds ? ' and source_id in (select value from json_each(:sources))' : '';
   const available = `kind = 'collect' and attempts < max_attempts
@@ -84,12 +87,13 @@ export async function claimNextJob(
             set status = 'leased', lease_owner = :owner, lease_until = :leaseUntil,
                 attempts = attempts + 1, updated_at = :now
             where id = (select id from job where ${available}
-                        order by (select coalesce(last_success_at, '') from source where source.id = job.source_id), id
+                        order by source_id in (select value from json_each(:prioritaires)) desc,
+                          (select coalesce(last_success_at, '') from source where source.id = job.source_id), id
                         limit 1)
               and ${available}
               and ${notPaused}
             returning id, source_id, attempts, max_attempts`,
-      args: { owner: workerId, leaseUntil: addMs(now, leaseMs), now, ...(sourceIds ? { sources: JSON.stringify(sourceIds) } : {}) },
+      args: { owner: workerId, leaseUntil: addMs(now, leaseMs), now, prioritaires: JSON.stringify(prioritaires), ...(sourceIds ? { sources: JSON.stringify(sourceIds) } : {}) },
     }),
   );
   const row = result.rows[0];

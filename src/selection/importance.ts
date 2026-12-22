@@ -137,6 +137,12 @@ export function memeEvenement(a: string, b: string): boolean {
 /** Conversion ou quantification d'un modèle existant (GGUF, NVFP4…) : une redistribution, pas une sortie. */
 const CONVERSION = /(?:^|[-_ /.])(?:gguf|awq|nvfp4|fp8|int[48]|[48]-?bit|mlx|quantized|onnx|exl[23])(?:$|[-_ /.])/i;
 
+/**
+ * Pages de lancement d'un produit phare suivies une par une (2026-12-22). Leur titre est tiré de l'adresse (« Claude 3d builds ») :
+ * sans verbe ni numéro de modèle, l'annonce passait derrière des notes techniques mineures.
+ */
+const PAGES_DE_LANCEMENT = new Set(['feed:claude-3d-builds']);
+
 export interface Note { score: number; raisons: string[] }
 
 /** Note d'un sujet. `sources` : nombre de sources distinctes qui rapportent le même événement (lui compris). */
@@ -148,6 +154,7 @@ export function noter(s: Sujet, o: { sources: number; choisiParTri?: boolean }):
   const ia = IA.test(s.titre) || cleModele(s.titre) !== null;
   if (INCIDENT.test(s.titre) || /status$/.test(s.sourceId ?? '')) plus(POINTS.incident, 'incident');
   else if (distribution) { if (cleModele(s.titre)) plus(POINTS.distributionSeule, 'modèle signalé par sa seule distribution'); }
+  else if (PAGES_DE_LANCEMENT.has(s.sourceId ?? '')) plus(POINTS.produitPhare, 'page de lancement d’un produit phare');
   else if (s.plan) { if (cleModele(s.titre)) plus(POINTS.modeleParPlan, 'page de modèle vue par un plan de site'); }
   else if (annonceModele(s.titre) && !CONVERSION.test(s.titre)) plus(POINTS.modele, 'sortie de modèle');
   else if (annonceProduit(s.titre)) plus(POINTS.produitPhare, 'produit phare');

@@ -49,6 +49,11 @@ describe('noter', () => {
     const annonce = noter(s(2, 'Introducing Claude Opus 5.5', 'feed:claude-changelog', { officielle: true }), { sources: 1 }).score;
     expect(annonce).toBeGreaterThan(page);
   });
+  it('place la page de lancement d’un produit phare devant une note technique, même vue par un plan de site', () => {
+    const lancement = noter(s(1, 'Claude 3d builds', 'feed:claude-3d-builds', { officielle: true, plan: true }), { sources: 1 }).score;
+    const note = noter(s(2, 'Beta thinking titles for Claude 4', 'feed:claude-platform-notes', { officielle: true }), { sources: 1 }).score;
+    expect(lancement).toBeGreaterThan(note);
+  });
 });
 
 describe('regrouper', () => {

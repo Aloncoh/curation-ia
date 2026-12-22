@@ -22,7 +22,7 @@ import { withBusyRetry } from '../db/retry.ts';
 import { sourceDocuments, sources } from '../db/schema.ts';
 import { attachRun, claimNextJob, completeJob, enqueueCollectJobs, failJob, recoverExpiredLeases, type ClaimedJob } from '../jobs/queue.ts';
 import { finishRun, insertRun, insertStep, interruptRunningRuns } from '../jobs/runs.ts';
-import { findDefinition, SOURCES, syncSources, type SourceDefinition } from '../sources.ts';
+import { findDefinition, SOURCES, SOURCES_PRIORITAIRES, syncSources, type SourceDefinition } from '../sources.ts';
 
 export interface CollectOptions {
   database: Database;
@@ -152,7 +152,7 @@ export async function runCollect(options: CollectOptions): Promise<CollectSummar
       if (echeance !== null && Date.parse(now()) >= echeance) break;
       await recoverExpiredLeases(database.client, now());
       // La réservation échoue d'elle-même si la pause est active (condition dans la même instruction SQL).
-      const job = await claimNextJob(database.client, id, now(), options.leaseMs, definitions.map((def) => def.id));
+      const job = await claimNextJob(database.client, id, now(), options.leaseMs, definitions.map((def) => def.id), SOURCES_PRIORITAIRES);
       if (!job) break;
       summaries.push(await processJob({ ...options, workerId: id, regroupement }, job, findDefinition(job.sourceId, definitions), now));
     }
