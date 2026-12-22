@@ -66,7 +66,7 @@ export const legalEn: TextesLegaux = {
           {
             titre: 'What the site does not do',
             blocs: [
-              { liste: ['No member accounts and no sign-up form for now.', 'No audience measurement.', 'No advertising.', 'No third-party trackers.'] },
+              { liste: ['No sale of data.', 'No audience measurement.', 'No advertising.', 'No third-party trackers.'] },
               'Search sends your query to the server to compute the results. The site does not store it; it may appear in the hosting provider’s technical logs.',
             ],
           },
@@ -78,18 +78,25 @@ export const legalEn: TextesLegaux = {
                   entetes: ['Data', 'Purpose', 'Legal basis', 'Retention'],
                   lignes: [
                     ['IP address, approximate location derived from it, browser configuration', 'Serving pages and protecting the site', 'Legitimate interest (operation and security)', 'Set by the hosting provider'],
+                    ['Account: display name, username, email address, date you accepted the terms; with GitHub or Google, photo and identifier at that service; otherwise, a hash of your password', 'Creating your account and signing you in', 'Performance of the contract (terms of use)', 'Until the account is deleted'],
+                    ['Activity: bio, posts, comments, likes, saved items, follows, blocks', 'Running your profile and the community', 'Performance of the contract (terms of use)', 'Until you remove them or delete the account'],
+                    ['Private messages', 'Delivering them to their recipient', 'Performance of the contract (terms of use)', 'Until either member’s account is deleted'],
+                    ['Reports and moderation decisions; for a report made without an account, name and email address', 'Handling the report and replying', 'Legal obligation and legitimate interest (member safety)', 'With an account: until it is deleted. Without an account: until you ask for erasure, with no automatic deletion'],
                     ['Chosen language (“langue” cookie)', 'Showing the site in your language', 'Legitimate interest (display you asked for)', 'One year'],
                     ['Display preferences (animations, text size, font)', 'Applying your settings', 'They stay in your browser and are not sent to the server', 'Until you clear them'],
                   ],
                 },
               },
+              'Your display name, username, photo, bio, posts, comments and follows are visible to others. Your likes, saved items and email address are not.',
+              'Private messages are not end-to-end encrypted. Moderators read only the message that is reported to them.',
+              'The mobile app keeps your session and settings on your phone. It contains no advertising and no audience measurement.',
             ],
           },
           {
             titre: 'Recipients and transfers outside the European Union',
             blocs: [
               `${hebergeur.nom} (United States) hosts the site and processes this technical data. ${hebergeur.nom} states that it complies with the EU–U.S. Data Privacy Framework and uses standard contractual clauses.`,
-              'The site’s database holds only posts and their sources, no visitor data.',
+              'Turso hosts the databases, including those for accounts and private messages. If you sign in with GitHub or Google, that service knows you use the site and applies its own policy.',
             ],
           },
           {
@@ -100,13 +107,14 @@ export const legalEn: TextesLegaux = {
             titre: 'Your rights',
             blocs: [
               `You can ask for access to your data, its correction, its erasure, the restriction of its processing, or object to it. Write to ${contact}.`,
+              'From your profile, you can correct your information, download your data and delete your account.',
               'You can lodge a complaint with the French data protection authority, the CNIL (cnil.fr).',
               'In Israel, the Privacy Protection Law (5741-1981) provides a right to inspect and correct your data; the competent authority is the Privacy Protection Authority.',
             ],
           },
           {
             titre: 'Changes',
-            blocs: ['Member accounts are not open. This page will be updated before they open.'],
+            blocs: ['This page changes when the site processes new data. The date of the last update is at the top of the page.'],
           },
         ],
       },
@@ -115,7 +123,7 @@ export const legalEn: TextesLegaux = {
         sections: [
           {
             titre: 'In short',
-            blocs: ['A single cookie: the language you chose, kept for one year. No trackers, no audience measurement, no advertising.'],
+            blocs: ['One cookie keeps the language you chose. If you create an account, others serve only to sign you in. No trackers, no audience measurement, no advertising.'],
           },
           {
             titre: 'What is stored in your browser',
@@ -125,6 +133,9 @@ export const legalEn: TextesLegaux = {
                   entetes: ['Name', 'Type', 'Role', 'Duration'],
                   lignes: [
                     ['langue', 'Cookie', 'Keeps the language chosen in Settings', 'One year'],
+                    ['curation.session_token', 'Cookie', 'Keeps you signed in', 'Seven days, extended when you return'],
+                    ['curation.session_data', 'Cookie', 'Avoids reading your session again on every page', 'Five minutes'],
+                    ['curation_conditions', 'Cookie', 'Remembers that you accepted the terms while signing up', '10 minutes'],
                     ['curation-animations', 'Local storage', 'Normal or reduced animations', 'Until cleared'],
                     ['curation-taille', 'Local storage', 'Text size', 'Until cleared'],
                     ['curation-police', 'Local storage', 'Easy-to-read font', 'Until cleared'],
@@ -133,13 +144,13 @@ export const legalEn: TextesLegaux = {
                   ],
                 },
               },
-              'Nothing is stored until you choose a language or a setting, or use “Follow”, “Like”, “Save” or a feed tab. These choices stay in your browser: they are not sent to the site.',
+              'Nothing is stored until you choose a language or a setting, or use “Follow”, “Like”, “Save” or a feed tab. Without an account, these choices stay in your browser. With an account, your likes and saved items are kept by the site.',
             ],
           },
           {
             titre: 'Why there is no banner',
             blocs: [
-              'These items only serve to show the site the way you chose. The CNIL exempts from consent the trackers that personalise the interface, such as the choice of language or of a service’s presentation (article 82 of the French Data Protection Act).',
+              'These items only serve to sign you in, at your request, and to show the site the way you chose. The CNIL exempts from consent the trackers that personalise the interface, such as the choice of language or of a service’s presentation (article 82 of the French Data Protection Act).',
               'The site sets no tracker that requires consent, so it shows no banner.',
             ],
           },
@@ -217,7 +228,7 @@ export const legalEn: TextesLegaux = {
           },
           {
             titre: 'Changes',
-            blocs: ['These terms may change, in particular when accounts open. The update date is shown at the top of the page.'],
+            blocs: ['These terms may change. The update date is shown at the top of the page.'],
           },
         ],
       },
@@ -287,6 +298,42 @@ export const legalEn: TextesLegaux = {
                   'what was copied, and what you are asking for.',
                 ],
               },
+            ],
+          },
+        ],
+      },
+      'suppression-compte': {
+        titre: 'Delete your account',
+        sections: [
+          {
+            titre: 'In the app',
+            blocs: [
+              'Open Profile, then “Edit profile”, then “Delete my account”, and confirm.',
+            ],
+          },
+          {
+            titre: 'On the site',
+            blocs: [
+              'Sign in, open your profile, then “Edit profile”. Deletion is at the bottom of the page.',
+            ],
+          },
+          {
+            titre: 'Without access to the account',
+            blocs: [
+              `Write to ${contact} from the account’s email address and give your username. You do not need to reinstall the app.`,
+            ],
+          },
+          {
+            titre: 'What is erased',
+            blocs: [
+              'Deletion is immediate and permanent.',
+              { liste: ['The account, the profile and the sign-in methods.', 'Posts, comments, likes, saved items, follows and blocks.', 'Entire private conversations, for the other member too.', 'Reports made by the member or about their content.'] },
+            ],
+          },
+          {
+            titre: 'What may remain',
+            blocs: [
+              'The hosting providers’ technical logs and backups, for the period they set.',
             ],
           },
         ],

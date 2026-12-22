@@ -1,9 +1,9 @@
 // Pages légales du site (plan validé le 2026-11-06, étape 3 ; construites le 2026-12-03) : mentions légales,
-// confidentialité, cookies, conditions d'utilisation, protection des contenus (2026-12-22). Textes provisoires, à faire relire par un juriste.
+// confidentialité, cookies, conditions d'utilisation, protection des contenus et suppression du compte (2026-12-22). Textes provisoires, à faire relire par un juriste.
 // Rien de personnel n'est écrit ici : l'identité de l'éditeur vient de variables d'environnement (apps/web/lib/editeur.ts)
 // et une valeur absente s'affiche comme une case « à compléter ».
 
-export const PAGES_LEGALES = ['mentions-legales', 'confidentialite', 'cookies', 'cgu', 'protection'] as const;
+export const PAGES_LEGALES = ['mentions-legales', 'confidentialite', 'cookies', 'cgu', 'protection', 'suppression-compte'] as const;
 export type IdPageLegale = (typeof PAGES_LEGALES)[number];
 
 export const estPageLegale = (valeur: unknown): valeur is IdPageLegale =>

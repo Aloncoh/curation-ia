@@ -67,7 +67,7 @@ export const legalFr: TextesLegaux = {
           {
             titre: 'Ce que le site ne fait pas',
             blocs: [
-              { liste: ['Pas de compte membre ni de formulaire d’inscription pour l’instant.', 'Pas de mesure d’audience.', 'Pas de publicité.', 'Pas de traceur tiers.'] },
+              { liste: ['Pas de vente de données.', 'Pas de mesure d’audience.', 'Pas de publicité.', 'Pas de traceur tiers.'] },
               'La recherche envoie votre requête au serveur pour calculer les résultats. Le site ne l’enregistre pas ; elle peut figurer dans les journaux techniques de l’hébergeur.',
             ],
           },
@@ -79,18 +79,25 @@ export const legalFr: TextesLegaux = {
                   entetes: ['Donnée', 'Finalité', 'Base légale', 'Durée'],
                   lignes: [
                     ['Adresse IP, localisation approximative déduite de cette adresse, configuration du navigateur', 'Servir les pages et protéger le site', 'Intérêt légitime (fonctionnement et sécurité)', 'Fixée par l’hébergeur'],
+                    ['Compte : nom affiché, nom d’utilisateur, adresse e-mail, date d’acceptation des conditions ; avec GitHub ou Google, photo et identifiant chez ce service ; sinon, empreinte du mot de passe', 'Créer votre compte et vous connecter', 'Exécution du contrat (conditions d’utilisation)', 'Jusqu’à la suppression du compte'],
+                    ['Activité : présentation, posts, commentaires, J’aime, enregistrements, abonnements, blocages', 'Faire fonctionner votre profil et la communauté', 'Exécution du contrat (conditions d’utilisation)', 'Jusqu’à leur retrait ou à la suppression du compte'],
+                    ['Messages privés', 'Les remettre à leur destinataire', 'Exécution du contrat (conditions d’utilisation)', 'Jusqu’à la suppression du compte de l’un des deux membres'],
+                    ['Signalements et décisions de modération ; pour un signalement sans compte, nom et adresse e-mail', 'Traiter le signalement et répondre', 'Obligation légale et intérêt légitime (sécurité des membres)', 'Avec un compte : jusqu’à sa suppression. Sans compte : jusqu’à votre demande d’effacement, sans suppression automatique'],
                     ['Langue choisie (cookie « langue »)', 'Afficher le site dans votre langue', 'Intérêt légitime (affichage demandé)', 'Un an'],
                     ['Préférences d’affichage (animations, taille du texte, police)', 'Appliquer vos réglages', 'Elles restent dans votre navigateur et ne sont pas envoyées au serveur', 'Jusqu’à leur effacement'],
                   ],
                 },
               },
+              'Votre nom affiché, votre nom d’utilisateur, votre photo, votre présentation, vos posts, vos commentaires et vos abonnements sont visibles des autres. Vos J’aime, vos enregistrements et votre adresse e-mail ne le sont pas.',
+              'Les messages privés ne sont pas chiffrés de bout en bout. La modération ne lit que le message qui lui est signalé.',
+              'L’application mobile garde votre session et vos réglages sur votre téléphone. Elle ne contient ni publicité ni mesure d’audience.',
             ],
           },
           {
             titre: 'Destinataires et transferts hors de l’Union européenne',
             blocs: [
               `${hebergeur.nom} (États-Unis) héberge le site et traite ces données techniques. ${hebergeur.nom} déclare adhérer au cadre de protection des données UE–États-Unis et recourir aux clauses contractuelles types.`,
-              'La base de données du site ne contient que les publications et leurs sources, aucune donnée de visiteur.',
+              'Turso héberge les bases de données, dont celles des comptes et des messages privés. Si vous vous connectez avec GitHub ou Google, ce service sait que vous utilisez le site et applique sa propre politique.',
             ],
           },
           {
@@ -101,13 +108,14 @@ export const legalFr: TextesLegaux = {
             titre: 'Vos droits',
             blocs: [
               `Vous pouvez demander l’accès à vos données, leur rectification, leur effacement, la limitation du traitement, ou vous y opposer. Écrivez à ${contact}.`,
+              'Depuis votre profil, vous pouvez corriger vos informations, télécharger vos données et supprimer votre compte.',
               'Vous pouvez adresser une réclamation à la CNIL (cnil.fr).',
               'En Israël, la loi sur la protection de la vie privée (5741-1981) prévoit un droit de consultation et de rectification ; l’autorité compétente est l’Autorité de protection de la vie privée.',
             ],
           },
           {
             titre: 'Évolutions',
-            blocs: ['Les comptes membres ne sont pas ouverts. Cette page sera mise à jour avant leur ouverture.'],
+            blocs: ['Cette page change quand le site traite de nouvelles données. La date de mise à jour figure en haut de la page.'],
           },
         ],
       },
@@ -116,7 +124,7 @@ export const legalFr: TextesLegaux = {
         sections: [
           {
             titre: 'En bref',
-            blocs: ['Un seul cookie : la langue choisie, gardée un an. Aucun traceur, aucune mesure d’audience, aucune publicité.'],
+            blocs: ['Un cookie garde la langue choisie. Si vous créez un compte, d’autres servent seulement à vous connecter. Aucun traceur, aucune mesure d’audience, aucune publicité.'],
           },
           {
             titre: 'Ce qui est enregistré dans votre navigateur',
@@ -126,6 +134,9 @@ export const legalFr: TextesLegaux = {
                   entetes: ['Nom', 'Type', 'Rôle', 'Durée'],
                   lignes: [
                     ['langue', 'Cookie', 'Garde la langue choisie dans Réglages', 'Un an'],
+                    ['curation.session_token', 'Cookie', 'Garde votre connexion', 'Sept jours, prolongés quand vous revenez'],
+                    ['curation.session_data', 'Cookie', 'Évite de relire votre session à chaque page', 'Cinq minutes'],
+                    ['curation_conditions', 'Cookie', 'Retient que vous avez accepté les conditions pendant l’inscription', '10 minutes'],
                     ['curation-animations', 'Stockage local', 'Animations normales ou réduites', 'Jusqu’à son effacement'],
                     ['curation-taille', 'Stockage local', 'Taille du texte', 'Jusqu’à son effacement'],
                     ['curation-police', 'Stockage local', 'Police facile à lire', 'Jusqu’à son effacement'],
@@ -134,13 +145,13 @@ export const legalFr: TextesLegaux = {
                   ],
                 },
               },
-              'Rien n’est enregistré tant que vous n’avez pas choisi une langue ou un réglage, ni utilisé « Suivre », « J’aime », « Enregistrer » ou un onglet du fil. Ces choix restent dans votre navigateur : ils ne sont pas envoyés au site.',
+              'Rien n’est enregistré tant que vous n’avez pas choisi une langue ou un réglage, ni utilisé « Suivre », « J’aime », « Enregistrer » ou un onglet du fil. Sans compte, ces choix restent dans votre navigateur. Avec un compte, vos J’aime et vos enregistrements sont gardés par le site.',
             ],
           },
           {
             titre: 'Pourquoi il n’y a pas de bandeau',
             blocs: [
-              'Ces enregistrements servent seulement à afficher le site comme vous l’avez choisi. La CNIL dispense de consentement les traceurs de personnalisation de l’interface, « pour le choix de la langue ou de la présentation d’un service » (article 82 de la loi Informatique et Libertés).',
+              'Ces enregistrements servent seulement à vous connecter, à votre demande, et à afficher le site comme vous l’avez choisi. La CNIL dispense de consentement les traceurs de personnalisation de l’interface, « pour le choix de la langue ou de la présentation d’un service » (article 82 de la loi Informatique et Libertés).',
               'Le site ne dépose aucun traceur soumis au consentement : il n’affiche donc pas de bandeau.',
             ],
           },
@@ -218,7 +229,7 @@ export const legalFr: TextesLegaux = {
           },
           {
             titre: 'Modifications',
-            blocs: ['Ces conditions peuvent évoluer, notamment à l’ouverture des comptes. La date de mise à jour figure en haut de la page.'],
+            blocs: ['Ces conditions peuvent évoluer. La date de mise à jour figure en haut de la page.'],
           },
         ],
       },
@@ -288,6 +299,42 @@ export const legalFr: TextesLegaux = {
                   'ce qui est repris, et ce que vous demandez.',
                 ],
               },
+            ],
+          },
+        ],
+      },
+      'suppression-compte': {
+        titre: 'Supprimer son compte',
+        sections: [
+          {
+            titre: 'Dans l’application',
+            blocs: [
+              'Ouvrez Profil, puis « Modifier le profil », puis « Supprimer mon compte », et confirmez.',
+            ],
+          },
+          {
+            titre: 'Sur le site',
+            blocs: [
+              'Connectez-vous, ouvrez votre profil, puis « Modifier le profil ». La suppression est en bas de la page.',
+            ],
+          },
+          {
+            titre: 'Sans accès au compte',
+            blocs: [
+              `Écrivez à ${contact} depuis l’adresse e-mail du compte, en indiquant votre nom d’utilisateur. Il n’est pas nécessaire de réinstaller l’application.`,
+            ],
+          },
+          {
+            titre: 'Ce qui est effacé',
+            blocs: [
+              'La suppression est immédiate et définitive.',
+              { liste: ['Le compte, le profil et les moyens de connexion.', 'Les posts, les commentaires, les J’aime, les enregistrements, les abonnements et les blocages.', 'Les conversations privées entières, aussi chez l’autre membre.', 'Les signalements faits par le membre ou qui visaient ses contenus.'] },
+            ],
+          },
+          {
+            titre: 'Ce qui peut rester',
+            blocs: [
+              'Les journaux techniques et les sauvegardes des hébergeurs, pour la durée qu’ils fixent.',
             ],
           },
         ],
