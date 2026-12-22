@@ -20,7 +20,7 @@ class Arret extends Error {
   }
 }
 
-const STATUTS: Record<ActionRefusee['code'], number> = { invalide: 400, introuvable: 404, interdit: 403, trop_vite: 429, pris: 409 };
+const STATUTS: Record<ActionRefusee['code'], number> = { invalide: 400, introuvable: 404, interdit: 403, trop_vite: 429, pris: 409, propos: 422 };
 
 const json = (corps: unknown, status = 200) => Response.json(corps, { status, headers: { 'Cache-Control': 'no-store' } });
 const erreur = (status: number, code: string, message: string) => json({ erreur: { code, message } }, status);

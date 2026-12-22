@@ -63,7 +63,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
   }
   const [fermes, bloques, bio] = await Promise.all([messagesFermes(base(), membre.id), membresBloques(base(), membre.id), lireBio(base(), membre.id)]);
   const jour = new Intl.DateTimeFormat(LOCALE_INTL[ctx.langue], { dateStyle: 'long', timeZone: 'Europe/Paris' });
-  const refus = profil === 'pris' ? t.social.erreurPris : profil === 'trop_vite' ? t.social.erreurAttendre : profil === 'echec' ? t.social.profilEchec : null;
+  const refus = profil === 'pris' ? t.social.erreurPris : profil === 'trop_vite' ? t.social.erreurAttendre : profil === 'propos' ? t.social.erreurPropos : profil === 'echec' ? t.social.profilEchec : null;
   return (
     <Cadre langue={ctx.langue} rubrique="profil">
       <p className="soc-mention"><a href="/profil">{t.social.retourProfil}</a></p>

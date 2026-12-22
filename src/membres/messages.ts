@@ -10,7 +10,7 @@
 import type { Client } from '@libsql/client';
 import { z } from 'zod';
 import { auteursVisibles, lireIdentifiant, pageDeMembre } from './identite.ts';
-import { ActionRefusee, lire, nombre, texte, un, type Auteur } from './social.ts';
+import { ActionRefusee, lire, nombre, texte, un, type Auteur, refuserPropos } from './social.ts';
 
 /** `membres` : la base du projet (comptes, profils, blocages) ; `prive` : la base des messages. */
 export interface Bases { membres: Client; prive: Client }
@@ -65,6 +65,7 @@ async function destinataire(membres: Client, moi: string, identifiant: unknown):
 /** Envoie un message à `@a`. Le premier crée une demande ; répondre à une demande reçue l'accepte. */
 export async function envoyerMessage({ membres, prive }: Bases, moi: string, entree: { a: unknown; texte: unknown }, maintenant: string): Promise<MessagePrive> {
   const corps = lire(texte(LIMITES_MESSAGES.texte), entree.texte, 'Message');
+  refuserPropos(corps);
   if (!(await lireIdentifiant(membres, moi))) throw new ActionRefusee('interdit', 'Choisissez d’abord un nom d’utilisateur.');
   const autre = (await destinataire(membres, moi, entree.a)).id;
   let c = await conversationAvec(prive, moi, autre);

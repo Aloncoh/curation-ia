@@ -299,6 +299,7 @@ export const en = {
       pseudo: 'The display name must be 2 to 50 characters long.',
       identifiant: 'This username is not valid: 3 to 20 unaccented letters, digits or underscores, starting with a letter.',
       pris: 'This username is taken or reserved. Choose another one.',
+      propos: 'This name contains an insult or hate speech. Choose another one.',
       conditions: 'To create an account, tick the terms box first.',
       identifiants: 'Wrong e-mail or password.',
       existe: 'An account already uses this address. Sign in instead.',
@@ -412,6 +413,7 @@ export const en = {
     signalerInvalide: 'Check the name, e-mail, reason and checkbox.',
     // Nom d'utilisateur, page de membre et messages privés (2026-12-17, ADR 0028).
     erreurPris: 'This username is taken or reserved.',
+    erreurPropos: 'This text contains an insult, a threat or hate speech. Rephrase it to send it.',
     erreurAttendre: 'The username can only be changed every 30 days.',
     choisirNom: 'Choose your username',
     choisirNomTexte: 'It gives your page an address and lets other members write to you.',

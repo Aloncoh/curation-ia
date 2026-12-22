@@ -16,6 +16,7 @@ import { betterAuth, type BetterAuthPlugin } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { drizzle } from 'drizzle-orm/libsql';
 import { attribuerIdentifiant } from '../../../src/membres/identite.ts';
+import { nomRefuse } from '../../../src/membres/propos.ts';
 import * as tables from '../../../src/membres/schema.ts';
 
 export const FOURNISSEURS = ['github', 'google'] as const;
@@ -138,11 +139,14 @@ export function creerAuth(client: Client, config: ConfigurationMembres, versionC
           before: async (membre, contexte) => {
             const acceptees = contexte?.getCookie(COOKIE_CONDITIONS) ?? contexte?.headers?.get(ENTETE_CONDITIONS) ?? null;
             if (acceptees !== versionConditions) return false;
-            return { data: { ...membre, termsAcceptedAt: new Date(), termsVersion: versionConditions } };
+            // Le nom vient ici de GitHub, de Google ou de l'application : un nom injurieux est remplacé, le membre peut le changer.
+            return { data: { ...membre, name: nomRefuse(membre.name) ? 'Membre' : membre.name, termsAcceptedAt: new Date(), termsVersion: versionConditions } };
           },
           // Tout inscrit a son nom d'utilisateur, donc sa page de profil (2026-12-22) ; il peut le changer aussitôt.
           after: async (membre) => { await attribuerIdentifiant(client, membre.id, membre.name); },
         },
+        // Dernière garde si le nom est changé sans passer par nos formulaires, qui l'expliquent au membre.
+        update: { before: async (membre) => (typeof membre.name === 'string' && nomRefuse(membre.name) ? false : { data: membre }) },
       },
       session: { create: { before: async (session) => ({ data: { ...session, ipAddress: null, userAgent: null } }) } },
       account: {

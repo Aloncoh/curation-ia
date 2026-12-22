@@ -245,7 +245,7 @@ export type ReponseFacesAFace = z.infer<typeof ReponseFacesAFace>;
 // Les comptes fermés répondent 404 `{ erreur: { code: 'ferme' } }` ; les refus ont la forme `ErreurSociale`.
 
 export const ErreurSociale = z.object({
-  erreur: z.object({ code: z.enum(['ferme', 'origine', 'connexion', 'invalide', 'introuvable', 'interdit', 'trop_vite', 'pris', 'interne']), message: z.string() }),
+  erreur: z.object({ code: z.enum(['ferme', 'origine', 'connexion', 'invalide', 'introuvable', 'interdit', 'trop_vite', 'pris', 'propos', 'interne']), message: z.string() }),
 });
 export type ErreurSociale = z.infer<typeof ErreurSociale>;
 

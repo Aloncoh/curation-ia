@@ -2,6 +2,7 @@
 // Déconnexion et suppression du compte, depuis la page de profil du membre (ADR 0022).
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { nomRefuse, proposRefuses } from '../../../../src/membres/propos.ts';
 import { ActionRefusee, ecrireBio, effacerActivite } from '../../../../src/membres/social.ts';
 import { choisirIdentifiant } from '../../../../src/membres/identite.ts';
 import { reglerMessages } from '../../../../src/membres/messages.ts';
@@ -22,11 +23,12 @@ export async function enregistrerProfil(donnees: FormData): Promise<void> {
   if (!auth || !membre) redirect('/inscription');
   const nom = nomAffiche(donnees.get('nom'));
   if (!nom) redirect('/profil?profil=echec');
+  if (nomRefuse(nom) || proposRefuses(String(donnees.get('bio') ?? ''))) redirect('/profil?profil=propos');
   const maintenant = new Date().toISOString();
   const refus = await choisirIdentifiant(base(), membre.id, donnees.get('identifiant'), maintenant)
     .then(() => ecrireBio(base(), membre.id, donnees.get('bio') ?? '', maintenant))
     .then(() => reglerMessages(base(), membre.id, donnees.get('messages_fermes') === 'oui', maintenant))
-    .then(() => null, (e: unknown) => (e instanceof ActionRefusee && (e.code === 'pris' || e.code === 'trop_vite') ? e.code : 'echec'));
+    .then(() => null, (e: unknown) => (e instanceof ActionRefusee && (e.code === 'pris' || e.code === 'trop_vite' || e.code === 'propos') ? e.code : 'echec'));
   if (refus) redirect(`/profil?profil=${refus}`);
   if (nom !== membre.nom) {
     const change = await auth.api.updateUser({ body: { name: nom }, headers: await headers() }).then(() => true, () => false);

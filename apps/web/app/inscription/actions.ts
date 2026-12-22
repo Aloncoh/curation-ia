@@ -10,6 +10,7 @@ import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { APRES_CONNEXION, COOKIE_CONDITIONS, DUREE_CONDITIONS_S, EN_CAS_D_ERREUR, estFournisseur } from '../../lib/membres.ts';
 import { choisirIdentifiant, identifiantLibre, identifiantValide } from '../../../../src/membres/identite.ts';
+import { nomRefuse } from '../../../../src/membres/propos.ts';
 import { ActionRefusee } from '../../../../src/membres/social.ts';
 import { base } from '../../lib/serveur.ts';
 import { nomAffiche } from '../../lib/social-requete.ts';
@@ -72,11 +73,12 @@ export async function avecMotDePasse(mode: string, _avant: EtatInscription, donn
 
   const nom = nomAffiche(saisie.pseudo);
   if (!nom) return refuser('pseudo');
+  if (nomRefuse(nom)) return refuser('propos');
   let identifiant: string;
   try {
     identifiant = identifiantValide(saisie.identifiant);
   } catch (e) {
-    return refuser(e instanceof ActionRefusee && e.code === 'pris' ? 'pris' : 'identifiant');
+    return refuser(e instanceof ActionRefusee && (e.code === 'pris' || e.code === 'propos') ? e.code : 'identifiant');
   }
   if (!saisie.conditions) return refuser('conditions');
   if (!(await identifiantLibre(base(), identifiant))) return refuser('pris');

@@ -186,6 +186,14 @@ export const legalFr: TextesLegaux = {
             blocs: ['Les comptes sont ouverts à tout âge. Si la loi de votre pays exige l’accord d’un parent ou d’un responsable légal (en France, avant 15 ans), créez votre compte avec cet accord.', 'Un parent ou un responsable légal peut demander la suppression du compte d’un enfant par le contact indiqué dans les mentions légales.'],
           },
           {
+            titre: 'Règles entre membres',
+            blocs: [
+              'Les injures, les menaces, le harcèlement et les propos haineux ou discriminatoires sont interdits dans les profils, les posts, les commentaires et les messages privés.',
+              'Un filtre automatique compare ces textes à une liste de mots et refuse l’envoi en cas de correspondance. Il n’enregistre pas le texte refusé et ne l’envoie à aucun service tiers.',
+              'Le filtre ne voit pas tout : signalez un contenu ou bloquez un membre depuis son contenu ou sa page. Un contenu contraire à ces règles peut être masqué.',
+            ],
+          },
+          {
             titre: 'Usages interdits',
             blocs: [
               {

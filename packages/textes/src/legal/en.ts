@@ -185,6 +185,14 @@ export const legalEn: TextesLegaux = {
             blocs: ['Accounts are open to all ages. If the law in your country requires the agreement of a parent or legal guardian (in France, under 15), create your account with that agreement.', 'A parent or legal guardian can ask for a child’s account to be deleted, using the contact given in the legal notice.'],
           },
           {
+            titre: 'Rules between members',
+            blocs: [
+              'Insults, threats, harassment and hateful or discriminatory speech are prohibited in profiles, posts, comments and private messages.',
+              'An automatic filter compares these texts with a list of words and refuses to send them if there is a match. It does not store the refused text and does not send it to any third-party service.',
+              'The filter does not catch everything: report content or block a member from their content or page. Content that breaks these rules may be hidden.',
+            ],
+          },
+          {
             titre: 'Prohibited uses',
             blocs: [
               {

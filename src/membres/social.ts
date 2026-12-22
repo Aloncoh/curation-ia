@@ -9,9 +9,10 @@
 //  - un contenu masqué par la modération ou écrit par un membre bloqué n'est pas rendu au lecteur.
 import type { Client, InValue } from '@libsql/client';
 import { z } from 'zod';
+import { proposRefuses } from './propos.ts';
 
-/** `pris` : nom d'utilisateur déjà choisi par un autre membre, ou réservé. */
-export type CodeRefus = 'invalide' | 'introuvable' | 'interdit' | 'trop_vite' | 'pris';
+/** `pris` : nom d'utilisateur déjà choisi par un autre membre, ou réservé. `propos` : injure, haine ou menace (propos.ts). */
+export type CodeRefus = 'invalide' | 'introuvable' | 'interdit' | 'trop_vite' | 'pris' | 'propos';
 
 export class ActionRefusee extends Error {
   readonly code: CodeRefus;
@@ -51,6 +52,10 @@ export function lire<S extends z.ZodType>(schema: S, valeur: unknown, quoi: stri
   if (!r.success) throw new ActionRefusee('invalide', `${quoi} invalide.`);
   return r.data;
 }
+/** Refuse un texte de membre injurieux, haineux ou menaçant, avant toute écriture. */
+export function refuserPropos(...textes: string[]): void {
+  if (textes.some(proposRefuses)) throw new ActionRefusee('propos', 'Ce texte contient une injure, une menace ou un propos haineux.');
+}
 export const un = async (client: Client, sql: string, args: InValue[] = []) => (await client.execute({ sql, args })).rows[0];
 export const nombre = async (client: Client, sql: string, args: InValue[] = []) => Number((await un(client, sql, args))?.n ?? 0);
 
@@ -72,6 +77,7 @@ export async function lireBio(client: Client, membreId: string): Promise<string>
 
 export async function ecrireBio(client: Client, membreId: string, bio: unknown, maintenant: string): Promise<string> {
   const b = lire(texte(LIMITES.bio, 0), bio, 'Présentation');
+  refuserPropos(b);
   await client.execute({ sql: `insert into member_profile (member_id, bio, updated_at) values (?, ?, ?) on conflict(member_id) do update set bio = excluded.bio, updated_at = excluded.updated_at`, args: [membreId, b, maintenant] });
   return b;
 }
@@ -139,6 +145,7 @@ const commeCommentaire = (r: Record<string, unknown>, lecteur: string | null): C
 export async function commenter(client: Client, membreId: string, entree: { cible: unknown; texte: unknown; parent?: unknown }, maintenant: string, apercu = false): Promise<Commentaire> {
   const cible = lire(CIBLE, entree.cible, 'Cible');
   const corps = lire(texte(LIMITES.commentaire), entree.texte, 'Commentaire');
+  refuserPropos(corps);
   const parent = entree.parent === undefined || entree.parent === null ? null : lire(z.number().int().positive(), entree.parent, 'Réponse');
   if (!(await cibleExiste(client, cible, apercu))) throw new ActionRefusee('introuvable', 'Publication introuvable.');
   if (parent !== null) {
@@ -194,6 +201,7 @@ export async function publierPost(client: Client, membreId: string, entree: { ge
   const titre = lire(ligne(LIMITES.titre, 4), entree.titre, 'Titre');
   const corps = lire(texte(LIMITES.texte, 20), entree.texte, 'Texte');
   const lien = lire(LIEN, entree.lien, 'Lien');
+  refuserPropos(titre, corps);
   const hier = new Date(Date.parse(maintenant) - 86_400_000).toISOString();
   if ((await nombre(client, `select count(*) as n from member_post where member_id = ? and created_at >= ?`, [membreId, hier])) >= LIMITES.postsParJour) throw new ActionRefusee('trop_vite', 'Trop de posts en un jour.');
   const r = await client.execute({ sql: `insert into member_post (member_id, kind, title, body, url, status, created_at) values (?, ?, ?, ?, ?, 'visible', ?) returning id`, args: [membreId, genre, titre, corps, lien, maintenant] });

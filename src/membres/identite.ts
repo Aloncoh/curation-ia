@@ -2,6 +2,7 @@
 // membres bloqués. Le nom affiché (« pseudo ») reste dans `member.name` : il est libre et peut être porté par plusieurs.
 import type { Client } from '@libsql/client';
 import { z } from 'zod';
+import { nomRefuse } from './propos.ts';
 import { ActionRefusee, commeAuteur, lire, un, type Auteur } from './social.ts';
 
 export const JOURS_ENTRE_CHANGEMENTS = 30;
@@ -25,6 +26,7 @@ const FORME = z.string().trim().transform((v) => v.replace(/^@/, '').toLowerCase
 export function identifiantValide(valeur: unknown): string {
   const v = lire(FORME, valeur, 'Nom d’utilisateur');
   if (RESERVES.has(v.replaceAll('_', ''))) throw new ActionRefusee('pris', 'Ce nom d’utilisateur est réservé.');
+  if (nomRefuse(v)) throw new ActionRefusee('propos', 'Ce nom contient une injure ou un propos haineux.');
   return v;
 }
 
@@ -66,7 +68,7 @@ const JAMAIS_CHOISI = '1970-01-01T00:00:00.000Z';
  */
 export async function attribuerIdentifiant(client: Client, membreId: string, nom: string): Promise<string | null> {
   const lettres = nom.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^[^a-z]+|_+$/g, '').slice(0, 15).replace(/_+$/, '');
-  const racine = lettres.length >= 3 ? lettres : 'membre';
+  const racine = lettres.length >= 3 && !nomRefuse(lettres) ? lettres : 'membre';
   for (let essai = 0; essai < 8; essai++) {
     const candidat = essai === 0 ? racine : `${racine}${100 + Math.floor(Math.random() * 9900)}`;
     try {

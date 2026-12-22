@@ -296,6 +296,7 @@ export const fr: Textes = {
       pseudo: 'Le pseudo doit avoir 2 à 50 caractères.',
       identifiant: 'Ce nom d’utilisateur n’est pas valide : 3 à 20 lettres sans accent, chiffres ou tirets bas, en commençant par une lettre.',
       pris: 'Ce nom d’utilisateur est déjà pris ou réservé. Choisissez-en un autre.',
+      propos: 'Ce nom contient une injure ou un propos haineux. Choisissez-en un autre.',
       conditions: 'Pour créer un compte, cochez d’abord la case des conditions.',
       identifiants: 'E-mail ou mot de passe incorrect.',
       existe: 'Un compte utilise déjà cette adresse. Connectez-vous plutôt.',
@@ -409,6 +410,7 @@ export const fr: Textes = {
     signalerInvalide: 'Vérifiez le nom, l’e-mail, le motif et la case à cocher.',
     // Nom d'utilisateur, page de membre et messages privés (2026-12-17, ADR 0028).
     erreurPris: 'Ce nom d’utilisateur est déjà pris ou réservé.',
+    erreurPropos: 'Ce texte contient une injure, une menace ou un propos haineux. Reformulez-le pour l’envoyer.',
     erreurAttendre: 'Le nom d’utilisateur ne se change que tous les 30 jours.',
     choisirNom: 'Choisissez votre nom d’utilisateur',
     choisirNomTexte: 'Il donne une adresse à votre page et permet aux autres membres de vous écrire.',

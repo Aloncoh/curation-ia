@@ -106,6 +106,7 @@ export function messageErreur(l: LibellesSocial, code: string): string {
   if (code === 'interdit' || code === 'origine') return l.erreurInterdit;
   if (code === 'trop_vite') return l.erreurTropVite;
   if (code === 'pris') return l.erreurPris;
+  if (code === 'propos') return l.erreurPropos;
   if (code === 'connexion') return l.erreurConnexion;
   return l.erreurInterne;
 }

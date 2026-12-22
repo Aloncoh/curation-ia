@@ -3,7 +3,8 @@
 //  - POST { nom, bio, identifiant?, messagesFermes? } : nom affiché, présentation, nom d'utilisateur, réglage des messages ;
 //  - DELETE { confirmer: 'oui' } : suppression immédiate du compte et de toute son activité, comme sur /profil.
 import { headers } from 'next/headers';
-import { ActionRefusee, ecrireBio, effacerActivite, lireBio } from '../../../../../../../src/membres/social.ts';
+import { nomRefuse } from '../../../../../../../src/membres/propos.ts';
+import { ActionRefusee, ecrireBio, effacerActivite, lireBio, refuserPropos } from '../../../../../../../src/membres/social.ts';
 import { choisirIdentifiant, lireIdentifiant } from '../../../../../../../src/membres/identite.ts';
 import { messagesFermes, reglerMessages } from '../../../../../../../src/membres/messages.ts';
 import { authMembres, fournisseursOuverts, membreConnecte, motDePasseOuvert } from '../../../../../lib/membres-serveur.ts';
@@ -31,6 +32,9 @@ export async function POST(requete: Request): Promise<Response> {
     const c = await corpsJson(requete);
     const nom = nomAffiche(c.nom);
     if (!nom) throw new ActionRefusee('invalide', 'Nom invalide.');
+    // Contrôlés ensemble avant la première écriture : un refus ne laisse pas un profil à moitié enregistré.
+    if (nomRefuse(nom)) throw new ActionRefusee('propos', 'Ce nom contient une injure ou un propos haineux.');
+    refuserPropos(String(c.bio ?? ''));
     const identifiant = c.identifiant === undefined ? await lireIdentifiant(base(), membre.id) : await choisirIdentifiant(base(), membre.id, c.identifiant, maintenant());
     if (typeof c.messagesFermes === 'boolean') await reglerMessages(base(), membre.id, c.messagesFermes, maintenant());
     const bio = await ecrireBio(base(), membre.id, c.bio ?? '', maintenant());
