@@ -131,7 +131,7 @@ a.soc-signaler:hover { color: var(--f-texte, inherit); text-decoration: underlin
 .stat-membre b { font-weight: 800; font-size: 1.05em; }
 .stat-membre:hover, .stat-membre:focus-visible { text-decoration: underline; }
 .profil-onglets { display: flex; gap: 4px; margin: 0 0 16px; border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
-.profil-onglets a { padding: 10px 16px; color: inherit; text-decoration: none; font-weight: 700; opacity: .6; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.profil-onglets a { flex: 1; text-align: center; padding: 12px 8px; color: inherit; text-decoration: none; font-weight: 700; opacity: .6; border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .profil-onglets a[aria-current='page'] { opacity: 1; border-bottom-color: currentColor; }
 .profil-onglets a:hover, .profil-onglets a:focus-visible { opacity: 1; }
 .profil-onglets-compte { margin: 6px 0 0; padding: 0 8px; }
@@ -139,7 +139,7 @@ a.soc-signaler:hover { color: var(--f-texte, inherit); text-decoration: underlin
 .profil-aimes li { text-align: start; }
 .profil-aimes a { display: block; padding: 14px 16px; border-radius: 14px; background: color-mix(in srgb, currentColor 6%, transparent); color: inherit; font-weight: 600; text-decoration: none; }
 .profil-aimes a:hover, .profil-aimes a:focus-visible { background: color-mix(in srgb, currentColor 11%, transparent); }
-@media (max-width: 520px) { .profil-tete { gap: 14px; } .profil-stats { gap: 12px; font-size: .92rem; } }
+@media (max-width: 520px) { .page-membre > .soc-ligne > * { flex: 1 1 auto; justify-content: center; } .page-membre > .soc-ligne > .plein { flex-basis: 100%; } .profil-tete { gap: 14px; } .profil-stats { gap: 12px; font-size: .92rem; } }
 /* Messages : bouton « + » à côté du titre ; le panneau du nouveau message s'ouvre au clic (ancre), sans script. */
 .msg-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .msg-plus { display: inline-grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; font: 700 1.6rem/1 var(--v-texte, inherit); text-decoration: none; color: inherit; border: 1.5px solid currentColor; flex: none; }

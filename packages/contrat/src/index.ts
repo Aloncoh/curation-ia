@@ -259,7 +259,8 @@ export const ReponseEtats = z.object({ connecte: z.boolean(), etats: z.record(z.
 export const ReponseReaction = z.object({ actif: z.boolean(), likes: z.number().int().nonnegative() });
 
 /** `identifiant` : nom d'utilisateur (2026-12-17) ; absent des réponses d'un site plus ancien. */
-const AuteurMembre = z.object({ id: z.string(), nom: z.string(), image: z.string().nullable(), identifiant: z.string().nullable().optional() });
+export const AuteurMembre = z.object({ id: z.string(), nom: z.string(), image: z.string().nullable(), identifiant: z.string().nullable().optional() });
+export type AuteurMembre = z.infer<typeof AuteurMembre>;
 
 export const Commentaire = z.object({
   id: z.number().int().positive(),
@@ -317,6 +318,22 @@ export const ReponseProfilEnregistre = z.object({ nom: z.string(), bio: z.string
 
 export const ReponseEnregistres = z.object({ connecte: z.boolean(), enregistres: z.array(z.object({ cible: Cible, titre: z.string() })) });
 export type ReponseEnregistres = z.infer<typeof ReponseEnregistres>;
+
+/** Page publique d'un membre (2026-12-22) : compteurs réels, partis de zéro ; `jeSuis` : le lecteur y est abonné. */
+export const ProfilDeMembre = z.object({
+  membre: AuteurMembre,
+  bio: z.string(),
+  posts: z.number().int().nonnegative(),
+  abonnes: z.number().int().nonnegative(),
+  abonnements: z.number().int().nonnegative(),
+  jeSuis: z.boolean(),
+  aMoi: z.boolean(),
+  bloque: z.boolean(),
+});
+export type ProfilDeMembre = z.infer<typeof ProfilDeMembre>;
+export const ReponseProfilDeMembre = z.object({ connecte: z.boolean(), profil: ProfilDeMembre });
+export const ReponseListeDeMembres = z.object({ connecte: z.boolean(), membres: z.array(AuteurMembre) });
+export const ReponseAbonnement = z.object({ abonne: z.boolean(), abonnes: z.number().int().nonnegative() });
 
 /** Ce que d'autres membres ont fait sur les contenus du lecteur, et les décisions de modération qui le concernent. */
 export const NotificationMembre = z.object({

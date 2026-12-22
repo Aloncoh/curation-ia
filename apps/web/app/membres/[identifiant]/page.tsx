@@ -6,11 +6,11 @@ import { textesDe } from '@curation/textes';
 import { pageDeMembre } from '../../../../../src/membres/identite.ts';
 import { nombrePostsDe, postsDeMembres } from '../../../../../src/membres/social.ts';
 import { compteursAbonnements } from '../../../../../src/membres/abonnements.ts';
-import { BoutonBloquer, BoutonPartager, BoutonSAbonner, CompteurAbonnes } from '../../../components/BoutonsMembre.tsx';
+import { BoutonBloquer, BoutonPartager, BoutonSAbonner } from '../../../components/BoutonsMembre.tsx';
 import { gardesDe } from '../../../lib/social-profil.ts';
 import { Cadre } from '../../../components/Cadre.tsx';
 import { PostMembre } from '../../../components/PostMembre.tsx';
-import { Avatar } from '../../../components/Social.tsx';
+import { EnteteProfil, ListeGardes } from '../../../components/EnteteProfil.tsx';
 import { membreDeSession, socialOuvert } from '../../../lib/membres-serveur.ts';
 import { messagerieOuverte } from '../../../lib/messagerie.ts';
 import { base, contexte, langueDeLaRequete } from '../../../lib/serveur.ts';
@@ -39,36 +39,18 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const chemin = `/membres/${m.identifiant}`;
   return (
     <Cadre langue={ctx.langue} rubrique="communaute">
-      <section className="soc-post page-membre" aria-labelledby="membre-nom">
-        <header className="profil-tete">
-          <Avatar nom={m.nom} image={m.image} taille={84} />
-          <div className="profil-identite">
-            <h1 id="membre-nom" dir="auto">{m.nom}</h1>
-            <p><bdi dir="ltr">@{m.identifiant}</bdi></p>
-            <div className="profil-stats">
-              <a className="stat-membre" href={chemin}><b>{nbPosts}</b> {nbPosts === 1 ? t.social.statPostsUn : t.social.statPosts}</a>
-              <CompteurAbonnes abonnes={compteurs.abonnes} chemin={chemin} />
-              <a className="stat-membre" href={`${chemin}/abonnements`}><b>{compteurs.abonnements}</b> {t.social.statAbonnements}</a>
-            </div>
-          </div>
-        </header>
-        {p.bio && <p className="soc-texte" dir="auto">{p.bio}</p>}
-        <div className="soc-ligne">
-          {!p.aMoi && !p.bloque && <BoutonSAbonner id={m.id} abonne={compteurs.jeSuis} abonnes={compteurs.abonnes} chemin={chemin} sansCompteur />}
-          {p.aMoi ? <a className="soc-bouton" href="/profil">{t.membre.titre}</a> : !p.bloque && messagerieOuverte() && <a className="soc-bouton" href={lecteur ? `/messages/${m.identifiant}` : '/inscription?mode=connexion'}>{t.social.ecrireMessage}</a>}
-          <BoutonPartager chemin={chemin} />
-          {!p.aMoi && <BoutonBloquer id={m.id} bloque={p.bloque} />}
-        </div>
-      </section>
+      <EnteteProfil membre={m} bio={p.bio} posts={nbPosts} abonnes={compteurs.abonnes} abonnements={compteurs.abonnements} t={t}>
+        {!p.aMoi && !p.bloque && <BoutonSAbonner id={m.id} abonne={compteurs.jeSuis} abonnes={compteurs.abonnes} chemin={chemin} sansCompteur />}
+        {p.aMoi ? <a className="soc-bouton" href="/profil?modifier=1">{t.social.modifierProfil}</a> : !p.bloque && messagerieOuverte() && <a className="soc-bouton" href={lecteur ? `/messages/${m.identifiant}` : '/inscription?mode=connexion'}>{t.social.ecrireMessage}</a>}
+        <BoutonPartager chemin={chemin} />
+        {!p.aMoi && <BoutonBloquer id={m.id} bloque={p.bloque} />}
+      </EnteteProfil>
       <nav className="profil-onglets" aria-label={m.nom}>
         <a href={chemin} aria-current={surJaime ? undefined : 'page'}>{t.social.ongletPosts}</a>
         {p.aMoi && <a href={`${chemin}?onglet=jaime`} aria-current={surJaime ? 'page' : undefined}>{t.social.ongletJaime}</a>}
       </nav>
       {surJaime
-        ? <>
-            <p className="soc-intro">{t.social.jaimePrive}</p>
-            {aimes.length === 0 ? <p className="soc-intro">{t.social.jaimeVide}</p> : <ul className="soc-section profil-aimes">{aimes.map((g) => <li key={g.cible}><a href={g.cible.startsWith('m:') ? `/communaute/${g.cible.slice(2)}` : `/p/${g.cible.slice(2)}`} dir="auto">{g.titre}</a></li>)}</ul>}
-          </>
+        ? <ListeGardes gardes={aimes} vide={t.social.jaimeVide} t={t} />
         : posts.length === 0 ? <p className="soc-intro">{t.social.postsDeVide.replace('{nom}', m.nom)}</p> : <ul className="soc-posts">{posts.map((x) => <li key={x.id}><PostMembre post={x} t={t} langue={ctx.langue} /></li>)}</ul>}
     </Cadre>
   );

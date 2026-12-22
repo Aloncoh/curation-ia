@@ -1,16 +1,20 @@
 // /profil : le compte du membre connecté (ADR 0022) — ce que le site garde sur lui, la déconnexion et la suppression
 // du compte. Sans connexion configurée, la rubrique reste « bientôt » ; sans session, retour à /inscription.
-// Depuis l'ADR 0026 : nom affiché et présentation modifiables, ses posts et ce qu'il a enregistré avec son compte.
+// Depuis le 2026-12-22, façon Instagram et X : en-tête avec compteurs, puis les rubriques Posts, J'aime et Enregistrés
+// (`?onglet=`). Le formulaire, les données et la suppression du compte sont derrière « Modifier le profil » (`?modifier=1`).
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { LOCALE_INTL, textesDe } from '@curation/textes';
 import { Cadre } from '../../components/Cadre.tsx';
 import { LogoFournisseur, NOM_FOURNISSEUR } from '../../components/LogoFournisseur.tsx';
 import { PageBientot } from '../../components/PageBientot.tsx';
-import { lireBio, postsDeMembres, LIMITES } from '../../../../src/membres/social.ts';
+import { compteursAbonnements } from '../../../../src/membres/abonnements.ts';
+import { lireBio, nombrePostsDe, postsDeMembres, LIMITES } from '../../../../src/membres/social.ts';
 import { MOTIF_IDENTIFIANT, attribuerIdentifiant, lireIdentifiant, membresBloques } from '../../../../src/membres/identite.ts';
 import { messagesFermes } from '../../../../src/membres/messages.ts';
-import { BoutonBloquer } from '../../components/BoutonsMembre.tsx';
+import { EnteteProfil, ListeGardes } from '../../components/EnteteProfil.tsx';
+import { PostMembre } from '../../components/PostMembre.tsx';
+import { BoutonBloquer, BoutonPartager } from '../../components/BoutonsMembre.tsx';
 import { gardesDe } from '../../lib/social-profil.ts';
 import { authMembres, membreConnecte } from '../../lib/membres-serveur.ts';
 import { base, contexte, langueDeLaRequete } from '../../lib/serveur.ts';
@@ -22,18 +26,47 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: authMembres() ? t.membre.titre : t.commun.profil, robots: { index: false } };
 }
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ echec?: string; profil?: string }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ echec?: string; profil?: string; modifier?: string; onglet?: string }> }) {
   if (!authMembres()) return <PageBientot rubrique="profil" />;
   const membre = await membreConnecte();
   if (!membre) redirect('/inscription');
-  const [ctx, { echec, profil }] = await Promise.all([contexte(), searchParams]);
+  const [ctx, { echec, profil, modifier, onglet: demande }] = await Promise.all([contexte(), searchParams]);
   const t = textesDe(ctx.langue);
-  const [identifiant, fermes, bloques, bio, mesPosts, enregistrements] = await Promise.all([lireIdentifiant(base(), membre.id).then((v) => v ?? attribuerIdentifiant(base(), membre.id, membre.nom)), messagesFermes(base(), membre.id), membresBloques(base(), membre.id), lireBio(base(), membre.id), postsDeMembres(base(), membre.id, { auteur: membre.id, limite: 20 }), gardesDe(ctx, membre.id, 30)]);
-  const gardes = enregistrements.map((g) => ({ href: g.cible.startsWith('m:') ? `/communaute/${g.cible.slice(2)}` : `/p/${g.cible.slice(2)}`, titre: g.titre }));
+  const identifiant = await lireIdentifiant(base(), membre.id) ?? await attribuerIdentifiant(base(), membre.id, membre.nom);
+  if (!modifier && !profil && !echec) {
+    const onglet = demande === 'jaime' || demande === 'enregistres' ? demande : 'posts';
+    const [bio, compteurs, nbPosts, posts, gardes] = await Promise.all([
+      lireBio(base(), membre.id),
+      compteursAbonnements(base(), membre.id, membre.id),
+      nombrePostsDe(base(), membre.id),
+      onglet === 'posts' ? postsDeMembres(base(), membre.id, { auteur: membre.id, limite: 30 }) : Promise.resolve([]),
+      onglet === 'posts' ? Promise.resolve([]) : gardesDe(ctx, membre.id, 50, onglet === 'jaime' ? 'aimes' : 'enregistres'),
+    ]);
+    const lien = (o: typeof onglet, libelle: string) => <a href={o === 'posts' ? '/profil' : `/profil?onglet=${o}`} aria-current={o === onglet ? 'page' : undefined}>{libelle}</a>;
+    return (
+      <Cadre langue={ctx.langue} rubrique="profil">
+        <EnteteProfil membre={{ nom: membre.nom, image: membre.image, identifiant }} bio={bio} posts={nbPosts} abonnes={compteurs.abonnes} abonnements={compteurs.abonnements} t={t}>
+          <a className="soc-bouton" href="/profil?modifier=1">{t.social.modifierProfil}</a>
+          {identifiant && <BoutonPartager chemin={`/membres/${identifiant}`} />}
+          <a className="soc-bouton plein" href="/communaute/ecrire">{t.social.ecrire}</a>
+        </EnteteProfil>
+        <nav className="profil-onglets" aria-label={t.membre.titre}>
+          {lien('posts', t.social.ongletPosts)}
+          {lien('jaime', t.social.ongletJaime)}
+          {lien('enregistres', t.social.ongletEnregistres)}
+        </nav>
+        {onglet !== 'posts'
+          ? <ListeGardes gardes={gardes} vide={onglet === 'jaime' ? t.social.jaimeVide : t.social.enregistresVide} t={t} />
+          : posts.length === 0 ? <p className="soc-intro">{t.social.mesPostsVide}</p> : <ul className="soc-posts">{posts.map((x) => <li key={x.id}><PostMembre post={x} t={t} langue={ctx.langue} /></li>)}</ul>}
+      </Cadre>
+    );
+  }
+  const [fermes, bloques, bio] = await Promise.all([messagesFermes(base(), membre.id), membresBloques(base(), membre.id), lireBio(base(), membre.id)]);
   const jour = new Intl.DateTimeFormat(LOCALE_INTL[ctx.langue], { dateStyle: 'long', timeZone: 'Europe/Paris' });
   const refus = profil === 'pris' ? t.social.erreurPris : profil === 'trop_vite' ? t.social.erreurAttendre : profil === 'echec' ? t.social.profilEchec : null;
   return (
     <Cadre langue={ctx.langue} rubrique="profil">
+      <p className="soc-mention"><a href="/profil">{t.social.retourProfil}</a></p>
       <section className="membre-carte" aria-labelledby="membre-titre">
         <div className="membre-tete">
           <span className="membre-avatar" aria-hidden="true">
@@ -73,14 +106,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
             <button className="membre-bouton danger" type="submit">{t.membre.supprimer}</button>
           </form>
         </details>
-      </section>
-      <section className="soc-section" aria-labelledby="mes-posts">
-        <div className="soc-tete-page"><h2 id="mes-posts">{t.social.mesPosts}</h2><a className="soc-bouton plein" href="/communaute/ecrire">{t.social.ecrire}</a></div>
-        {mesPosts.length === 0 ? <p className="membre-note">{t.social.mesPostsVide}</p> : <ul>{mesPosts.map((p) => <li key={p.id}><a href={`/communaute/${p.id}`} dir="auto">{p.titre}</a></li>)}</ul>}
-      </section>
-      <section className="soc-section" aria-labelledby="mes-gardes">
-        <h2 id="mes-gardes">{t.social.enregistres}</h2>
-        {gardes.length === 0 ? <p className="membre-note">{t.social.enregistresVide}</p> : <ul>{gardes.map((g) => <li key={g.href}><a href={g.href} dir="auto">{g.titre}</a></li>)}</ul>}
       </section>
       {bloques.length > 0 && (
         <section className="soc-section" aria-labelledby="mes-blocages">

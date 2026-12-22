@@ -37,7 +37,7 @@ export default async function Reglages() {
           <h2 id="r-compte">{r.compte}</h2>
           <div className="reglage">
             <span className="reglage-nom" dir="auto">{membre.nom}</span>
-            <a className="lien" href="/profil">{t.membre.titre}</a>
+            <a className="lien" href="/profil?modifier=1">{t.membre.titre}</a>
           </div>
         </section>
       ) : enAttente('compte', r.compte, r.compteTexte)}

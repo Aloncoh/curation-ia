@@ -525,7 +525,7 @@ html.curseur-actif .vitrine .curseur.visible { opacity: 1; }
     & .marque-app { padding: 4px 0 10px; }
   }
   @media (max-width: 860px) {
-    & .cadre-app { grid-template-columns: minmax(0, 1fr); }
+    & .cadre-app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); } /* page courte : l'en-tête ne s'étire pas */
     & .colonne-droite { display: none; }
     & .liste.bas { margin: 0; padding: 0; border: 0; }
     & .ba-boutons button span { display: none; }

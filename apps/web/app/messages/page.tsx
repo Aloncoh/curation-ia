@@ -62,7 +62,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
             </>
           )}
         </section>
-      ) : <p className="soc-mention"><a href="/profil">{t.social.nomRequis}</a></p>}
+      ) : <p className="soc-mention"><a href="/profil?modifier=1">{t.social.nomRequis}</a></p>}
       {demande && <p className="soc-erreur" role="alert">{t.social.destinataireIntrouvable}</p>}
       {conversations.length === 0 ? <Vide titre={t.social.messagesVide} texte={t.social.messagesVideTexte} /> : (
         <ul className="msg-liste">
