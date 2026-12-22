@@ -214,6 +214,76 @@ export const legalFr: TextesLegaux = {
           },
         ],
       },
+      protection: {
+        titre: 'Protection des contenus',
+        sections: [
+          {
+            titre: 'Ce qui est protégé',
+            blocs: [
+              `Les textes, les visuels, les personnages, le logo, l’interface, le code et la base de données de ${site} sont protégés par le droit de la propriété intellectuelle.`,
+              'Le droit d’auteur naît avec la création, sans dépôt ni formalité. L’absence de mention sur un contenu ne vaut pas autorisation.',
+            ],
+          },
+          {
+            titre: 'Ce que vous pouvez faire',
+            blocs: [
+              {
+                liste: [
+                  'Partager le lien d’une publication ou d’une page.',
+                  `Citer un court passage, en nommant ${site} et avec un lien vers la publication.`,
+                  'Parler du site, le critiquer ou le comparer.',
+                ],
+              },
+            ],
+          },
+          {
+            titre: 'Ce qui demande un accord écrit',
+            blocs: [
+              {
+                liste: [
+                  'Recopier ou traduire une publication entière, même en citant le site.',
+                  'Reprendre les personnages, le logo ou les visuels, ou en faire des imitations qui prêtent à confusion.',
+                  `Copier l’interface ou le code pour présenter un service comme étant ${site} ou lié à lui.`,
+                  'Aspirer le site ou extraire sa base de données, en tout ou en grande partie.',
+                ],
+              },
+            ],
+          },
+          {
+            titre: 'Opposition à la fouille par les IA',
+            blocs: [
+              'L’éditeur s’oppose à toute fouille de textes et de données de ce site, notamment pour entraîner des modèles d’intelligence artificielle (article L. 122-5-3 du code de la propriété intellectuelle).',
+              'Cette opposition figure aussi dans le fichier robots.txt, lisible par les robots. L’indexation par les moteurs de recherche reste permise.',
+            ],
+          },
+          {
+            titre: 'Les posts des membres',
+            blocs: [
+              'Un post écrit par un membre appartient à son auteur. Publiez seulement ce que vous avez créé ou ce que vous avez le droit de partager.',
+            ],
+          },
+          {
+            titre: 'Le respect des sources',
+            blocs: [
+              'Chaque publication cite ses sources. Avant parution, un contrôle automatique compare le texte à la source enregistrée et retient celui qui en reprend une longue suite de mots.',
+              'Ce contrôle peut laisser passer une ressemblance. Si une publication reprend votre travail, dites-le-nous.',
+            ],
+          },
+          {
+            titre: 'Signaler une copie',
+            blocs: [
+              `Écrivez à ${contact}, que vous ayez trouvé une copie de ${site} ailleurs ou une copie de votre travail ici. Indiquez :`,
+              {
+                liste: [
+                  'l’adresse de la copie ;',
+                  'l’adresse ou la preuve de l’original, avec sa date ;',
+                  'ce qui est repris, et ce que vous demandez.',
+                ],
+              },
+            ],
+          },
+        ],
+      },
     };
   },
 };

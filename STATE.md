@@ -186,3 +186,6 @@ Ordre, avec mise en ligne et vérification à chaque étape, sur ordinateur d'ab
 ```bash
 cd "/Users/aloncohen/CURATION AI" && git log --oneline | head -3 && git status --short && npm test
 ```
+
+- **3D Builds, rédaction ciblée (2026-12-22)** : cycle 158 terminé, post non paru. La nouvelle rédaction n'a pas donné de version publiable ; le brouillon gardé a cinq écarts (deux textes trop proches de la source, deux nombres absents des citations, accès sans preuve). Pas de relance sans accord. Plafond revenu à 0,25 $. Les reprises passent désormais après les nouveautés (en ligne).
+- **Membres et protection (2026-12-22, local, pas en ligne)** : nom d'utilisateur attribué à chaque inscrit (donc une page de profil), bloc « Membres à suivre » dans Communauté pour les membres connectés, page `/legal/protection`, `/robots.txt`. 1 276 tests réussis ; essayé en local avec des comptes d'essai, supprimés ensuite. En attente : accord pour la mise en ligne ; décision sur le dépôt GitHub, qui est public.

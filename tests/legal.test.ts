@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { editeurDepuis } from '../apps/web/lib/editeur.ts';
+import { REGLES_ROBOTS } from '../apps/web/lib/robots.ts';
 import { COOKIE_LANGUE, HEBERGEUR, LANGUES, LEGAL_MIS_A_JOUR, PAGES_LEGALES, estPageLegale, legalDe, textesDe } from '../packages/textes/src/index.ts';
 import type { BlocLegal, Editeur, Langue } from '../packages/textes/src/index.ts';
 
@@ -105,10 +106,18 @@ describe('pages légales', () => {
     }
   });
 
-  it('reconnaît les quatre adresses de pages et rien d’autre', () => {
+  it('reconnaît les adresses de pages et rien d’autre', () => {
     for (const id of PAGES_LEGALES) expect(estPageLegale(id)).toBe(true);
     for (const autre of ['', 'remboursement', 'CGU', null, 3]) expect(estPageLegale(autre)).toBe(false);
     expect(LEGAL_MIS_A_JOUR).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+});
+
+describe('robots.txt', () => {
+  it('refuse les robots d’entraînement des IA et laisse passer les moteurs de recherche', () => {
+    const refuses = REGLES_ROBOTS.filter((r) => r.disallow === '/').flatMap((r) => r.userAgent ?? []);
+    expect(refuses).toEqual(expect.arrayContaining(['GPTBot', 'ClaudeBot', 'Google-Extended', 'Applebot-Extended', 'CCBot']));
+    for (const moteur of ['*', 'Googlebot', 'Bingbot', 'OAI-SearchBot']) expect(refuses).not.toContain(moteur);
   });
 });
 

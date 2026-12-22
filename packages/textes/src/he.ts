@@ -426,6 +426,7 @@ export const he: Textes = {
     abonnements: '{n} במעקב',
     abonnesDe: 'העוקבים של {nom}',
     abonnementsDe: 'החשבונות ש{nom} עוקב אחריהם',
+    membresASuivre: 'חברים לעקוב אחריהם',
     abonnesVide: 'אין עוקבים עדיין.',
     abonnementsVide: 'עדיין לא עוקב אחרי אף אחד.',
     aSabonner: '{nom} התחיל לעקוב אחריך',

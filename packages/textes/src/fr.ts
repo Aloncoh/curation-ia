@@ -426,6 +426,7 @@ export const fr: Textes = {
     abonnements: '{n} abonnements',
     abonnesDe: 'Abonnés de {nom}',
     abonnementsDe: 'Abonnements de {nom}',
+    membresASuivre: 'Membres à suivre',
     abonnesVide: 'Aucun abonné pour l’instant.',
     abonnementsVide: 'Aucun abonnement pour l’instant.',
     aSabonner: '{nom} s’est abonné à vous',

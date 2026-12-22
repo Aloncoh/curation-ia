@@ -429,6 +429,7 @@ export const en = {
     abonnements: '{n} following',
     abonnesDe: 'Followers of {nom}',
     abonnementsDe: 'Accounts {nom} follows',
+    membresASuivre: 'Members to follow',
     abonnesVide: 'No followers yet.',
     abonnementsVide: 'Not following anyone yet.',
     aSabonner: '{nom} followed you',

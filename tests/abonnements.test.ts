@@ -1,8 +1,9 @@
 // Abonnements entre membres (demande du 2026-12-21) : règles, compteurs, listes, blocage, effacement, notifications.
 import type { Client } from '@libsql/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { ABONNEMENTS_PAR_JOUR, compteursAbonnements, listeAbonnements, sAbonner } from '../src/membres/abonnements.ts';
+import { ABONNEMENTS_PAR_JOUR, compteursAbonnements, listeAbonnements, membresASuivre, sAbonner } from '../src/membres/abonnements.ts';
 import { exporterMembre, notificationsDe } from '../src/membres/compte.ts';
+import { attribuerIdentifiant, choisirIdentifiant, lireIdentifiant } from '../src/membres/identite.ts';
 import { migrerMembres } from '../src/membres/migrate.ts';
 import { ActionRefusee, bloquer, effacerActivite } from '../src/membres/social.ts';
 import { createTestDb, type TestDb } from './helpers/db.ts';
@@ -39,6 +40,30 @@ describe('abonnements entre membres', () => {
     expect(await compteursAbonnements(c, 'b', 'a')).toEqual({ abonnes: 2, abonnements: 0, jeSuis: true });
     expect(await compteursAbonnements(c, 'a', null)).toEqual({ abonnes: 0, abonnements: 1, jeSuis: false });
     expect(await sAbonner(c, 'a', 'b', false, plus(3))).toEqual({ abonne: false, abonnes: 1 });
+  });
+
+  it('membres à suivre : ni soi, ni sans nom d’utilisateur, ni déjà suivi, ni bloqué', async () => {
+    await membre('d', 'Dina', 'dina');
+    const noms = async (id: string) => (await membresASuivre(c, id)).map((x) => x.nom).sort();
+    // Maya n'a pas de nom d'utilisateur : elle n'a pas de page à montrer.
+    expect(await noms('a')).toEqual(['Boris', 'Dina']);
+    await sAbonner(c, 'a', 'b', true, T0);
+    expect(await noms('a')).toEqual(['Dina']);
+    await bloquer(c, 'd', 'a', true, plus(1));
+    expect(await noms('a')).toEqual([]);
+    expect(await noms('d')).toEqual(['Boris']);
+  });
+
+  it('tout inscrit reçoit un nom d’utilisateur, tiré de son nom et modifiable aussitôt', async () => {
+    expect(await attribuerIdentifiant(c, 'm', 'Maya Lévi')).toBe('maya_levi');
+    // Déjà attribué ou choisi : rien ne change.
+    expect(await attribuerIdentifiant(c, 'm', 'Autre Nom')).toBe('maya_levi');
+    expect(await choisirIdentifiant(c, 'm', 'maya', plus(1))).toBe('maya');
+    for (const [id, nom, forme] of [['n1', 'Boris', /^boris\d{3,4}$/], ['n2', 'Claude', /^claude\d{3,4}$/], ['n3', 'נועם', /^membre\d{3,4}$/], ['n4', '42', /^membre\d{3,4}$/]] as const) {
+      await membre(id, nom);
+      expect(await attribuerIdentifiant(c, id, nom)).toMatch(forme);
+      expect(await lireIdentifiant(c, id)).toMatch(forme);
+    }
   });
 
   it('refuse de s’abonner à soi-même, à un membre inconnu ou à une entrée invalide', async () => {

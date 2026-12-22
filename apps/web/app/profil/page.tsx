@@ -8,7 +8,7 @@ import { Cadre } from '../../components/Cadre.tsx';
 import { LogoFournisseur, NOM_FOURNISSEUR } from '../../components/LogoFournisseur.tsx';
 import { PageBientot } from '../../components/PageBientot.tsx';
 import { lireBio, postsDeMembres, LIMITES } from '../../../../src/membres/social.ts';
-import { MOTIF_IDENTIFIANT, lireIdentifiant, membresBloques } from '../../../../src/membres/identite.ts';
+import { MOTIF_IDENTIFIANT, attribuerIdentifiant, lireIdentifiant, membresBloques } from '../../../../src/membres/identite.ts';
 import { messagesFermes } from '../../../../src/membres/messages.ts';
 import { BoutonBloquer } from '../../components/BoutonsMembre.tsx';
 import { gardesDe } from '../../lib/social-profil.ts';
@@ -28,7 +28,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
   if (!membre) redirect('/inscription');
   const [ctx, { echec, profil }] = await Promise.all([contexte(), searchParams]);
   const t = textesDe(ctx.langue);
-  const [identifiant, fermes, bloques, bio, mesPosts, enregistrements] = await Promise.all([lireIdentifiant(base(), membre.id), messagesFermes(base(), membre.id), membresBloques(base(), membre.id), lireBio(base(), membre.id), postsDeMembres(base(), membre.id, { auteur: membre.id, limite: 20 }), gardesDe(ctx, membre.id, 30)]);
+  const [identifiant, fermes, bloques, bio, mesPosts, enregistrements] = await Promise.all([lireIdentifiant(base(), membre.id).then((v) => v ?? attribuerIdentifiant(base(), membre.id, membre.nom)), messagesFermes(base(), membre.id), membresBloques(base(), membre.id), lireBio(base(), membre.id), postsDeMembres(base(), membre.id, { auteur: membre.id, limite: 20 }), gardesDe(ctx, membre.id, 30)]);
   const gardes = enregistrements.map((g) => ({ href: g.cible.startsWith('m:') ? `/communaute/${g.cible.slice(2)}` : `/p/${g.cible.slice(2)}`, titre: g.titre }));
   const jour = new Intl.DateTimeFormat(LOCALE_INTL[ctx.langue], { dateStyle: 'long', timeZone: 'Europe/Paris' });
   const refus = profil === 'pris' ? t.social.erreurPris : profil === 'trop_vite' ? t.social.erreurAttendre : profil === 'echec' ? t.social.profilEchec : null;

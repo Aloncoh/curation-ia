@@ -62,3 +62,20 @@ export async function listeAbonnements(client: Client, membreId: string, sens: '
   });
   return r.rows.map((x) => ({ membre: commeAuteur(x as Record<string, unknown>), le: String(x.created_at) }));
 }
+
+/**
+ * Membres à suivre (demande de l'utilisateur du 2026-12-22 : les inscrits doivent figurer sur le site). Jusque-là, un
+ * inscrit sans post n'apparaissait nulle part. Les plus récents d'abord ; ni soi-même, ni un membre sans nom
+ * d'utilisateur (il n'a pas de page), ni un membre déjà suivi, ni un blocage dans un sens ou dans l'autre.
+ */
+export async function membresASuivre(client: Client, lecteur: string, limite = 8): Promise<Auteur[]> {
+  const r = await client.execute({
+    sql: `select m.id as member_id, m.name, m.image, f.username from member m join member_profile f on f.member_id = m.id
+          where f.username is not null and m.id <> ?
+            and not exists (select 1 from member_follow s where s.member_id = ? and s.followed_member_id = m.id)
+            and not exists (select 1 from member_block b where (b.member_id = ? and b.blocked_member_id = m.id) or (b.member_id = m.id and b.blocked_member_id = ?))
+          order by m.created_at desc, m.id limit ?`,
+    args: [lecteur, lecteur, lecteur, lecteur, Math.min(Math.max(1, limite), 50)],
+  });
+  return r.rows.map((x) => commeAuteur(x as Record<string, unknown>));
+}

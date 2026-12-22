@@ -213,6 +213,76 @@ export const legalEn: TextesLegaux = {
           },
         ],
       },
+      protection: {
+        titre: 'Content protection',
+        sections: [
+          {
+            titre: 'What is protected',
+            blocs: [
+              `The texts, visuals, characters, logo, interface, code and database of ${site} are protected by intellectual property law.`,
+              'Copyright arises on creation, with no filing or formality. The absence of a notice on a piece of content is not permission.',
+            ],
+          },
+          {
+            titre: 'What you can do',
+            blocs: [
+              {
+                liste: [
+                  'Share the link to a post or a page.',
+                  `Quote a short passage, naming ${site} and linking to the post.`,
+                  'Talk about the site, criticise it or compare it.',
+                ],
+              },
+            ],
+          },
+          {
+            titre: 'What needs written permission',
+            blocs: [
+              {
+                liste: [
+                  'Copying or translating a whole post, even when crediting the site.',
+                  'Reusing the characters, logo or visuals, or making confusingly similar imitations.',
+                  `Copying the interface or code to present a service as ${site} or as linked to it.`,
+                  'Scraping the site or extracting all or a large part of its database.',
+                ],
+              },
+            ],
+          },
+          {
+            titre: 'Opt-out from AI data mining',
+            blocs: [
+              'The publisher objects to any text and data mining of this site, including to train artificial intelligence models (article L. 122-5-3 of the French Intellectual Property Code).',
+              'This objection is also stated in the robots.txt file, which bots can read. Indexing by search engines remains allowed.',
+            ],
+          },
+          {
+            titre: 'Members’ posts',
+            blocs: [
+              'A post written by a member belongs to its author. Only publish what you created or have the right to share.',
+            ],
+          },
+          {
+            titre: 'Respect for sources',
+            blocs: [
+              'Each post cites its sources. Before publication, an automatic check compares the text with the stored source and holds back any text that repeats a long run of its words.',
+              'This check can miss a similarity. If a post reuses your work, tell us.',
+            ],
+          },
+          {
+            titre: 'Report a copy',
+            blocs: [
+              `Write to ${contact}, whether you found a copy of ${site} elsewhere or a copy of your work here. Include:`,
+              {
+                liste: [
+                  'the address of the copy;',
+                  'the address or proof of the original, with its date;',
+                  'what was copied, and what you are asking for.',
+                ],
+              },
+            ],
+          },
+        ],
+      },
     };
   },
 };

@@ -55,6 +55,33 @@ export async function choisirIdentifiant(client: Client, membreId: string, valeu
   return v;
 }
 
+/** Date donnée à un nom attribué d'office : le membre peut le changer aussitôt, sans attendre trente jours. */
+const JAMAIS_CHOISI = '1970-01-01T00:00:00.000Z';
+
+/**
+ * Nom d'utilisateur attribué à la création du compte (demande de l'utilisateur du 2026-12-22 : tout inscrit a son profil).
+ * Par Google ou GitHub, un membre restait sans page tant qu'il n'en choisissait pas un. Il est tiré du nom affiché, déjà
+ * public, jamais de l'e-mail ; un chiffre est ajouté si le nom est pris, réservé ou trop court. Rend `null` sans rien
+ * casser si aucun essai n'aboutit : la page de profil demande alors d'en choisir un, comme avant.
+ */
+export async function attribuerIdentifiant(client: Client, membreId: string, nom: string): Promise<string | null> {
+  const lettres = nom.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^[^a-z]+|_+$/g, '').slice(0, 15).replace(/_+$/, '');
+  const racine = lettres.length >= 3 ? lettres : 'membre';
+  for (let essai = 0; essai < 8; essai++) {
+    const candidat = essai === 0 ? racine : `${racine}${100 + Math.floor(Math.random() * 9900)}`;
+    try {
+      const v = identifiantValide(candidat);
+      if (!(await identifiantLibre(client, v))) continue;
+      const r = await client.execute({ sql: `insert into member_profile (member_id, bio, updated_at, username, username_at) values (?, '', ?, ?, ?) on conflict(member_id) do update set username = excluded.username, username_at = excluded.username_at where member_profile.username is null`, args: [membreId, new Date().toISOString(), v, JAMAIS_CHOISI] });
+      if (r.rowsAffected > 0) return v;
+      return await lireIdentifiant(client, membreId);
+    } catch {
+      // Nom réservé, ou pris au même instant par un autre : on essaie le suivant.
+    }
+  }
+  return null;
+}
+
 export interface PageDeMembre { membre: Auteur; bio: string; aMoi: boolean; bloque: boolean }
 
 /** Ce que le site montre d'un membre à tout le monde : ni e-mail, ni méthode de connexion. `null` si le nom n'existe pas. */

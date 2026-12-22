@@ -10,6 +10,7 @@ _Construit le 2026-12-03 (plan validé le 2026-11-06, étape 3). Textes provisoi
 | `/legal/confidentialite` | responsable, ce que le site ne fait pas, données traitées, destinataires, vidéos externes, droits |
 | `/legal/cookies` | le cookie de langue, les quatre préférences du navigateur (dont l'affichage clair, sombre ou système ; 2026-12-06) et les goûts du visiteur (suivis, « J'aime », enregistrés, onglet du fil ; 2026-12-06), pourquoi il n'y a pas de bandeau |
 | `/legal/cgu` | objet, nature des contenus, propriété intellectuelle, usages interdits, responsabilité, droit applicable |
+| `/legal/protection` | ce qui est protégé, ce qui est permis, ce qui demande un accord écrit, opposition à la fouille par les IA, posts des membres, respect des sources, signaler une copie (2026-12-22) |
 
 - Textes : `packages/textes/src/legal/` (français de référence, anglais, hébreu ; même structure, vérifiée par `tests/legal.test.ts`).
 - Page : `apps/web/app/legal/[page]/page.tsx` ; pied de page : `apps/web/components/PiedDePage.tsx` (accueil, colonne de droite du réseau, bas de Réglages sur téléphone) ; styles : `apps/web/app/legal.css`.
@@ -70,3 +71,11 @@ Les pages Confidentialité (« vidéos externes ») et Conditions d'utilisation 
 - Aperçu local le 2026-12-03 : les quatre pages répondent 200 et une adresse inconnue 404 ; français à 1 024 px, page Cookies à 375 px (tableau en fiches), Confidentialité en hébreu à 375 px (droite à gauche), pied de page sur l'accueil, dans la colonne du réseau et en bas de Réglages sur téléphone ; pas de débordement horizontal.
 - En ligne le 2026-12-03 : les quatre pages répondent 200 et une adresse inconnue 404 ; aucune case « à compléter » ; nom et e-mail sur les mentions légales et sur Confidentialité ; pas d'adresse postale ; liens du pied de page sur `/`, `/fil` et `/reglages`.
 - Non vérifié : hébreu et téléphone en ligne, Safari et Firefox, lecteur d'écran, audit axe.
+
+## Protection des contenus (2026-12-22)
+
+- `/robots.txt` (`apps/web/lib/robots.ts`) laisse passer les moteurs de recherche et refuse GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot et meta-externalagent. C'est une consigne, pas une barrière. Noms lus chez l'éditeur pour OpenAI, Google et Apple seulement.
+- Opposition à la fouille (article L. 122-5-3) : possible dans les conditions d'utilisation selon le [SNE](https://www.dalloz-actualite.fr/document/communique-du-sne-31-mai-2023) et une [question à l'Assemblée](https://questions.assemblee-nationale.fr/q17/17-16057QE.htm). Texte de loi non lu sur Légifrance (403).
+- Preuve de date : [e-Soleau de l'INPI](https://www.inpi.fr/realiser-demarches/propriete-intellectuelle/deposer-une-e-soleau-ou-un-entiercement), à partir de 15 €. Démarche de l'utilisateur.
+- Contrôle des copies : tout texte qui reprend 8 mots de suite de sa source est retenu avant parution. Mesure du 2026-12-22 sur les 60 derniers posts en ligne : 58 sources lues, aucune reprise ; 2 sources illisibles. Ne détecte ni la paraphrase proche ni la traduction ; les posts des membres ne sont pas contrôlés.
+- Relecture par un juriste : à faire.

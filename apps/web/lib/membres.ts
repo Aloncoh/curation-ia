@@ -15,6 +15,7 @@ import { expo } from '@better-auth/expo';
 import { betterAuth, type BetterAuthPlugin } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { drizzle } from 'drizzle-orm/libsql';
+import { attribuerIdentifiant } from '../../../src/membres/identite.ts';
 import * as tables from '../../../src/membres/schema.ts';
 
 export const FOURNISSEURS = ['github', 'google'] as const;
@@ -139,6 +140,8 @@ export function creerAuth(client: Client, config: ConfigurationMembres, versionC
             if (acceptees !== versionConditions) return false;
             return { data: { ...membre, termsAcceptedAt: new Date(), termsVersion: versionConditions } };
           },
+          // Tout inscrit a son nom d'utilisateur, donc sa page de profil (2026-12-22) ; il peut le changer aussitôt.
+          after: async (membre) => { await attribuerIdentifiant(client, membre.id, membre.name); },
         },
       },
       session: { create: { before: async (session) => ({ data: { ...session, ipAddress: null, userAgent: null } }) } },
